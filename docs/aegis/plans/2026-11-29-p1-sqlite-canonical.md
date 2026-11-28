@@ -83,7 +83,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
   - `disposition`（`ported`／`replaced`／`not-applicable`／`pending`）、`reason`；
   - `replacedBy`：只用於 `replaced`，為 `{ sqliteFile, sqliteTest }` 的陣列，可以多筆。SQLite 案例沒有 `id`，一律以檔案加 `it` 標題指出。
 - **分層**：
-  - **DB 層（任務 4b）**：直接以 `insertInto`／`updateTable`／`deleteFrom` 寫入，被 CHECK、UNIQUE、FK、trigger，或 `authorizeFactMutation` 加 `BEFORE UPDATE` trigger 拒絕的案例。前置資料一律以 `sqlite-seed.ts`（任務 4a）直接 INSERT，不呼叫 SQLite repository 函式。前置資料與被測的寫入都在 `withWriteTransaction` 內執行（`historical` 列在 `withHistoricalImport` 內），讓拒絕來自 DB 層，而不是 writer adapter 的範圍檢查（任務 4a 第 2 點）；斷言的錯誤是預期的 constraint 或 trigger 訊息。
+  - **DB 層（任務 4b）**：直接以 `insertInto`／`updateTable`／`deleteFrom` 寫入，被 CHECK、UNIQUE、FK、trigger，或 `authorizeFactMutation` 加 `BEFORE UPDATE` trigger 拒絕的案例。前置資料一律以 `sqlite-seed.ts`（任務 4a）直接 INSERT，不呼叫 SQLite repository 函式。
   - **repository 層（任務 5／6）**：由 repository 函式（`ensurePublicIds`、`recordSourceObject`、`publishDataset`、`compareHeadToHead` 等）主動 `throw` 或回傳 fail-closed 結果的案例。
   - **不適用**：PG migration 的 downgrade 拒絕（SQLite 只有 `001_baseline`，R-DATA-01）、PG 專屬機制，以及不涉及 DB 的純函式。每列都要寫明理由。
 - **disposition 規則**：
@@ -378,10 +378,12 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - **逐 statement 檢查交易狀態**：SQLite 會在部分錯誤時自行結束交易，例如 `INSERT OR ROLLBACK`／`ON CONFLICT ROLLBACK` 的衝突、`RAISE(ROLLBACK)`、`SQLITE_FULL`。若 `fn` 捕捉了該錯誤並繼續執行，之後的 statement 會以 autocommit 立即生效，commit 前的檢查無法撤回。因此：
        - `createSqliteDb({ mode: "writer" })` 的驅動 adapter 把所有 statement 收斂到單一執行入口。Kysely 的查詢與 `sql` raw、adapter 提供的 `exec`、`prepare` 及其回傳 statement 的 `run`／`all`／`get`，都經過這個入口。adapter 不對外提供未包裝的驅動連線。
        - 不留下延遲執行的 statement：`node:sqlite` 的 `iterate()` 是 lazy 的，DML 要到 `next()` 時才執行，可能在 wrapper commit 之後以 autocommit 生效。因此 writer adapter 的 statement 不提供 `iterate`；Kysely 的 `streamQuery`（`.stream()`）在 writer 上一律拋錯；`all`／`get` 在入口內同步取完結果。結果都在受檢查的呼叫內產生，沒有 iterator 能留到交易之外。
-       - 範圍外一律拒絕：writer 連線只在 `withWriteTransaction`、`withHistoricalImport` 或 `withSchemaTransaction` 的範圍內執行 statement，讀取也一樣（只讀需求改用 `readonly` 連線）。開檔時 adapter 內部的 PRAGMA 設定是唯一例外。檢查發生在執行時，`prepare` 本身不受限；範圍外執行任何 statement，包括交易期間準備、之後才執行的 statement，都在執行前被拒。
-       - 寫入交易期間，每個 statement 執行前都檢查三件事：旗標成立、交易序號相符、驅動回報連線仍在交易中（`isTransaction`）。任一不成立就不執行該 statement，把交易標記為 `mustRollback` 並拋錯。
+       - statement 綁定範圍：adapter 的 `prepare` 在 wrapper 範圍內呼叫時，回傳的 statement 記下該範圍的交易序號，只能在同一個範圍內執行；範圍結束後（commit、rollback 或污染）再執行，一律在執行前被拒。範圍外準備的 statement 不帶序號，在範圍外照常執行（與範圍外的一般 SQL 相同，不享有 wrapper 的保證）；在範圍內執行時，比照範圍內的 statement 檢查。檢查發生在執行時，`prepare` 本身不受限。
+       - 範圍內，每個 statement 執行前都檢查四件事：旗標成立、範圍狀態為 `open`、statement 帶序號時與當前交易序號相同、驅動回報連線仍在交易中（`isTransaction`）。任一不成立就不執行該 statement，把交易標記為 `mustRollback` 並拋錯。
        - statement 失敗後再查一次 `isTransaction`。若已是 false，立即標記 `mustRollback`。
-       - 被污染的交易不再執行任何 statement，wrapper 一律拋錯、不 commit。連線已不在交易中時，wrapper 不再發出 ROLLBACK（SQLite 已回滾）。
+       - 收尾不留空窗：`fn` 一 settle（返回或 throw），wrapper 就同步把範圍狀態改為 `closing`，之後 `fn` 端遺留的 statement（例如未 await 的呼叫）都在執行前被拒。commit 前的斷言與 COMMIT 由 wrapper 以同步的驅動呼叫在同一個 tick 內完成，中間不 await、不經 Kysely。
+       - 被污染的交易不再執行 `fn` 端的任何 statement，wrapper 一律拋錯、不 commit。連線仍在交易中時，wrapper 經上述「交易控制由 wrapper 獨占」的私有一次性 `exec` 發出 ROLLBACK；已不在交易中時不再發出（SQLite 已回滾）。wrapper 自己的 BEGIN／COMMIT／ROLLBACK 走這條私有路徑，不經對外的執行入口。
+       - COMMIT 本身失敗（例如 deferred FK 違反、`SQLITE_FULL`）且連線仍在交易中時，同樣經私有路徑 ROLLBACK；ROLLBACK 失敗或之後仍在交易中，就把 adapter 標記為 broken 並關閉連線，之後的呼叫一律拋錯。
        - `withHistoricalImport` 與 `withSchemaTransaction` 使用同一個入口與同一套檢查。
      - commit 前斷言：連線仍在交易中、交易沒有被標記 `mustRollback`、本交易沒有殘留的 `active` 授權。任一不成立就 ROLLBACK 並拋錯。
      - 所有出口（成功、throw、rollback）都在 `finally` 清除旗標、ticket 與已發出集合。
@@ -425,7 +427,6 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - `fact_mutation_authorizations` 的 SQLite 端 CHECK 案例（enum、格式、`fact_mutation_authorizations_legacy_state` 的 `historical` 組合）一律以 `historical` 列在 `withHistoricalImport` 內插入；
      - `fact_mutation_authorizations_legacy_state` 中 `active` 帶 `legacy_*` 的組合，經與 `authorizeFactMutation` 相同的 ticket 路徑插入；
      - 兩種方式下，拒絕原因都仍只有預期的那條 CHECK。
-     - 任務 3 的約束案例與 `sqlite-seed.ts` 的寫入，一律在 `withWriteTransaction` 或 `withHistoricalImport` 內執行，因為 writer adapter 在範圍外拒絕任何 statement（第 2 點）。
 - **測試**（`sqlite-write-guarantees.test.ts`，不需要 PG；前置資料一律以 `sqlite-seed.ts` 建立）：
   - **建立途徑**：
     - 在 `withWriteTransaction` 外直接 INSERT `active` 授權，被拒；在其內、沒有 ticket 時直接 INSERT `active`，被拒。
@@ -440,7 +441,9 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
     - `fn` 內執行 COMMIT、ROLLBACK、BEGIN、END、SAVEPOINT（raw SQL、prepared statement 與 Kysely `transaction()` 各一例）都在提交前被拒；`withWriteTransaction` 以錯誤結束並 rollback，事前寫入的 fact、授權與稽核都沒有留下。巢狀 `withWriteTransaction`，被拒。
     - `fn` 捕捉 `not authorized` 後正常返回：wrapper 仍 ROLLBACK 並拋錯，fact、授權與稽核都沒有變更。
     - 隱式結束交易：`fn` 先插入一列 `source_objects`，再以 `INSERT OR ROLLBACK` 觸發唯一衝突並捕捉錯誤，接著再插入一列並正常返回。後一個 INSERT 在執行前被拒，`withWriteTransaction` 拋錯。前後兩列都沒有留下，表的 row count 與執行前相同。Kysely 查詢、`sql` raw 與 adapter 的 `prepare`（含在交易開始前準備的 statement）各跑一例。`withHistoricalImport` 也跑同一個案例。
-    - 延遲執行：writer adapter 的 statement 沒有 `iterate`；在 writer 上呼叫 Kysely `.stream()` 拋錯。`fn` 保存一個已準備的 `INSERT … RETURNING` statement 並正常返回，wrapper commit 後再執行它，在執行前被拒，表的 row count 不變。在任何 wrapper 範圍外於 writer 上執行 SELECT 也被拒。
+    - 延遲執行：writer adapter 的 statement 沒有 `iterate`；在 writer 上呼叫 Kysely `.stream()` 拋錯。`fn` 保存一個已準備的 `INSERT … RETURNING` statement 並正常返回，wrapper commit 後再執行它，在執行前被拒，表的 row count 不變。
+    - 收尾空窗：`fn` 啟動一個未 await 的 INSERT（另一例是未 await 的 `authorizeFactMutation`）後立即返回。該 statement 在執行前被拒，表與授權表的 row count 不變，下一個 `withWriteTransaction` 正常開始。
+    - COMMIT 失敗：以測試 hook 在範圍內造成 deferred FK 違反，使 COMMIT 失敗。wrapper 拋錯後 `isTransaction` 為 false、該列不存在，下一個 `withWriteTransaction` 正常開始。
     - statement 重用：`fn` 在交易外（未放行時）準備的 COMMIT statement 無法執行；wrapper 放行期間沒有對外可取得的 statement（以測試 hook 斷言 wrapper 沒有保留任何 statement 物件）；`fn` 以相同 SQL 字串再次準備 COMMIT 也被拒。
     - migrator：`sqlite/migrator.ts` 在 writer 連線上完成 baseline migration，期間沒有任何被拒的交易控制。
     - 以測試 hook 讓 `active` 授權的 `id` 不在本交易的已發出集合中時，fact UPDATE 被拒（`riftversus_assert_current_authorization`）。
@@ -538,7 +541,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
     - 遷移與匯入路徑一律不配置 public ID，包括 `legacy-row-map`、任務 9 的 `import-postgres`，以及任務 8a 的 synthetic 載入：
       - `legacy-row-map` 只原樣複製來源的 `*_public_ids` 列，不呼叫 `ensurePublicIds`，也不補配。golden 載入後的配置是上述第二個入口，在另一個交易執行。
       - `import-postgres` 遇到來源有 entity 或 team era 缺少 public ID 時，停止並回報缺漏的主體 id，見任務 9 步驟 3 第 2 小步。
-      - 任務 8a 的 `canonical-rows.json` 為每個主體都備妥 public ID，載入後不配置。
+      - 任務 8a 的 `canonical-rows.json` 為每個主體都備妥 public ID，載入後不配置（任務 8a 步驟 1）。
     - SQLite 版 `exportSnapshotFacts` 在 `readonly` 連線以讀取交易（`BEGIN DEFERRED`）執行，不呼叫 `ensurePublicIds`、不寫入。任何 entity 或 team era 缺少 public ID 時 fail closed（明確的 `public ID missing` 錯誤），不產生成品。
     - PG 版維持在 projection 內配置（`snapshot.ts:15`），§5.3 凍結 PG 路徑。
   - **寫入規則**：
@@ -612,7 +615,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
 - **現況**：`acceptance-cli.ts:13` 呼叫 `loadSyncConfig`，它要求 `DATABASE_URL`、`LEAGUEPEDIA_ENDPOINT`、`LEAGUEPEDIA_USER_AGENT`、`LEAGUEPEDIA_MEDIA_HOSTS`（`packages/sync/src/config.ts:118-138`）；`:17` 以 `createDb` 連 PG；`:9` 的預設輸入是只存在於真實 checkpoint 的 pinned reviewed snapshot。因此在沒有 PG 的 PR 環境無法通過。
 - **步驟**：
   1. **synthetic fixture**：形狀與真實 gen-4 轉換結果相同，不含任何私有資料，也不需要 secret：
-     - `canonical-rows.json`：21 張表的列，PG 欄位形狀，依 R-DATA-42 正規化（UTC 6 位小數時間文字、BigInt 十進位字串、boolean `1/0`）；授權列帶 `transaction_id`／`backend_pid`，載入 SQLite 時經 `legacy-row-map` 轉為 `historical`。
+     - `canonical-rows.json`：21 張表的列，PG 欄位形狀，依 R-DATA-42 正規化（UTC 6 位小數時間文字、BigInt 十進位字串、boolean `1/0`）；授權列帶 `transaction_id`／`backend_pid`，載入 SQLite 時經 `legacy-row-map` 轉為 `historical`。每個 `entities`／`team_eras` 都有對應的 `entity_public_ids`／`team_era_public_ids` 列，reservation 表為空；任務 9 的 synthetic 匯入依賴這一點，`import-postgres` 不補配（任務 6「public ID 的配置入口」）。
      - `objects/`：raw source 與 reviewed media 的位元組，以及對應的 `metadata.json`。
      - `reviewed-snapshot.json`：`schemaVersion: 2`，與現行 pinned reviewed snapshot 同形。同一份檔案要同時通過 `acceptance.ts` 的 `ReviewedSnapshotSchema`（含 `datasetVersion`）與 `current-snapshot-acceptance.ts:34` 的 passthrough schema，任務 9 的 synthetic 匯入測試以它同時跑兩種驗收。
      - `fixture.json`：`approvedLeaguepediaEndpoint: "https://lol.fandom.com/api.php"`、`maxRawObjectBytes`、各檔案的 sha256。
@@ -636,6 +639,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
   - 竄改拒絕：把 fixture 複製到暫存目錄後逐項竄改，每一項都回傳 `blocked` 並附對應的 blocker：source object 位元組被改（checksum 不符）、`source_objects.checksum` 被改、刪除一個 media 物件、`reviewed-snapshot.json` 的 `datasetVersion` 被改。
   - 設定錯誤：gen-4 模式只帶 `--canonical`、沒有 `--objects`；`LEAGUEPEDIA_ENDPOINT` 非法；`--canonical` 指向不存在的檔案（且不得因此建立該檔）。都回傳 `blocked`，blocker 符合 `/runtime configuration/i`。這組測試取代 `acceptance.test.ts:718-721` 現有的「`{}` 即 blocked」斷言，並同步改寫該測試。
   - golden：以 SQLite 路徑重新產生任務 2 的 `verifyAcceptanceSnapshot` 判定，與 golden 逐字比對。
+  - public ID 齊全：把 `canonical-rows.json` 載入暫存 SQLite 後，以 `readonly` 連線執行 SQLite 版 `exportSnapshotFacts`，成功且沒有 `public ID missing`。
 - **驗收**：
   - 在沒有 PG 服務、未設定 `DATABASE_URL` 的環境，`pnpm acceptance:archival` 以 synthetic fixture 回傳 `ready`。
   - 上述測試與 golden 比對通過；`apps/data/test/acceptance.test.ts` 的其餘既有案例照常通過。
@@ -706,7 +710,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
 - **測試**：
   - **reviewed 檔規則**：每次以 fixture 執行的 `parity` 都以 `--reviewed` 傳入該 fixture 自己的 reviewed 檔：任務 2 的 fixture 用 `apps/data/test/golden/current-reviewed.json`，任務 8a 的 fixture 用 `data/fixtures/archival-gen4-synthetic/reviewed-snapshot.json`。只有任務 8b 的真實 checkpoint 使用 pinned 預設值。下列每個 parity 案例（含 008 狀態、unchanged run、`--source local`、刻意製造差異）都依此規則。
   - 匯入與 parity（`legacy-*.integration.test.ts`，需要 PG）：
-    - 以任務 2 的 fixture 在 PG 建立資料，匯入 SQLite 後以 `parity --reviewed apps/data/test/golden/current-reviewed.json` 執行，全部通過，包含連結解析與第 6 項。
+    - 以任務 2 的 PG 載入器在 PG 建立資料（含它在 dump 之前呼叫的那一次 `ensurePublicIds`，屬於來源 DB 的準備，不是 `import-postgres` 的寫入），匯入 SQLite 後以 `parity --reviewed apps/data/test/golden/current-reviewed.json` 執行，全部通過，包含連結解析與第 6 項。
     - synthetic 匯入：把任務 8a 的 `canonical-rows.json` 以測試用 superuser 直接 INSERT 到 PG，經 `pg_dump`／`import-postgres` 後：
       - 以 `parity --reviewed data/fixtures/archival-gen4-synthetic/reviewed-snapshot.json` 跑第 4 步，全部通過；
       - 另外以任務 8a 的 gen-4 模式執行 `acceptance:archival --canonical <檔> --objects <目錄> --snapshot <同一份 reviewed 檔>`，回傳 `ready`。這一步是獨立測試，不屬於 parity 第 6 項。
