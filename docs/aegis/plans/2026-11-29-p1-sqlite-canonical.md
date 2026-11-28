@@ -1,7 +1,7 @@
 # P1 實作計畫：SQLite canonical（與 PG 並存）
 
 日期：2026-11-29
-狀態：計畫（proposed），已依第 0 輪審查與第 1 次重審修訂。本文件只規劃 P1，不修改程式碼；P1 的實作另開 phase 分支執行。
+狀態：計畫（proposed），已依第 0 輪審查與第 1、2 次重審修訂。本文件只規劃 P1，不修改程式碼；P1 的實作另開 phase 分支執行。
 
 - **目標**：完成 [重構規格](../specs/2026-11-22-docker-sqlite-ui-refactor.md) §11 的 P1：SQLite 成為可用的 canonical 實作，與 PG 實作並存；生產路徑（`publish.yml`、Pages、PG）完全不變。
 - **權威來源**：已合併的規格（`main` 的 `08c2f88`）是唯一的需求來源。本計畫只引用規格的需求編號，不改寫需求；若執行中發現規格缺陷，另開規格 PR，不在本計畫內就地修正。
@@ -364,15 +364,18 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
   1. **連線本地函式**：`createSqliteDb({ mode: "writer" })` 在 writer 連線上註冊下列函式（依任務 1 定案的驅動）。函式不寫進 DB 檔，`mode=ro` 連線與其他未經 `createSqliteDb` 開啟的連線都沒有它們。
      - `riftversus_assert_write_transaction()`：只有在 `withWriteTransaction` 的旗標成立、且驅動回報連線仍在交易中時才回傳 1，否則 throw。
      - `riftversus_claim_authorization(id, fact_table, fact_id, provenance_kind, provenance_id)`：先做與上一函式相同的檢查，再取出並清除 JS 端唯一一張 ticket。ticket 綁定本次寫入交易的序號、`authorizeFactMutation` 產生的授權 `id` 與這 4 個參數，任一項不符就 throw；用過即失效。成功時把該 `id` 記入「本交易已發出的授權」集合。
-     - `riftversus_consume_authorization(id)`：只有 `id` 在本交易序號的已發出集合中、且尚未消費時回傳 1，並把它標為已消費；否則 throw。fact trigger 以它確認被消費的授權確實屬於當前交易。
+     - `riftversus_assert_current_authorization(id)`：只有 `id` 在本交易序號的已發出集合中時回傳 1，否則 throw。它只做歸屬檢查、不在 JS 端記錄消費狀態；單次消費由 DB 層保證（部分唯一索引，加上授權表只允許 active→consumed 的 trigger），因此 statement 回滾時 JS 端與 DB 狀態不會失去同步。fact trigger 以它確認被消費的授權確實屬於當前交易。
      - `riftversus_assert_historical_import()`：只在 `withHistoricalImport` 範圍內回傳 1，否則 throw。`withHistoricalImport(db, fn)` 由本任務在 `write-transaction.ts` 實作（同樣以 `BEGIN IMMEDIATE` 開始、不可巢狀、`finally` 清除旗標），只由匯入器開啟（任務 6 的 `legacy-row-map` 載入器與任務 9 的 `import-postgres`），執行期 writer 不開。
   2. **`withWriteTransaction(db, fn)`**：
      - 已在寫入交易中就拒絕，不支援巢狀。
      - **交易控制由 wrapper 獨占**：`createSqliteDb({ mode: "writer" })` 以驅動的 authorizer（node:sqlite 的 `setAuthorizer`）拒絕 `SQLITE_TRANSACTION` 與 `SQLITE_SAVEPOINT`，只有 wrapper 自己發出 BEGIN／COMMIT／ROLLBACK 的那一刻暫時放行。`fn` 內的 COMMIT、ROLLBACK、BEGIN、END、SAVEPOINT，不論經 raw SQL、prepared statement 或 Kysely 的 `transaction()`，都在執行前被拒（`not authorized`），連線仍留在交易中，由 wrapper ROLLBACK。2026-11-29 已以 Node 24.12.0 實測這個行為；任務 1 的 spike 以測試固定下來。
+       - 放行是私有且一次性的：wrapper 以 `exec` 直接執行固定的控制 SQL 字串，不經 `prepare`、不保留 statement 物件；放行旗標只在這一次同步 `exec` 期間成立，且 authorizer 只放行與該字串相符的動作。驅動 adapter 不快取任何交易控制 statement。因此沒有任何在放行期間準備、之後可以重用的 statement。
+       - 拒絕即污染：authorizer 每拒絕一次交易控制，就把當前交易標記為 `mustRollback`。之後即使 `fn` 捕捉了 `not authorized` 並正常返回，wrapper 也一律 ROLLBACK 並拋錯，不會 commit。
+       - 非 wrapper 的 writer 用途也經同一套控制：`sqlite/migrator.ts` 不使用 Kysely `Migrator` 的 `db.transaction()`，每個 migration 由 `write-transaction.ts` 的內部 helper `withSchemaTransaction` 執行（與 `withWriteTransaction` 相同的獨占控制，但不做授權檢查）；任務 3 的 `sqlite-connection.test.ts` 中持有 `BEGIN IMMEDIATE` 的 writer 改經 `withWriteTransaction` 取得交易。
      - 以 `BEGIN IMMEDIATE` 開始，遞增交易序號、清空 ticket 與已發出集合、設定旗標，並取一次 `txNow`（UTC 6 位小數）。SQLite repository 對步驟 3 的 `default now()` 欄位一律明確寫入 `txNow`，對應 PG `now()` 是交易開始時間的行為（任務 6）。
      - 斷言沒有任何已 commit 的 `active` 授權；有則 ROLLBACK、中止並告警。
-     - 執行 `fn`。`fn` 嘗試控制交易時，被 authorizer 拒絕的錯誤讓 `fn` 失敗，wrapper ROLLBACK 並報錯。
-     - commit 前斷言連線仍在交易中，且本交易沒有殘留的 `active` 授權；有則 ROLLBACK。
+     - 執行 `fn`。
+     - commit 前斷言：連線仍在交易中、交易沒有被標記 `mustRollback`、本交易沒有殘留的 `active` 授權。任一不成立就 ROLLBACK 並拋錯。
      - 所有出口（成功、throw、rollback）都在 `finally` 清除旗標、ticket 與已發出集合。
   3. **`authorizeFactMutation(trx, { factTable, factId, provenanceKind, provenanceId, values })`**：只能在 `withWriteTransaction` 內呼叫。
      - 讀取既有列並逐欄比對；內容完全相同時不授權、不 UPDATE，回傳 no-op。
@@ -391,13 +394,13 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - 本體依序執行：
        1. 呼叫 `riftversus_assert_write_transaction()`。
        2. 要求恰有一筆授權符合 `state='active'`、`fact_table` 等於本表、`fact_id = OLD.id`，且 provenance 在 kind 對應的表中存在；不符就 `RAISE(ABORT)`。
-       3. 以該授權的 `id` 呼叫 `riftversus_consume_authorization(id)`，確認它是當前交易發出的授權。
+       3. 以該授權的 `id` 呼叫 `riftversus_assert_current_authorization(id)`，確認它是當前交易發出的授權。
        4. 依 kind 寫入 `fact_mutation_audits`（`source_object_id` 或 `override_application_id`），`old_payload`／`new_payload` 涵蓋全部欄位，`changed_at` 取自該授權的 `created_at`。此時以 `state='active'` 定位授權列；部分唯一索引保證它唯一。
        5. 最後才把該授權改成 `consumed`。順序不可對調：同一 `fact_id` 可以有多筆 `consumed` 列（同一交易修改兩次），先改狀態就無法再精確定位這一筆。
      - 多列 UPDATE 只要有一列不符，整個 statement 連同已消費的授權一起回滾。
   6. **為何滿足 R-DATA-10**：
      - 唯一建立途徑：`active` 只能由 writer 連線上、持有本交易 ticket 的 `authorizeFactMutation` 建立。writer 上的直接 SQL 沒有 ticket；其他連線沒有函式（`no such function`）；`mode=ro` 不能寫。
-     - 交易綁定：交易控制由 wrapper 獨占，`fn` 無法提前 commit 或另開交易；ticket 與已發出集合綁定交易序號，fact trigger 以 `riftversus_consume_authorization` 確認授權屬於當前交易；交易開始與 commit 時都沒有 `active`。
+     - 交易綁定：交易控制由 wrapper 獨占，`fn` 無法提前 commit 或另開交易；ticket 與已發出集合綁定交易序號，fact trigger 以 `riftversus_assert_current_authorization` 確認授權屬於當前交易；交易開始與 commit 時都沒有 `active`。
      - 精確比對：第 5 點本體第 2 步。只消費一次：部分唯一索引，加上授權表的狀態 trigger 只允許 active→consumed。無殘留：第 2 點。
      - 行程中斷時，SQLite 會 rollback 未 commit 的交易。
   7. **信任邊界**（風險表與 ADR-0002 引用這一點，不另行重述）：
@@ -426,7 +429,10 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
     - 同一事實在另一個交易以相同內容再次授權：前一交易的授權不能被後一交易使用，相同內容也不例外。
     - 已 rollback 或失敗交易留下的 ticket，在下一個交易無效。
     - `fn` 內執行 COMMIT、ROLLBACK、BEGIN、END、SAVEPOINT（raw SQL、prepared statement 與 Kysely `transaction()` 各一例）都在提交前被拒；`withWriteTransaction` 以錯誤結束並 rollback，事前寫入的 fact、授權與稽核都沒有留下。巢狀 `withWriteTransaction`，被拒。
-    - 以測試 hook 讓 `active` 授權的 `id` 不在本交易的已發出集合中時，fact UPDATE 被拒（`riftversus_consume_authorization`）。
+    - `fn` 捕捉 `not authorized` 後正常返回：wrapper 仍 ROLLBACK 並拋錯，fact、授權與稽核都沒有變更。
+    - statement 重用：`fn` 在交易外（未放行時）準備的 COMMIT statement 無法執行；wrapper 放行期間沒有對外可取得的 statement（以測試 hook 斷言 wrapper 沒有保留任何 statement 物件）；`fn` 以相同 SQL 字串再次準備 COMMIT 也被拒。
+    - migrator：`sqlite/migrator.ts` 在 writer 連線上完成 baseline migration，期間沒有任何被拒的交易控制。
+    - 以測試 hook 讓 `active` 授權的 `id` 不在本交易的已發出集合中時，fact UPDATE 被拒（`riftversus_assert_current_authorization`）。
     - commit 前仍有殘留 `active` 時 rollback，fact 與稽核都不留下。
   - **只消費一次**：
     - 同一 fact 的第二筆 `active`，被部分唯一索引拒絕；已消費的授權不能再被第二次 UPDATE 使用。
@@ -503,7 +509,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
   - `apps/data/src/canonical.ts`（新增，canonical 選擇器）、`apps/data/src/cli.ts`、`apps/data/src/snapshot-commands.ts`（實際檢查 `DATABASE_URL` 並呼叫 `exportPublicSnapshot` 的位置，`cli.ts:116` 只委派）、`apps/data/src/export-snapshot.ts`
   - `apps/data/src/sync-service.ts`、`apps/data/src/media-service.ts`、`apps/data/src/sync-health.ts`：只把呼叫端改為接收 `CanonicalRepository`，仍只由 PG 路徑呼叫（§0「P1 範圍外」），PG 輸出不變，由 `apps/data` 既有測試驗證
   - `packages/sync/src/config.ts`、`packages/sync/src/index.ts`：匯出既有的 `LeaguepediaEndpointSchema`（目前未匯出），`loadSyncConfig` 不變。
-  - 測試（新增）：`packages/database/test/sqlite-golden.test.ts`、`sqlite-repository-rejections.test.ts`、`sqlite-legacy-row-map.test.ts`，以及附錄 B 列出的 SQLite 對應檔；`apps/data/test/canonical.test.ts`。
+  - 測試（新增）：`packages/database/test/sqlite-golden.test.ts`、`sqlite-repository-rejections.test.ts`、`sqlite-legacy-row-map.test.ts`、`sqlite-snapshot-artifact.test.ts`，以及附錄 B 列出的 SQLite 對應檔；`apps/data/test/canonical.test.ts`、`apps/data/test/snapshot-export.sqlite.test.ts`。
 - **設計**：
   - 新增 `CanonicalRepository` 介面，涵蓋 `apps/data` 實際使用的 repository 函式；PG 實作與 SQLite 實作各自提供一個 adapter。`apps/data` 的呼叫端改為接收介面，PG 路徑行為與輸出不變（§5.3：PG 路徑凍結、只修 bug）。
   - `@riftversus/domain` 不依賴 `packages/database`（§13 Dependency direction）。
@@ -545,7 +551,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
   - **搜尋**：韓文、中文、全形字元，以及名稱含 `%`／`_` 的案例（§7.2）。
   - **gate**：每一個 R-DATA-15 gate 都有 SQLite 路徑的 fail-closed 測試。現有測試多在 `apps/data/test`（例如 `publish.test.ts`）以 mock DB 執行；SQLite 版以同樣的輸入得到同樣的 blocker。
   - **搜尋延遲與 FTS5 判準（§14）**：`sqlite-query-plan.test.ts` 沿用 `query-plan.integration.test.ts` 的規模（100,000 筆 entities、5,000 場 series）與預算（搜尋 500ms、比較查詢 500／750ms），並以 `EXPLAIN QUERY PLAN` 確認使用 fold 欄位與比較查詢的索引。`searchEntities` 的 canonical name、slug、alias、player ID 四種查詢都在 500ms 內，就不實作 FTS5 trigram；任一種超出就實作 FTS5 trigram，並重跑同一組量測。數據與判定追加到 ADR-0002 草稿（任務 1 建立）。
-  - **唯讀匯出**（`apps/data/test/snapshot-export.sqlite.test.ts`）：從 CLI 執行 `snapshot export`（`CANONICAL_SQLITE_PATH`）。public ID 齊全的 fixture 匯出成功；刪掉一個主體的 public ID 的 fixture，匯出以 `public ID missing` 失敗、不產生成品。兩種情況下，canonical 檔的 sha256 在執行前後相同，且沒有產生 `-wal` 檔。
+  - **唯讀匯出**（`apps/data/test/snapshot-export.sqlite.test.ts`）：從 CLI 執行 `snapshot export`（`CANONICAL_SQLITE_PATH`）。public ID 齊全的 fixture 匯出成功；未配置某個主體 public ID 的 fixture（載入後不呼叫 `ensurePublicIds`，不是刪除既有列；`*_public_ids` 不可 DELETE），匯出以 `public ID missing` 失敗、不產生成品。兩種情況下，canonical 檔的 sha256 在執行前後相同，且沒有產生 `-wal` 檔。
   - **公開成品對照**（`sqlite-snapshot-artifact.test.ts`，對應 `snapshot.integration.test.ts`）：以 SQLite canonical 匯出成品目錄，用 `openPublicSqlite` 重新開啟，以 `compareSqlite`／`searchSqlite` 查詢，再與 SQLite canonical repository 的 `compareHeadToHead`／`searchEntities` 比對。涵蓋 `snapshot.integration.test.ts` 的 5 個案例：schema 與 dataset identity；players、regions、teams、exact team eras 的比較；league、date、best-of 篩選；搜尋（真名與歷史 team era）；cursor 走訪時列與摘要相等、cursor 綁定不同。不依賴 PG，P5 刪除 PG 檔後仍可重跑。
   - **選擇器**（`canonical.test.ts`）：四種 env 組合各一個測試；選到 SQLite 時未設定 `DATABASE_URL` 也能執行，且沒有建立 PG 連線；只設定 `DATABASE_URL` 時，`publish-run` 的既有測試照常通過。
 - **驗收**：
@@ -572,6 +578,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
 - **測試**：以明確傳入、不含 `DATABASE_URL` 與 `TEST_DATABASE_URL` 的 env 物件執行（不讀寫 `process.env`，符合任務 1 的命名守門），並斷言沒有 import `pg`、也沒有建立 PG 連線：
   - 正例：以任務 2 的 `fixture.ts` 載入 SQLite、匯出後，以 `apps/data/test/golden/current-reviewed.json` 驗收通過；canonical 以 `readonly` 開啟，執行前後 sha256 相同；
   - 三種拒絕：錯誤的 generation、缺少 provenance、媒體不符；
+  - public ID 缺漏：保留一份有效的公開成品，canonical 改用未配置某個主體 public ID 的 fixture，從 CLI 執行 `pnpm data acceptance`（`CANONICAL_SQLITE_PATH`）。結果為明確拒絕（`public ID missing`），canonical 檔的 sha256 在執行前後相同；
   - golden：以 SQLite 路徑重新產生任務 2 的 `verifyCurrentSnapshot` 判定，與 golden 逐字比對。
 - **驗收**：上述案例與 golden 比對通過；PG 版的既有測試與 `golden-acceptance.integration.test.ts`（PG integration 證據）照常通過，golden 檔沒有 diff；blocker 訊息差異已記錄在 ADR-0002 草稿。以 production image 重跑屬於 P2（§0.1）。
 - **本機驗證**：`rtk proxy pnpm --filter @riftversus/data test test/current-snapshot-acceptance.test.ts`；unit 證據；PG integration 證據，檔案為 `apps/data/test/golden-acceptance.integration.test.ts`。
@@ -634,7 +641,9 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - `site-download` 包裝既有的 `site download`，並一併提供封存 site 的驗證（manifest 與各檔 checksum，以及 `snapshot verify`）。R-DEP-43 的緊急復原依賴這項能力；P5 刪除被包裝模組時的保留方式見 §0.1 的 R-DEP-43 列。
   3. **`import-postgres`**（R-DATA-41 的 5 步，展開為下列 6 小步；`--source checkpoint|local`，`local` 的輸入是已驗證本機 DB 的 dump，加上它引用的物件封存與 checksum）：
      1. 在空的 PG 17 以既有的 `restoreDatabase` 還原 dump，接著執行 `migrateToLatest`，讓 schema 達到 migration 014 的最終狀態（真實 gen-4 checkpoint 早於 migration 009–014）。記錄還原前後的 migration 版本。
-     2. 複製前，在還原後的 PG 上以一個交易呼叫 PG 的 `ensurePublicIds`，與 PG 匯出路徑（`snapshot.ts:15`）相同，讓 public ID 在複製前就齊全；報告列出這一步新配置的 ID（正常的 checkpoint 應為空）。複製完成後，在 SQLite 以 `withWriteTransaction` 呼叫 `ensurePublicIds(db)`，斷言沒有新配置，否則失敗。
+     2. **凍結基準**：既定的 PG migrations（第 1 小步）完成後、任何匯出之前，依 R-DATA-42 的正規化計算 21 張表的逐表 row count 與 sha256，寫入報告作為 PG 基準。之後不得在 PG 上執行任何寫入，包括 `ensurePublicIds`。
+        - public ID 缺漏視為輸入差異：任何 entity 或 team era 沒有 public ID 時，停止並回報缺漏的主體 id，不補配。舊 checkpoint 由 migration 009／010 配置的 ID 屬於既定 migrations 的結果，包含在基準內。
+        - parity 的 PG 匯出路徑（`snapshot.ts:15` 會呼叫 `ensurePublicIds`）在基準完整時不寫入；匯出後重算逐表 sha256，必須等於基準，否則失敗。
      3. 目標 SQLite 檔一律以 `createSqliteDb({ mode: "writer" })` 開啟，以任務 6 的 `legacy-row-map` 在單一交易內複製 21 張表（`defer_foreign_keys=ON`，commit 前 `foreign_key_check`）。未註冊連線本地函式的連線無法插入授權表，即使是 `historical` 列也一樣（任務 4a 第 1 點）。
      4. 透過 `putImmutable` 寫入遷移輸入的所有物件與 `metadata.json`。
      5. **雙向對帳**（R-DATA-41 第 4 步）：
@@ -658,7 +667,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      1. **匯出比對**：PG 路徑與 SQLite 路徑在相同 `basePath`（`/RiftVersus/`）與相同 exporter 版本下，`snapshotId` 相等。輸入是 checkpoint 時，還要等於來自同一 checkpoint 的 Pages manifest；輸入是 `local` 時，改為等於 legacy 路徑對同一份 DB 的匯出（R-DATA-46 第 1 步）。
      2. **逐表比對**：先比 row count，再依欄位映射表正規化，按 PG 原有主鍵排序（複合鍵依欄位順序；`fact_mutation_authorizations` 以 `legacy_transaction_id`、`legacy_backend_pid` 重建），算 sha256。
      3. **欄位映射表**：`*_fold` 等於 fold(來源欄位)；匯入的授權列 `state` 全部為 `historical`；reservation 表為空。
-     4. **public ID**：`entity_public_ids`／`team_era_public_ids` 逐列相同。另外以 `resolvePublicSubject`（`packages/domain/src/public-route.ts`）在兩條路徑匯出的公開 DB 上解析下列輸入，兩邊結果逐欄相等，且都解析到同一個 `id`／`teamEraId`：每個有 public ID 的主體以 legacy UUID 輸入；同一主體以 readable `public_id` 輸入；team era 以 `public_era_ids` 的 readable 輸入與 legacy UUID 輸入；沒有 public ID 的主體以 UUID 輸入（`public-route.ts:19` 的 fallback）。
+     4. **public ID**：`entity_public_ids`／`team_era_public_ids` 與第 2 小步的 PG 基準逐列相同。另外以 `resolvePublicSubject`（`packages/domain/src/public-route.ts`）在兩條路徑匯出的公開 DB 上解析下列輸入，兩邊結果逐欄相等，且都解析到同一個 `id`／`teamEraId`：每個有 public ID 的主體以 legacy UUID 輸入；同一主體以 readable `public_id` 輸入；team era 以 `public_era_ids` 的 readable 輸入與 legacy UUID 輸入；正常成品中每個主體都有 public ID，所以 UUID fallback（`public-route.ts:19`）另以刻意省略一筆對應的公開成品 fixture 驗證，不從正常成品選取。
      5. **物件**：重跑步驟 3 第 5 小步的雙向對帳，沒有缺漏，也沒有不在白名單的孤兒物件；報告逐項列出孤兒物件與白名單命中的項目。
      6. **乾淨目錄驗收**（R-DATA-42「乾淨 volume 驗收」的 P1 版本，§0.1）：建立一個新的空目錄，只放入匯入產出的 SQLite 檔與 `objects/`，依序執行：
         - SQLite 路徑的 `snapshot export`（`CANONICAL_SQLITE_PATH`，任務 6），以及對其輸出的 `snapshot verify`；
@@ -688,6 +697,8 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
     - 含 unchanged run（`reused_dataset_version_id`）的 fixture，兩向引用保留、`foreign_key_check` 通過（§9.1「遷移匯入」）。
     - `--source local`：以 fixture DB 匯入，匯出比對的基準是 legacy 匯出，不是 Pages。
     - 匯入後授權表只有 `historical` 列，沒有任何 `active`／`consumed`；reservation 表為空。
+    - public ID 缺漏的輸入：已在 migration 014、但缺一筆 entity public ID 的本機封存（`--source local`），`import-postgres` 停止並指出缺漏的主體 id；PG 端沒有任何寫入（逐表 sha256 等於基準）。
+    - UUID fallback：以刻意省略一筆 `public_ids` 對應的公開成品 fixture，`resolvePublicSubject` 以 UUID 輸入解析到該主體。
     - 產出目錄沒有 `-wal`／`-shm`；以 `readonly` 重新開啟時 `journal_mode` 為 `delete`；重算的 sha256 與報告相同。
     - 刻意製造差異時，`parity` 逐項失敗並指出差異所在：改一列、刪一個物件、改一個 public ID、毫秒精度時間、打亂列順序（雜湊不變，證明排序以主鍵為準）、SQLite 匯出的 `public_era_ids` 把一個 era 指到另一個 `team_era_id`（連結解析失敗）、乾淨目錄中少一個媒體物件（第 6 項失敗並指出物件 key）、`image-credits.html` 被改動（credits 驗收失敗）。
     - `site-download`：竄改一個封存 site 檔案時，驗證失敗。
