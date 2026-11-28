@@ -83,7 +83,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
   - `disposition`（`ported`／`replaced`／`not-applicable`／`pending`）、`reason`；
   - `replacedBy`：只用於 `replaced`，為 `{ sqliteFile, sqliteTest }` 的陣列，可以多筆。SQLite 案例沒有 `id`，一律以檔案加 `it` 標題指出。
 - **分層**：
-  - **DB 層（任務 4b）**：直接以 `insertInto`／`updateTable`／`deleteFrom` 寫入，被 CHECK、UNIQUE、FK、trigger，或 `authorizeFactMutation` 加 `BEFORE UPDATE` trigger 拒絕的案例。前置資料一律以 `sqlite-seed.ts`（任務 4a）直接 INSERT，不呼叫 SQLite repository 函式。
+  - **DB 層（任務 4b）**：直接以 `insertInto`／`updateTable`／`deleteFrom` 寫入，被 CHECK、UNIQUE、FK、trigger，或 `authorizeFactMutation` 加 `BEFORE UPDATE` trigger 拒絕的案例。前置資料一律以 `sqlite-seed.ts`（任務 4a）直接 INSERT，不呼叫 SQLite repository 函式。前置資料與被測的寫入都在 `withWriteTransaction` 內執行（`historical` 列在 `withHistoricalImport` 內），讓拒絕來自 DB 層，而不是 writer adapter 的範圍檢查（任務 4a 第 2 點）；斷言的錯誤是預期的 constraint 或 trigger 訊息。
   - **repository 層（任務 5／6）**：由 repository 函式（`ensurePublicIds`、`recordSourceObject`、`publishDataset`、`compareHeadToHead` 等）主動 `throw` 或回傳 fail-closed 結果的案例。
   - **不適用**：PG migration 的 downgrade 拒絕（SQLite 只有 `001_baseline`，R-DATA-01）、PG 專屬機制，以及不涉及 DB 的純函式。每列都要寫明理由。
 - **disposition 規則**：
@@ -378,7 +378,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - **逐 statement 檢查交易狀態**：SQLite 會在部分錯誤時自行結束交易，例如 `INSERT OR ROLLBACK`／`ON CONFLICT ROLLBACK` 的衝突、`RAISE(ROLLBACK)`、`SQLITE_FULL`。若 `fn` 捕捉了該錯誤並繼續執行，之後的 statement 會以 autocommit 立即生效，commit 前的檢查無法撤回。因此：
        - `createSqliteDb({ mode: "writer" })` 的驅動 adapter 把所有 statement 收斂到單一執行入口。Kysely 的查詢與 `sql` raw、adapter 提供的 `exec`、`prepare` 及其回傳 statement 的 `run`／`all`／`get`，都經過這個入口。adapter 不對外提供未包裝的驅動連線。
        - 不留下延遲執行的 statement：`node:sqlite` 的 `iterate()` 是 lazy 的，DML 要到 `next()` 時才執行，可能在 wrapper commit 之後以 autocommit 生效。因此 writer adapter 的 statement 不提供 `iterate`；Kysely 的 `streamQuery`（`.stream()`）在 writer 上一律拋錯；`all`／`get` 在入口內同步取完結果。結果都在受檢查的呼叫內產生，沒有 iterator 能留到交易之外。
-       - 範圍外一律拒絕：writer 連線只在 `withWriteTransaction`、`withHistoricalImport` 或 `withSchemaTransaction` 的範圍內執行 statement，讀取也一樣（只讀需求改用 `readonly` 連線）。開檔時 adapter 內部的 PRAGMA 設定是唯一例外。範圍外執行任何 statement，包括交易期間準備、之後才執行的 statement，都在執行前被拒。
+       - 範圍外一律拒絕：writer 連線只在 `withWriteTransaction`、`withHistoricalImport` 或 `withSchemaTransaction` 的範圍內執行 statement，讀取也一樣（只讀需求改用 `readonly` 連線）。開檔時 adapter 內部的 PRAGMA 設定是唯一例外。檢查發生在執行時，`prepare` 本身不受限；範圍外執行任何 statement，包括交易期間準備、之後才執行的 statement，都在執行前被拒。
        - 寫入交易期間，每個 statement 執行前都檢查三件事：旗標成立、交易序號相符、驅動回報連線仍在交易中（`isTransaction`）。任一不成立就不執行該 statement，把交易標記為 `mustRollback` 並拋錯。
        - statement 失敗後再查一次 `isTransaction`。若已是 false，立即標記 `mustRollback`。
        - 被污染的交易不再執行任何 statement，wrapper 一律拋錯、不 commit。連線已不在交易中時，wrapper 不再發出 ROLLBACK（SQLite 已回滾）。
@@ -425,6 +425,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - `fact_mutation_authorizations` 的 SQLite 端 CHECK 案例（enum、格式、`fact_mutation_authorizations_legacy_state` 的 `historical` 組合）一律以 `historical` 列在 `withHistoricalImport` 內插入；
      - `fact_mutation_authorizations_legacy_state` 中 `active` 帶 `legacy_*` 的組合，經與 `authorizeFactMutation` 相同的 ticket 路徑插入；
      - 兩種方式下，拒絕原因都仍只有預期的那條 CHECK。
+     - 任務 3 的約束案例與 `sqlite-seed.ts` 的寫入，一律在 `withWriteTransaction` 或 `withHistoricalImport` 內執行，因為 writer adapter 在範圍外拒絕任何 statement（第 2 點）。
 - **測試**（`sqlite-write-guarantees.test.ts`，不需要 PG；前置資料一律以 `sqlite-seed.ts` 建立）：
   - **建立途徑**：
     - 在 `withWriteTransaction` 外直接 INSERT `active` 授權，被拒；在其內、沒有 ticket 時直接 INSERT `active`，被拒。
