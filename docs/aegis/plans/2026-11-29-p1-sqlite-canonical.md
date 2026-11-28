@@ -376,7 +376,9 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - 斷言沒有任何已 commit 的 `active` 授權；有則 ROLLBACK、中止並告警。
      - 執行 `fn`。
      - **逐 statement 檢查交易狀態**：SQLite 會在部分錯誤時自行結束交易，例如 `INSERT OR ROLLBACK`／`ON CONFLICT ROLLBACK` 的衝突、`RAISE(ROLLBACK)`、`SQLITE_FULL`。若 `fn` 捕捉了該錯誤並繼續執行，之後的 statement 會以 autocommit 立即生效，commit 前的檢查無法撤回。因此：
-       - `createSqliteDb({ mode: "writer" })` 的驅動 adapter 把所有 statement 收斂到單一執行入口。Kysely 的查詢與 `sql` raw、adapter 提供的 `exec`、`prepare` 及其回傳 statement 的 `run`／`all`／`get`／`iterate`，都經過這個入口。adapter 不對外提供未包裝的驅動連線。
+       - `createSqliteDb({ mode: "writer" })` 的驅動 adapter 把所有 statement 收斂到單一執行入口。Kysely 的查詢與 `sql` raw、adapter 提供的 `exec`、`prepare` 及其回傳 statement 的 `run`／`all`／`get`，都經過這個入口。adapter 不對外提供未包裝的驅動連線。
+       - 不留下延遲執行的 statement：`node:sqlite` 的 `iterate()` 是 lazy 的，DML 要到 `next()` 時才執行，可能在 wrapper commit 之後以 autocommit 生效。因此 writer adapter 的 statement 不提供 `iterate`；Kysely 的 `streamQuery`（`.stream()`）在 writer 上一律拋錯；`all`／`get` 在入口內同步取完結果。結果都在受檢查的呼叫內產生，沒有 iterator 能留到交易之外。
+       - 範圍外一律拒絕：writer 連線只在 `withWriteTransaction`、`withHistoricalImport` 或 `withSchemaTransaction` 的範圍內執行 statement，讀取也一樣（只讀需求改用 `readonly` 連線）。開檔時 adapter 內部的 PRAGMA 設定是唯一例外。範圍外執行任何 statement，包括交易期間準備、之後才執行的 statement，都在執行前被拒。
        - 寫入交易期間，每個 statement 執行前都檢查三件事：旗標成立、交易序號相符、驅動回報連線仍在交易中（`isTransaction`）。任一不成立就不執行該 statement，把交易標記為 `mustRollback` 並拋錯。
        - statement 失敗後再查一次 `isTransaction`。若已是 false，立即標記 `mustRollback`。
        - 被污染的交易不再執行任何 statement，wrapper 一律拋錯、不 commit。連線已不在交易中時，wrapper 不再發出 ROLLBACK（SQLite 已回滾）。
@@ -437,6 +439,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
     - `fn` 內執行 COMMIT、ROLLBACK、BEGIN、END、SAVEPOINT（raw SQL、prepared statement 與 Kysely `transaction()` 各一例）都在提交前被拒；`withWriteTransaction` 以錯誤結束並 rollback，事前寫入的 fact、授權與稽核都沒有留下。巢狀 `withWriteTransaction`，被拒。
     - `fn` 捕捉 `not authorized` 後正常返回：wrapper 仍 ROLLBACK 並拋錯，fact、授權與稽核都沒有變更。
     - 隱式結束交易：`fn` 先插入一列 `source_objects`，再以 `INSERT OR ROLLBACK` 觸發唯一衝突並捕捉錯誤，接著再插入一列並正常返回。後一個 INSERT 在執行前被拒，`withWriteTransaction` 拋錯。前後兩列都沒有留下，表的 row count 與執行前相同。Kysely 查詢、`sql` raw 與 adapter 的 `prepare`（含在交易開始前準備的 statement）各跑一例。`withHistoricalImport` 也跑同一個案例。
+    - 延遲執行：writer adapter 的 statement 沒有 `iterate`；在 writer 上呼叫 Kysely `.stream()` 拋錯。`fn` 保存一個已準備的 `INSERT … RETURNING` statement 並正常返回，wrapper commit 後再執行它，在執行前被拒，表的 row count 不變。在任何 wrapper 範圍外於 writer 上執行 SELECT 也被拒。
     - statement 重用：`fn` 在交易外（未放行時）準備的 COMMIT statement 無法執行；wrapper 放行期間沒有對外可取得的 statement（以測試 hook 斷言 wrapper 沒有保留任何 statement 物件）；`fn` 以相同 SQL 字串再次準備 COMMIT 也被拒。
     - migrator：`sqlite/migrator.ts` 在 writer 連線上完成 baseline migration，期間沒有任何被拒的交易控制。
     - 以測試 hook 讓 `active` 授權的 `id` 不在本交易的已發出集合中時，fact UPDATE 被拒（`riftversus_assert_current_authorization`）。
