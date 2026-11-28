@@ -145,7 +145,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - `mode=ro`（`readOnly: true`）連線無法寫入；
      - `BEFORE UPDATE` trigger 內 `RAISE(ABORT)` 的錯誤能被 Kysely 正確拋出；
      - 連線本地 SQL 函式（`node:sqlite` `database.function()`／`better-sqlite3` `db.function()`）可以在 trigger 本體中呼叫；JS 端 throw 會中止整個 statement，Kysely 拋出的錯誤保留原訊息；
-     - 可以查詢連線是否在交易中（`node:sqlite` `isTransaction`／`better-sqlite3` `inTransaction`），autocommit 下的 statement 執行期間回報 false；
+     - 可以查詢連線是否在交易中（`node:sqlite` `isTransaction`／`better-sqlite3` `inTransaction`），autocommit 下的 statement 執行期間回報 false；`INSERT OR ROLLBACK` 的衝突使 SQLite 自行結束交易後，立即回報 false（任務 4a 第 2 點的逐 statement 檢查依賴這一點）；
      - 未註冊該函式的連線與 `readOnly` 連線，執行會觸發該 trigger 的寫入時得到 `no such function`（fail closed），SELECT 不受影響；未註冊函式時仍可 `CREATE TRIGGER`；
      - authorizer 能拒絕 `SQLITE_TRANSACTION` 與 `SQLITE_SAVEPOINT`，被拒後連線仍在交易中，wrapper 暫時放行時可以正常 COMMIT（任務 4a 第 2 點）。改用 `better-sqlite3` 時它沒有 authorizer，必須提供同等的獨占交易控制；做不到就停止並另開規格 PR；
      - `PRAGMA trusted_schema` 預設為 1，改為 OFF 時 trigger 內的函式呼叫被拒（`unsafe use`），而不是被略過；
@@ -359,7 +359,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
 ### 任務 4a：事實修改授權機制（R-DATA-10、R-DATA-13、R-DATA-14）
 
 - **依賴**：任務 3。
-- **檔案**（新增）：`packages/database/src/sqlite/write-transaction.ts`、`packages/database/src/sqlite/authorize.ts`、`packages/database/src/sqlite/triggers.ts`（授權相關 trigger，併入 baseline migration）、`packages/database/test/fixtures/sqlite-seed.ts`（SQLite 專用 seed：沿用 `seed.ts` 的 `seedIds`，以直接 INSERT 寫入符合 STRICT 型別的值；PG 的 `seed.ts` 寫入 JS boolean 等 PG 型別值，不能直接沿用）、`packages/database/test/sqlite-write-guarantees.test.ts`；擴充任務 3 的 `packages/database/test/fixtures/constraint-cases.ts` 與 `sqlite-constraints.test.ts`（見步驟 4）。
+- **檔案**（新增）：`packages/database/src/sqlite/write-transaction.ts`、`packages/database/src/sqlite/authorize.ts`、`packages/database/src/sqlite/triggers.ts`（授權相關 trigger，併入 baseline migration）、`packages/database/test/fixtures/sqlite-seed.ts`（SQLite 專用 seed：沿用 `seed.ts` 的 `seedIds`，以直接 INSERT 寫入符合 STRICT 型別的值；PG 的 `seed.ts` 寫入 JS boolean 等 PG 型別值，不能直接沿用）、`packages/database/test/sqlite-write-guarantees.test.ts`；擴充任務 3 的 `packages/database/test/fixtures/constraint-cases.ts` 與 `sqlite-constraints.test.ts`（見步驟 4）；修改任務 3 的 `packages/database/src/sqlite/db.ts`（authorizer、連線本地函式與單一執行入口）、`sqlite/migrator.ts`（改用 `withSchemaTransaction`）與 `packages/database/test/sqlite-connection.test.ts`（writer 改經 `withWriteTransaction` 取得交易）。
 - **授權機制定案（§14 交由本計畫決定）**：採用「writer 連線本地函式、一次性 ticket 與授權表狀態 trigger」。全部以 trigger、CHECK、部分唯一索引與連線本地 SQL 函式實作，不新增 R-DATA-10 欄位清單以外的欄位。
   1. **連線本地函式**：`createSqliteDb({ mode: "writer" })` 在 writer 連線上註冊下列函式（依任務 1 定案的驅動）。函式不寫進 DB 檔，`mode=ro` 連線與其他未經 `createSqliteDb` 開啟的連線都沒有它們。
      - `riftversus_assert_write_transaction()`：只有在 `withWriteTransaction` 的旗標成立、且驅動回報連線仍在交易中時才回傳 1，否則 throw。
@@ -375,6 +375,12 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - 以 `BEGIN IMMEDIATE` 開始，遞增交易序號、清空 ticket 與已發出集合、設定旗標，並取一次 `txNow`（UTC 6 位小數）。SQLite repository 對步驟 3 的 `default now()` 欄位一律明確寫入 `txNow`，對應 PG `now()` 是交易開始時間的行為（任務 6）。
      - 斷言沒有任何已 commit 的 `active` 授權；有則 ROLLBACK、中止並告警。
      - 執行 `fn`。
+     - **逐 statement 檢查交易狀態**：SQLite 會在部分錯誤時自行結束交易，例如 `INSERT OR ROLLBACK`／`ON CONFLICT ROLLBACK` 的衝突、`RAISE(ROLLBACK)`、`SQLITE_FULL`。若 `fn` 捕捉了該錯誤並繼續執行，之後的 statement 會以 autocommit 立即生效，commit 前的檢查無法撤回。因此：
+       - `createSqliteDb({ mode: "writer" })` 的驅動 adapter 把所有 statement 收斂到單一執行入口。Kysely 的查詢與 `sql` raw、adapter 提供的 `exec`、`prepare` 及其回傳 statement 的 `run`／`all`／`get`／`iterate`，都經過這個入口。adapter 不對外提供未包裝的驅動連線。
+       - 寫入交易期間，每個 statement 執行前都檢查三件事：旗標成立、交易序號相符、驅動回報連線仍在交易中（`isTransaction`）。任一不成立就不執行該 statement，把交易標記為 `mustRollback` 並拋錯。
+       - statement 失敗後再查一次 `isTransaction`。若已是 false，立即標記 `mustRollback`。
+       - 被污染的交易不再執行任何 statement，wrapper 一律拋錯、不 commit。連線已不在交易中時，wrapper 不再發出 ROLLBACK（SQLite 已回滾）。
+       - `withHistoricalImport` 與 `withSchemaTransaction` 使用同一個入口與同一套檢查。
      - commit 前斷言：連線仍在交易中、交易沒有被標記 `mustRollback`、本交易沒有殘留的 `active` 授權。任一不成立就 ROLLBACK 並拋錯。
      - 所有出口（成功、throw、rollback）都在 `finally` 清除旗標、ticket 與已發出集合。
   3. **`authorizeFactMutation(trx, { factTable, factId, provenanceKind, provenanceId, values })`**：只能在 `withWriteTransaction` 內呼叫。
@@ -430,6 +436,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
     - 已 rollback 或失敗交易留下的 ticket，在下一個交易無效。
     - `fn` 內執行 COMMIT、ROLLBACK、BEGIN、END、SAVEPOINT（raw SQL、prepared statement 與 Kysely `transaction()` 各一例）都在提交前被拒；`withWriteTransaction` 以錯誤結束並 rollback，事前寫入的 fact、授權與稽核都沒有留下。巢狀 `withWriteTransaction`，被拒。
     - `fn` 捕捉 `not authorized` 後正常返回：wrapper 仍 ROLLBACK 並拋錯，fact、授權與稽核都沒有變更。
+    - 隱式結束交易：`fn` 先插入一列 `source_objects`，再以 `INSERT OR ROLLBACK` 觸發唯一衝突並捕捉錯誤，接著再插入一列並正常返回。後一個 INSERT 在執行前被拒，`withWriteTransaction` 拋錯。前後兩列都沒有留下，表的 row count 與執行前相同。Kysely 查詢、`sql` raw 與 adapter 的 `prepare`（含在交易開始前準備的 statement）各跑一例。`withHistoricalImport` 也跑同一個案例。
     - statement 重用：`fn` 在交易外（未放行時）準備的 COMMIT statement 無法執行；wrapper 放行期間沒有對外可取得的 statement（以測試 hook 斷言 wrapper 沒有保留任何 statement 物件）；`fn` 以相同 SQL 字串再次準備 COMMIT 也被拒。
     - migrator：`sqlite/migrator.ts` 在 writer 連線上完成 baseline migration，期間沒有任何被拒的交易控制。
     - 以測試 hook 讓 `active` 授權的 `id` 不在本交易的已發出集合中時，fact UPDATE 被拒（`riftversus_assert_current_authorization`）。
@@ -520,7 +527,14 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
     - 兩者都設定，或都沒有設定：fail closed，以明確的錯誤結束。
     - `cli.ts` 只在 `snapshot export` 與 `acceptance`（任務 7）使用選擇器；`snapshot verify` 只讀成品目錄（`snapshot-commands.ts:6-7`），不經選擇器、行為不變。選到 SQLite 時不呼叫 `loadSyncConfig`，只驗證該指令實際用到的值（`LEAGUEPEDIA_ENDPOINT` 以 `LeaguepediaEndpointSchema` 驗證）；選到 PG 時流程與現在相同。其他指令不變（§0「P1 範圍外」）。
   - **public ID 的配置入口**：
-    - SQLite 只在寫入路徑配置 public ID：`publishDataset`（與 PG `sync.ts:457` 相同，在它的 `withWriteTransaction` 內）、任務 9 的 `import-postgres`，以及 fixture 載入器（任務 2、6、8a），都在 `withWriteTransaction` 內呼叫 `ensurePublicIds(db)`。
+    - SQLite 只在兩個寫入入口配置 public ID：
+      - `publishDataset`：與 PG `sync.ts:457` 相同，在它的 `withWriteTransaction` 內。
+      - 本任務的 SQLite golden fixture 載入：見下方「golden 比對」，與任務 2 的 PG 載入器各自呼叫一次。
+      - 兩者都在 `withWriteTransaction` 內呼叫 `ensurePublicIds(db)`。
+    - 遷移與匯入路徑一律不配置 public ID，包括 `legacy-row-map`、任務 9 的 `import-postgres`，以及任務 8a 的 synthetic 載入：
+      - `legacy-row-map` 只原樣複製來源的 `*_public_ids` 列，不呼叫 `ensurePublicIds`，也不補配。golden 載入後的配置是上述第二個入口，在另一個交易執行。
+      - `import-postgres` 遇到來源有 entity 或 team era 缺少 public ID 時，停止並回報缺漏的主體 id，見任務 9 步驟 3 第 2 小步。
+      - 任務 8a 的 `canonical-rows.json` 為每個主體都備妥 public ID，載入後不配置。
     - SQLite 版 `exportSnapshotFacts` 在 `readonly` 連線以讀取交易（`BEGIN DEFERRED`）執行，不呼叫 `ensurePublicIds`、不寫入。任何 entity 或 team era 缺少 public ID 時 fail closed（明確的 `public ID missing` 錯誤），不產生成品。
     - PG 版維持在 projection 內配置（`snapshot.ts:15`），§5.3 凍結 PG 路徑。
   - **寫入規則**：
@@ -642,7 +656,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
   3. **`import-postgres`**（R-DATA-41 的 5 步，展開為下列 6 小步；`--source checkpoint|local`，`local` 的輸入是已驗證本機 DB 的 dump，加上它引用的物件封存與 checksum）：
      1. 在空的 PG 17 以既有的 `restoreDatabase` 還原 dump，接著執行 `migrateToLatest`，讓 schema 達到 migration 014 的最終狀態（真實 gen-4 checkpoint 早於 migration 009–014）。記錄還原前後的 migration 版本。
      2. **凍結基準**：既定的 PG migrations（第 1 小步）完成後、任何匯出之前，依 R-DATA-42 的正規化計算 21 張表的逐表 row count 與 sha256，寫入報告作為 PG 基準。之後不得在 PG 上執行任何寫入，包括 `ensurePublicIds`。
-        - public ID 缺漏視為輸入差異：任何 entity 或 team era 沒有 public ID 時，停止並回報缺漏的主體 id，不補配。舊 checkpoint 由 migration 009／010 配置的 ID 屬於既定 migrations 的結果，包含在基準內。
+        - public ID 缺漏視為輸入差異：任何 entity 或 team era 沒有 public ID 時，停止並回報缺漏的主體 id，不補配。舊 checkpoint 由 migration 010 配置的 ID 屬於既定 migrations 的結果，包含在基準內。
         - parity 的 PG 匯出路徑（`snapshot.ts:15` 會呼叫 `ensurePublicIds`）在基準完整時不寫入；匯出後重算逐表 sha256，必須等於基準，否則失敗。
      3. 目標 SQLite 檔一律以 `createSqliteDb({ mode: "writer" })` 開啟，以任務 6 的 `legacy-row-map` 在單一交易內複製 21 張表（`defer_foreign_keys=ON`，commit 前 `foreign_key_check`）。未註冊連線本地函式的連線無法插入授權表，即使是 `historical` 列也一樣（任務 4a 第 1 點）。
      4. 透過 `putImmutable` 寫入遷移輸入的所有物件與 `metadata.json`。
