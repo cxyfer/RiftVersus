@@ -145,7 +145,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - `mode=ro`（`readOnly: true`）連線無法寫入；
      - `BEFORE UPDATE` trigger 內 `RAISE(ABORT)` 的錯誤能被 Kysely 正確拋出；
      - 連線本地 SQL 函式（`node:sqlite` `database.function()`／`better-sqlite3` `db.function()`）可以在 trigger 本體中呼叫；JS 端 throw 會中止整個 statement，Kysely 拋出的錯誤保留原訊息；
-     - 可以查詢連線是否在交易中（`node:sqlite` `isTransaction`／`better-sqlite3` `inTransaction`），autocommit 下的 statement 執行期間回報 false；`INSERT OR ROLLBACK` 的衝突使 SQLite 自行結束交易後，立即回報 false（任務 4a 第 2 點的逐 statement 檢查依賴這一點）；
+     - 可以查詢連線是否在交易中（`node:sqlite` `isTransaction`／`better-sqlite3` `inTransaction`），autocommit 下的 statement 執行期間回報 false；`INSERT OR ROLLBACK` 的衝突使 SQLite 自行結束交易後，立即回報 false（任務 4a 第 2 點的逐 statement 檢查依賴這一點）；`AsyncLocalStorage` 的 store 會帶到 Kysely 經連線 mutex 排隊後才呼叫的 driver 執行點，也會帶到 `setTimeout` 回呼（任務 4a 第 2 點的範圍 token 依賴這一點）；
      - 未註冊該函式的連線與 `readOnly` 連線，執行會觸發該 trigger 的寫入時得到 `no such function`（fail closed），SELECT 不受影響；未註冊函式時仍可 `CREATE TRIGGER`；
      - authorizer 能拒絕 `SQLITE_TRANSACTION` 與 `SQLITE_SAVEPOINT`，被拒後連線仍在交易中，wrapper 暫時放行時可以正常 COMMIT（任務 4a 第 2 點）。改用 `better-sqlite3` 時它沒有 authorizer，必須提供同等的獨占交易控制；做不到就停止並另開規格 PR；
      - `PRAGMA trusted_schema` 預設為 1，改為 OFF 時 trigger 內的函式呼叫被拒（`unsafe use`），而不是被略過；
@@ -378,13 +378,18 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
      - **逐 statement 檢查交易狀態**：SQLite 會在部分錯誤時自行結束交易，例如 `INSERT OR ROLLBACK`／`ON CONFLICT ROLLBACK` 的衝突、`RAISE(ROLLBACK)`、`SQLITE_FULL`。若 `fn` 捕捉了該錯誤並繼續執行，之後的 statement 會以 autocommit 立即生效，commit 前的檢查無法撤回。因此：
        - `createSqliteDb({ mode: "writer" })` 的驅動 adapter 把所有 statement 收斂到單一執行入口。Kysely 的查詢與 `sql` raw、adapter 提供的 `exec`、`prepare` 及其回傳 statement 的 `run`／`all`／`get`，都經過這個入口。adapter 不對外提供未包裝的驅動連線。
        - 不留下延遲執行的 statement：`node:sqlite` 的 `iterate()` 是 lazy 的，DML 要到 `next()` 時才執行，可能在 wrapper commit 之後以 autocommit 生效。因此 writer adapter 的 statement 不提供 `iterate`；Kysely 的 `streamQuery`（`.stream()`）在 writer 上一律拋錯；`all`／`get` 在入口內同步取完結果。結果都在受檢查的呼叫內產生，沒有 iterator 能留到交易之外。
-       - statement 綁定範圍：adapter 的 `prepare` 在 wrapper 範圍內呼叫時，回傳的 statement 記下該範圍的交易序號，只能在同一個範圍內執行；範圍結束後（commit、rollback 或污染）再執行，一律在執行前被拒。範圍外準備的 statement 不帶序號，在範圍外照常執行（與範圍外的一般 SQL 相同，不享有 wrapper 的保證）；在範圍內執行時，比照範圍內的 statement 檢查。檢查發生在執行時，`prepare` 本身不受限。
-       - 範圍內，每個 statement 執行前都檢查四件事：旗標成立、範圍狀態為 `open`、statement 帶序號時與當前交易序號相同、驅動回報連線仍在交易中（`isTransaction`）。任一不成立就不執行該 statement，把交易標記為 `mustRollback` 並拋錯。
+       - **範圍 token**：三個 wrapper（`withWriteTransaction`、`withHistoricalImport`、`withSchemaTransaction`）共用一個範圍狀態與交易序號。每次開範圍建立 token `{ seq, state }`，以 `AsyncLocalStorage.run(token, fn)` 執行 `fn`。`fn` 衍生的所有非同步呼叫都帶著這個 token，包括未 await 的 promise、`setTimeout` 回呼、Kysely 在連線 mutex 排隊後才執行的查詢，以及以一般 `db` 呼叫的 `ensurePublicIds(db)`。綁定依 statement 發出時所在的範圍，不依 handle。
+       - **執行入口的判定**（執行時檢查，`prepare` 本身不受限）：
+         - statement 的所屬範圍是執行當下 ALS 的 token。範圍內經 adapter `prepare` 準備的 statement，另外記下準備時的 token；兩者不同就拒絕。因此 `fn` 保存、之後在範圍外執行的 statement 也會被拒。
+         - 有所屬範圍時，要求它就是當前範圍、`state` 為 `open`、序號相同，且 `isTransaction` 為 true。任一不成立就不執行；若該 token 是當前範圍，同時標記 `mustRollback`；最後拋錯。
+         - 沒有所屬範圍時，若當前有範圍開著（`state` 不是 `closed`），一律拒絕，範圍外的程式碼不能把 statement 混進別人的交易。沒有範圍開著時照常以 autocommit 執行，不享有 wrapper 的保證，與現行的範圍外 SQL 相同。
+       - 標記 `mustRollback` 時同步把 `state` 改為 `poisoned`。因此任何污染之後（包括 authorizer 拒絕交易控制、`fn` 捕捉錯誤後繼續），`fn` 端的 statement 都在執行前被拒。
        - statement 失敗後再查一次 `isTransaction`。若已是 false，立即標記 `mustRollback`。
-       - 收尾不留空窗：`fn` 一 settle（返回或 throw），wrapper 就同步把範圍狀態改為 `closing`，之後 `fn` 端遺留的 statement（例如未 await 的呼叫）都在執行前被拒。commit 前的斷言與 COMMIT 由 wrapper 以同步的驅動呼叫在同一個 tick 內完成，中間不 await、不經 Kysely。
+       - **收尾**：`fn` 一 settle（返回或 throw），wrapper 就同步把 `state` 改為 `closing`。commit 前的斷言與 COMMIT 由 wrapper 以同步的驅動呼叫在同一個 tick 內完成，中間不 await、不經 Kysely。`finally` 把 token 的 `state` 改為 `closed`，再釋放共用範圍。遺留的 statement 帶著已 `closed` 的 token，一律被拒，不會以 autocommit 生效，也不會混進下一個範圍。
+       - **不可巢狀**：當前有範圍開著時（`open`、`closing` 或 `poisoned`），進入任何一個 wrapper 都拒絕，並把外層標記為 `mustRollback`。這也擋住隱式 rollback 之後在 `fn` 內另開 `withHistoricalImport` 提交寫入的路徑。
        - 被污染的交易不再執行 `fn` 端的任何 statement，wrapper 一律拋錯、不 commit。連線仍在交易中時，wrapper 經上述「交易控制由 wrapper 獨占」的私有一次性 `exec` 發出 ROLLBACK；已不在交易中時不再發出（SQLite 已回滾）。wrapper 自己的 BEGIN／COMMIT／ROLLBACK 走這條私有路徑，不經對外的執行入口。
        - COMMIT 本身失敗（例如 deferred FK 違反、`SQLITE_FULL`）且連線仍在交易中時，同樣經私有路徑 ROLLBACK；ROLLBACK 失敗或之後仍在交易中，就把 adapter 標記為 broken 並關閉連線，之後的呼叫一律拋錯。
-       - `withHistoricalImport` 與 `withSchemaTransaction` 使用同一個入口與同一套檢查。
+       - `withHistoricalImport` 與 `withSchemaTransaction` 使用同一個入口、同一個範圍 token 與同一套檢查。
      - commit 前斷言：連線仍在交易中、交易沒有被標記 `mustRollback`、本交易沒有殘留的 `active` 授權。任一不成立就 ROLLBACK 並拋錯。
      - 所有出口（成功、throw、rollback）都在 `finally` 清除旗標、ticket 與已發出集合。
   3. **`authorizeFactMutation(trx, { factTable, factId, provenanceKind, provenanceId, values })`**：只能在 `withWriteTransaction` 內呼叫。
@@ -442,7 +447,10 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
     - `fn` 捕捉 `not authorized` 後正常返回：wrapper 仍 ROLLBACK 並拋錯，fact、授權與稽核都沒有變更。
     - 隱式結束交易：`fn` 先插入一列 `source_objects`，再以 `INSERT OR ROLLBACK` 觸發唯一衝突並捕捉錯誤，接著再插入一列並正常返回。後一個 INSERT 在執行前被拒，`withWriteTransaction` 拋錯。前後兩列都沒有留下，表的 row count 與執行前相同。Kysely 查詢、`sql` raw 與 adapter 的 `prepare`（含在交易開始前準備的 statement）各跑一例。`withHistoricalImport` 也跑同一個案例。
     - 延遲執行：writer adapter 的 statement 沒有 `iterate`；在 writer 上呼叫 Kysely `.stream()` 拋錯。`fn` 保存一個已準備的 `INSERT … RETURNING` statement 並正常返回，wrapper commit 後再執行它，在執行前被拒，表的 row count 不變。
-    - 收尾空窗：`fn` 啟動一個未 await 的 INSERT（另一例是未 await 的 `authorizeFactMutation`）後立即返回。該 statement 在執行前被拒，表與授權表的 row count 不變，下一個 `withWriteTransaction` 正常開始。
+    - 遺留的非同步 statement：`fn` 經它收到的 trx 發出未 await 的 INSERT 後立即返回。另外三例：未 await 的 `sql` raw；以 `setTimeout` 延遲到 commit 之後才執行；遺留查詢在下一個 `withWriteTransaction` 的範圍內才抵達。四例都在執行前被拒，表與授權表的 row count 不變，下一個範圍不受影響。
+    - 範圍外的並行呼叫：範圍開著、`fn` 正在 await 時，範圍外的程式碼（沒有 token）在同一個 writer 上執行 INSERT，被拒；該範圍的 commit 不含這一列。
+    - 污染後的 statement：`fn` 捕捉 `not authorized` 後再執行一個 INSERT，在執行前被拒。
+    - 巢狀：隱式結束交易後，`fn` 捕捉錯誤並呼叫 `withHistoricalImport`，被拒；寫入沒有留下。
     - COMMIT 失敗：以測試 hook 在範圍內造成 deferred FK 違反，使 COMMIT 失敗。wrapper 拋錯後 `isTransaction` 為 false、該列不存在，下一個 `withWriteTransaction` 正常開始。
     - statement 重用：`fn` 在交易外（未放行時）準備的 COMMIT statement 無法執行；wrapper 放行期間沒有對外可取得的 statement（以測試 hook 斷言 wrapper 沒有保留任何 statement 物件）；`fn` 以相同 SQL 字串再次準備 COMMIT 也被拒。
     - migrator：`sqlite/migrator.ts` 在 writer 連線上完成 baseline migration，期間沒有任何被拒的交易控制。
