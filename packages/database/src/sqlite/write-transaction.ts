@@ -16,7 +16,11 @@ async function runScope<T>(db: Kysely<SqliteSchema>, kind: ScopeKind, work: Writ
   const { session, binding } = sqliteSessionOf(db);
   if (!session.isWriter) throw new Error("SQLite write scopes require a writer connection.");
   // 巢狀判定在任何 await 之前同步完成；只有尚未開檔時才 await（此時不可能有範圍開著），之後再判定一次
-  session.callerScope(binding);
+  // 呼叫端帶著已結束範圍的 token：是 fn 遺留的工作，與遺留的 statement 一樣拒絕（不另開交易）
+  const caller = session.callerScope(binding);
+  if (caller !== undefined && caller !== session.current) {
+    throw new SqliteScopeError("Write scope rejected: it was opened by work left behind by a write scope that has ended.");
+  }
   session.assertNoOpenScope();
   if (binding !== undefined) throw new SqliteScopeError("Write scopes must be opened on the db returned by createSqliteDb, not on a scope's trx.");
   if (!session.isConnected) await ensureSqliteConnected(db);

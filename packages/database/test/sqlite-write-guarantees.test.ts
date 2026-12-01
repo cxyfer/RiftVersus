@@ -376,6 +376,72 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
     expect(await count("fact_mutation_authorizations")).toBe(before.authorizations);
   });
 
+  const insertSourceSql = `insert into source_objects (${sourceColumns}) values (?, ?, ?, ?, ?, ?, ?, ?)`;
+  const literal = (value: string) => `'${value.replaceAll("'", "''")}'`;
+  const insertSourceExec = () => `insert into source_objects (${sourceColumns}) values (${sourceValues(newSource()).map(literal).join(", ")})`;
+
+  it.each(["withWriteTransaction", "withHistoricalImport"] as const)(
+    "rejects a raw connection taken from the trx of %s once the scope has rolled back or committed",
+    async (wrapperName) => {
+      const wrapper = wrapperName === "withWriteTransaction" ? withWriteTransaction : withHistoricalImport;
+      const before = await count("source_objects");
+      const leaked: Array<Awaited<ReturnType<typeof sqliteRawConnection>>> = [];
+      await expect(wrapper(db, async (trx) => {
+        leaked.push(await sqliteRawConnection(trx));
+        throw new Error("rollback");
+      })).rejects.toThrow("rollback");
+      await wrapper(db, async (trx) => { leaked.push(await sqliteRawConnection(trx)); });
+      for (const raw of leaked) {
+        // 範圍結束後由外層（沒有 token）使用，不得落到 autocommit
+        expect(() => raw.prepare(insertSourceSql).run(sourceValues(newSource()))).toThrow(SqliteScopeError);
+        expect(() => raw.exec(insertSourceExec())).toThrow(SqliteScopeError);
+      }
+      // 在下一個範圍開著時才抵達：被拒，且不污染下一個範圍
+      const arrive = deferred();
+      const late = arrive.promise.then(() => leaked[1]!.exec(insertSourceExec()));
+      await wrapper(db, async (trx) => {
+        arrive.resolve();
+        await expect(late).rejects.toThrow(SqliteScopeError);
+        await trx.insertInto("source_objects").values(newSource()).execute();
+      });
+      expect(await count("source_objects")).toBe(before + 1);
+    },
+  );
+
+  it.each(["withWriteTransaction", "withHistoricalImport"] as const)(
+    "rejects %s opened by work that fn left behind, after rollback, after commit and inside the next scope",
+    async (wrapperName) => {
+      const wrapper = wrapperName === "withWriteTransaction" ? withWriteTransaction : withHistoricalImport;
+      const before = await count("source_objects");
+      const insertVia = (handle: Kysely<SqliteSchema>) => wrapper(handle, (inner) => inner.insertInto("source_objects").values(newSource()).execute());
+      const afterRollback = deferred();
+      const afterCommit = deferred();
+      const nextScope = deferred();
+      const leaks: Array<Promise<unknown>> = [];
+      await expect(wrapper(db, () => {
+        leaks.push(afterRollback.promise.then(() => insertVia(db)));
+        throw new Error("rollback");
+      })).rejects.toThrow("rollback");
+      afterRollback.resolve();
+      await expect(leaks[0]).rejects.toThrow(SqliteScopeError);
+      await wrapper(db, () => {
+        leaks.push(nextTick().then(() => insertVia(db)));
+        leaks.push(afterCommit.promise.then(() => insertVia(db)));
+        leaks.push(nextScope.promise.then(() => insertVia(db)));
+      });
+      afterCommit.resolve();
+      for (const result of await Promise.allSettled(leaks.slice(1, 3))) expect(result).toMatchObject({ status: "rejected", reason: expect.any(SqliteScopeError) });
+      await wrapper(db, async (trx) => {
+        nextScope.resolve();
+        await expect(leaks[3]).rejects.toThrow(SqliteScopeError);
+        await trx.insertInto("source_objects").values(newSource()).execute();
+      });
+      // 一般的外層呼叫：await 結束後依序開範圍不受影響
+      await insertVia(db);
+      expect(await count("source_objects")).toBe(before + 2);
+    },
+  );
+
   it("rejects builders and closures returned from fn once the scope has committed", async () => {
     const before = await count("source_objects");
     const noop: KyselyPlugin = { transformQuery: (args) => args.node, transformResult: async (args) => args.result };

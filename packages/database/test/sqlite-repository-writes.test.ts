@@ -11,13 +11,13 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import type { GameFactInput, SeriesFactInput } from "../src/repositories/types.js";
 import { authorizeFactMutation } from "../src/sqlite/authorize.js";
 import { encodeTimestamp, maxGeneration } from "../src/sqlite/codec.js";
-import { createSqliteDb } from "../src/sqlite/db.js";
+import { createSqliteDb, SqliteScopeError } from "../src/sqlite/db.js";
 import { loadLegacyRows, type LegacyRows } from "../src/sqlite/legacy-row-map.js";
 import { baselineTables } from "../src/sqlite/migrations/001_baseline.js";
 import { migrateSqliteToLatest } from "../src/sqlite/migrator.js";
 import { searchEntities } from "../src/sqlite/repositories/entities.js";
 import {
-  beginSyncRun, completeUnchangedSyncRun, findDatasetVersion, publishDataset, recordInsertAudit, recordSourceObjectWithId,
+  beginSyncRun, completeUnchangedSyncRun, findDatasetVersion, publishDataset, recordInsertAudit, recordSourceObject, recordSourceObjectWithId,
 } from "../src/sqlite/repositories/sync.js";
 import type { SqliteSchema } from "../src/sqlite/types.js";
 import { withWriteTransaction } from "../src/sqlite/write-transaction.js";
@@ -194,6 +194,23 @@ describeSqlite("sqlite repository writes", () => {
     }] } });
     expect((await db.selectFrom("series_facts").select("retired_generation").where("id", "=", goldenIds.t1Series).executeTakeFirstOrThrow()).retired_generation).toBeNull();
     expect(await activeAuthorizations()).toEqual([]);
+  });
+
+  it("rejects a repository call that fn left behind with the root db once the scope has rolled back", async () => {
+    const input = { provider, sourceKey: "left-behind", sourceUrl: "https://example.test/left-behind", objectKey: "sources/left-behind", checksum: "left-behind", parserVersion: "test" };
+    const before = await tableCount("source_objects");
+    const release = { resolve: () => undefined as void };
+    const arrived = new Promise<void>((resolve) => { release.resolve = resolve; });
+    let leaked: Promise<unknown> | undefined;
+    await expect(withWriteTransaction(db, () => {
+      leaked = arrived.then(() => recordSourceObject(input, db));
+      throw new Error("rollback");
+    })).rejects.toThrow("rollback");
+    release.resolve();
+    await expect(leaked).rejects.toThrow(SqliteScopeError);
+    expect(await tableCount("source_objects")).toBe(before);
+    // 同一個呼叫在範圍外正常執行
+    expect(await recordSourceObject(input, db)).toBe("inserted");
   });
 
   it("rejects U+0000 before writing", async () => {

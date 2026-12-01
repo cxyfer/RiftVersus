@@ -171,14 +171,15 @@ export class SqliteSession {
     };
   }
 
-  raw(): SqliteRawConnection {
-    return { prepare: (text) => this.prepare(text), exec: (text) => { this.#execute(undefined, () => this.#connected().exec(text)); } };
+  /** binding 是取得時 handle 的範圍（trx 才有）；之後的 prepare／exec 一律以它為準，範圍結束後不會落到 autocommit。 */
+  raw(binding: ScopeToken | undefined): SqliteRawConnection {
+    return { prepare: (text) => this.prepare(text, binding), exec: (text) => { this.#execute(binding, () => this.#connected().exec(text)); } };
   }
 
-  /** prepare 本身不是執行；authorizer 在這裡拒絕交易控制。記下準備時所在的範圍作為 handle 綁定。 */
-  prepare(text: string): SqliteWriterStatement {
+  /** prepare 本身不是執行；authorizer 在這裡拒絕交易控制。記下準備時所在的範圍（或 raw handle 的綁定）作為 handle 綁定。 */
+  prepare(text: string, handleBinding?: ScopeToken): SqliteWriterStatement {
     const handle = this.#connected();
-    const binding = this.handleStorage.getStore() ?? this.scopeStorage.getStore();
+    const binding = handleBinding ?? this.handleStorage.getStore() ?? this.scopeStorage.getStore();
     const statement = handle.prepare(text);
     assertSingleStatement(text, statement.sourceSQL);
     statement.setReadBigInts(true);
@@ -457,7 +458,8 @@ export async function ensureSqliteConnected(db: Kysely<SqliteSchema>): Promise<S
 
 /** 從 Kysely handle 取得不經 Kysely 的 statement 入口（同一個執行入口與範圍檢查）。 */
 export async function sqliteRawConnection(db: Kysely<SqliteSchema>): Promise<SqliteRawConnection> {
-  return (await ensureSqliteConnected(db)).raw();
+  const { binding } = sqliteSessionOf(db);
+  return (await ensureSqliteConnected(db)).raw(binding);
 }
 
 /**
