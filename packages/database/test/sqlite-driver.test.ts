@@ -9,7 +9,9 @@ import { DatabaseSync, constants, type SQLInputValue, type StatementSync } from 
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { Kysely, SqliteDialect, sql, type SqliteDatabase } from "kysely";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
+
+import { describeSqlite } from "./support/sqlite-suite.js";
 
 interface SpikeTables {
   f: { id: number; v: number };
@@ -62,18 +64,15 @@ async function rejection(work: () => unknown): Promise<Error & { code?: string; 
   throw new Error("expected the operation to be rejected");
 }
 
-describe("node:sqlite driver (task 1 spike)", () => {
+describeSqlite("node:sqlite driver (task 1 spike)", () => {
   it("emits only the expected experimental warning and records the SQLite build of the pinned Node", () => {
     // 子行程確認：唯一的警告是 SQLite experimental，且不影響 exit code
     const child = spawnSync(process.execPath, ["-e", "require('node:sqlite')"], { encoding: "utf8" });
     expect(child.status).toBe(0);
     const warnings = child.stderr.match(/^\(node:\d+\) \w*Warning: .*$/gmu) ?? [];
     expect(warnings.filter((line) => !line.includes("ExperimentalWarning: SQLite is an experimental feature"))).toEqual([]);
-    // publish.yml 在 P1 仍以浮動的 24.x 執行 pnpm test，版本相關的斷言只在鎖定版本上成立，不能讓舊發布路徑失敗
-    if (process.versions.node === "24.12.0") {
-      expect(warnings).toHaveLength(1);
-      expect(openDb().prepare("select sqlite_version() as v").get()).toEqual({ v: "3.50.4" });
-    }
+    expect(warnings).toHaveLength(1);
+    expect(openDb().prepare("select sqlite_version() as v").get()).toEqual({ v: "3.50.4" });
   });
 
   it("takes the write lock with BEGIN IMMEDIATE and rejects nested transactions instead of nesting", async () => {
@@ -390,7 +389,7 @@ describe("node:sqlite driver (task 1 spike)", () => {
     expect(results["like %_"]!.rows).toBe(2560);
     expect(results["h2h team"]!.rows).toBeGreaterThan(0);
     expect(results["h2h player"]!.rows).toBeGreaterThan(0);
-    // 寬鬆上限，只防止數量級退化（publish.yml 也會跑本測試，故以 p50 判斷，避免共用 runner 的雜訊）；實際數據記在 ADR-0002
+    // 寬鬆上限，只防止數量級退化（以 p50 判斷，避免共用 runner 的雜訊）；實際數據記在 ADR-0002
     for (const [name, value] of Object.entries(results)) expect(value.p50, name).toBeLessThan(name.startsWith("like") ? 250 : 2000);
   }, 120_000);
 });

@@ -40,7 +40,7 @@ P1 範圍內已定案的子決策：
 
 - `node:sqlite` 仍是 experimental：執行時輸出 `ExperimentalWarning: SQLite is an experimental feature`，測試中預期出現、不視為失敗，也不隱藏其他警告（`sqlite-driver.test.ts` 第一個測試斷言只有這一則警告）。
 - Node 小版本與內建 SQLite 版本（24.12.0／3.50.4）綁定。`publish.yml` 在 P1 仍為 `24.x`，pnpm 10.28.0 對根 `engines.node` 不符只輸出 `WARN Unsupported engine`、exit 0（2026-12-01 實測；`--config.engine-strict=true` 時 exit 1）。P1 不啟用 `engine-strict`。
-- `publish.yml`（`:84`）在存取生產封存前執行 `pnpm test`，因此 P1 新增的 SQLite unit 測試也會在浮動的 `24.x`（2026-12-01 npm 上最新為 24.23.0）上執行，而不只是 `ci.yml` 鎖定的 24.12.0。`sqlite-driver.test.ts` 的版本相關斷言（SQLite 3.50.4、警告數量）只在 24.12.0 上檢查；其他驅動行為斷言在較新的 24.x 上未經實測，若有差異會讓舊發布路徑失敗，屆時須在 P1 PR 內處理，不得放寬 `publish.yml`。
+- `publish.yml`（`:84`）在存取生產封存前以浮動的 `24.x`（2026-12-01 npm 上最新為 24.23.0）執行 `pnpm test`。基線的靜態匯出路徑（`apps/data/src/export-snapshot.ts`）與其測試原本就使用 `node:sqlite`；P1 新增的 canonical SQLite suite 另外依賴 authorizer、連線本地函式與 `isTransaction` 等行為，因此一律以 `packages/database/test/support/sqlite-suite.ts` 的 `describeSqlite` 在非鎖定的 Node 小版本上整組 skip，避免舊發布路徑因此失敗。`test/test-naming.test.ts` 檢查新 suite 都使用這個 gate，`test/scripts.test.ts` 檢查 `ci.yml` 使用鎖定版本；CI 與本機證據要求 skipped 為 0。不修改 `publish.yml`。
 - 驅動行為的限制與任務 3／4a／6 必須處理的事項，見「P1 執行紀錄」。
 
 ## Compatibility Boundary
@@ -119,7 +119,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 | compareHeadToHead team vs team（770 列） | — | 50.1／60.6 | 35.8／42.8 |
 | compareHeadToHead player vs player（783 列） | — | 34.6／49.4 | 25.7／39.9 |
 
-- `sqlite-driver.test.ts` 在同一 fixture 上重跑（已建分欄索引，每列 15 個樣本，p95 即最大值）：fold LIKE p95 2.2～4.5，分欄搜尋 `한`／`ｆａ` p95 40～64，head-to-head team／player p95 約 23／34。測試只以 p50 對寬鬆上限（LIKE 250 ms、其他 2,000 ms）斷言，因為 `publish.yml` 也會執行它。
+- `sqlite-driver.test.ts` 在同一 fixture 上重跑（已建分欄索引，每列 15 個樣本，p95 即最大值）：fold LIKE p95 2.2～4.5，分欄搜尋 `한`／`ｆａ` p95 40～64，head-to-head team／player p95 約 23／34。測試只以 p50 對寬鬆上限（LIKE 250 ms、其他 2,000 ms）斷言，避免共用 runner 的雜訊。
 - **§7.2 `pg_trgm` 列的結論**：fold 欄位 LIKE 本身在 2,560 筆符合時 p95 仍低於 5 ms，不需要 FTS5 `trigram`。瓶頸在 `publishedEntityVisibility` 的 `entity.id in (side_a_team_id, side_b_team_id, side_a_region_id, side_b_region_id)`：SQLite 無法以索引回答，對每個候選實體掃描整張 `series_facts`（球員實體一定掃完全表才進入 `game_players` 分支）。改為四個分欄 `EXISTS` 並在 `series_facts` 的四個 side 欄位各建索引後，降到上表的數值。這些索引是 PG 沒有的 SQLite 專用索引，由任務 3／6 決定是否納入 baseline 及其在對照表中的處置。
 
 **定案**：採用 `node:sqlite`。第 1～12 項全部滿足；第 2 項的寫入端限制由任務 3 的 `codec.ts` 處理（計畫已規劃），不影響驅動選擇。`better-sqlite3` 第 10 項（授權相關）無法滿足，單憑這一項就不採用；第 2 項預設失真、需逐 statement 開啟 `safeIntegers` 是次要理由。授權相關項目有一個驅動可以滿足，未觸發任務 4a 定案第 8 點的停止條件。

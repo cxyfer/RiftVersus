@@ -15,6 +15,16 @@ describe("root verification scripts", () => {
     expect(manifest.scripts["test:workspace"]).not.toMatch(/(?:^|&&\s*)pnpm test(?:\s|$)/u);
   });
 
+  it("keeps CI on the pinned Node version so gated SQLite suites are not skipped there", async () => {
+    const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
+    const pinned = (await read("../.node-version")).trim();
+    const manifest = JSON.parse(await read("../package.json")) as { engines: { node: string } };
+    expect(manifest.engines.node).toBe(`${pinned.split(".").slice(0, 2).join(".")}.x`);
+    const versions = [...(await read("../.github/workflows/ci.yml")).matchAll(/node-version:\s*(\S+)/gu)].map((match) => match[1]);
+    expect(versions.length).toBeGreaterThan(0);
+    expect(new Set(versions)).toEqual(new Set([pinned]));
+  });
+
   it("runs the real Playwright suite from the root e2e command", async () => {
     const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> };
     expect(manifest.scripts["test:e2e"]).toBe("pnpm --filter @riftversus/web test:e2e");
