@@ -1,6 +1,6 @@
 services:
   postgres:
-    profiles: [tools, legacy-recovery]
+    profiles: [tools, legacy-recovery, legacy-import]
     image: postgres:17-bookworm
     env_file: .env
     ports:
@@ -12,6 +12,28 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    restart: "no"
+
+  # R-DATA-40 的 legacy 工具（P1 計畫任務 9）：只屬於 legacy-import profile，P5 依 R-DEP-43 的期限移除。
+  # 不寫入任何 token；RIFTVERSUS_DATA_TOKEN 只在執行當下以 `run -e RIFTVERSUS_DATA_TOKEN` 注入。
+  riftversus-legacy-tools:
+    profiles: [legacy-import]
+    image: riftversus-legacy-tools:local
+    build:
+      context: .
+      target: legacy-tools
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # 空的 PG 17 staging DB（compose 的 postgres service）；帳密由 .env 插值，不寫字面值
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      LEAGUEPEDIA_ENDPOINT: ${LEAGUEPEDIA_ENDPOINT:-}
+      DATA_REPOSITORY: ${DATA_REPOSITORY:-}
+    volumes:
+      # checkpoint、匯入產出與報告；預設位於被 git 與 build context 排除的 data/local/
+      - ${LEGACY_WORK_DIR:-./data/local/legacy}:/work
+    working_dir: /work
     restart: "no"
 
   minio:
