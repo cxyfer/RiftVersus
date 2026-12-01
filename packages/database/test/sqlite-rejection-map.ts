@@ -58,7 +58,9 @@ const notApplicable = (reason: string): Outcome => ({ task: "n/a", disposition: 
 
 const downgrade = notApplicable("PG migration 的 downgrade 行為：SQLite 只有單一 001_baseline（R-DATA-01），沒有 down migration，之後的 phase 也不需處理。");
 const positive = (handledBy: string): Outcome => notApplicable(`標題內沒有拒絕斷言；${handledBy}`);
-const counterpart = (sqliteFile: string): Outcome => positive(`SQLite 對照在 ${sqliteFile}（計畫附錄 B）。`);
+/** SQLite 對照的檔案；測試標題與 PG 不同時另外寫明。 */
+const counterpart = (sqliteFile: string, sqliteTitle?: string): Outcome =>
+  positive(`SQLite 對照在 ${sqliteFile}${sqliteTitle === undefined ? "" : `「${sqliteTitle}」`}（計畫附錄 B）。`);
 const sharedPure = positive("純函式測試，不涉及 DB，SQLite 路徑共用同一段程式碼。");
 
 const comparison = "packages/database/test/comparison.integration.test.ts";
@@ -136,7 +138,7 @@ export const rejectionMap: readonly RejectionRow[] = [
   ]),
 
   // ---- presentation ----
-  ...pgTest(presentation, "treats PostgreSQL LIKE metacharacters as literal search input", 0, [["Z07", counterpart("sqlite-presentation.test.ts")]]),
+  ...pgTest(presentation, "treats PostgreSQL LIKE metacharacters as literal search input", 0, [["Z07", counterpart("sqlite-presentation.test.ts", "treats SQLite LIKE metacharacters as literal search input")]]),
   ...pgTest(presentation, "presents a distinct player ID and real name as typed fields", 0, [["Z08", sharedPure]]),
   ...pgTest(presentation, "keeps legacy and unchanged %s presentation compact", 0, [["Z09", sharedPure]]),
   ...pgTest(presentation, "generates a canonical %s avatar URL", 0, [["Z10", sharedPure]]),
@@ -167,7 +169,7 @@ export const rejectionMap: readonly RejectionRow[] = [
 
   // ---- sync publication ----
   ...pgTest(publication, "is idempotent for source objects and publishes append-only dataset versions", 2, [["S01", repository("rejects a source object that reuses a source key with a different checksum")]]),
-  ...pgTest(publication, "normalizes PostgreSQL date scalars before deriving dataset coverage bounds", 0, [["Z20", counterpart("sqlite-sync-publication.test.ts")]]),
+  ...pgTest(publication, "normalizes PostgreSQL date scalars before deriving dataset coverage bounds", 0, [["Z20", counterpart("sqlite-sync-publication.test.ts", "keeps date text unchanged when deriving dataset coverage bounds")]]),
   ...pgTest(publication, "re-publishes identical dated dimensions without false conflicts or duplicate identities", 0, [["Z21", counterpart("sqlite-sync-publication.test.ts")]]),
   ...pgTest(publication, "keeps distinct same-name players queryable across publication batches", 0, [["Z22", counterpart("sqlite-sync-publication.test.ts")]]),
   ...pgTest(publication, "keeps timestamp and timestamptz codecs delegated to the PostgreSQL defaults", 0, [
