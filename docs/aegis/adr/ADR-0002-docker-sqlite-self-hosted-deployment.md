@@ -307,3 +307,13 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - 計畫外的決定：`parity --source checkpoint` 必須帶 `--pages-manifest`，manifest 的 `checkpointId` 與 `snapshotId` 必須和匯入來源及 PG 匯出一致，否則 fail closed；`--source local` 拒絕 `--pages-manifest`，參照為 PG 匯出本身（`legacy-export`）。`import-postgres --gen-4` 以 pinned reviewed snapshot 檢查 dataset version，不符時拒絕產生給 `acceptance:archival` 用的輸出。
 - 008 狀態的 synthetic 封存測試：fixture 唯一帶 `rights_basis` 的媒體列需補 `license: "CC BY-SA 4.0"` 才能通過匯出的權利檢查，屬 fixture 調整，不放寬驗收。
 - 測試：legacy PG suite 由 `vitest.legacy.config.ts`（`pnpm test:legacy`）執行，缺 `CHECKPOINT_TEST_*` 時直接失敗；integration config 排除這些檔案。所有 Release 存取用 fake `ReleaseStore`。compose 本機演練（獨立 project、拋棄式 `.env`、port 55433）的 import、parity、gen-4 `acceptance-cli` 皆通過，結束後 `down -v`。
+
+### R-DATA-46 輸入清單與 `successor-check`（任務 10，2026-12-01）
+
+- 清單在 `packages/database/src/sqlite/successor-rules.ts`（版本 1，sha256 由測試固定），說明見 [SQLite successor rules](../../sqlite-successor-rules.md)。21 張表分為只增列／public ID（A）8、insert-only（B）6、限定欄位可改（C）4、事實表（D）2、`game_players`（E）1；未分類的表與未列出的欄位一律視為不可變。清單任何修改都要升版本並更新固定的 hash。
+- 兩邊輸入都是 PG dump，還原到兩個空的 staging DB 後 migrate 到最新；SQLite 儲存形式的 audit payload 不在輸入範圍。PG 的 payload 有兩種形狀：應用程式寫的新增 audit（generation 為 JSON 字串、UUID 保留輸入大小寫、時間為毫秒 `Z`）與 trigger 寫的修改 audit（generation 為 JSON 整數、時間帶 session offset）。兩者正規化後比對，generation 不經 `Number()`。
+- 新增 audit 的鍵必須恰好是現行寫入的全部欄位；缺鍵、多鍵、重複鍵、非整數數字一律判分岔。由欄位較少的舊版程式寫入的資料會被判分岔。
+- 比 R-DATA-46 四個條件更嚴的項目以 `stricter` 標示：`checkpoint-history`、`unexpected-tables`、`audit-id-order`、`audit-authorization`（只認 checkpoint 之後新增的授權列）、`source-metadata`、`added-objects`、`added-override-inputs`。併入四個條件的嚴格規則：payload `id` 等於 `fact_id`、新增 audit 的來源須為 source object、JSON 欄位拒絕非整數數字、checkpoint 不得稽核它沒有的事實、generation 連續。
+- 計畫的清單未列、現行清單已納入的寫入點：`snapshot.ts` 的 `ensurePublicIds`、PG migration 002、005、007、010 的資料回填，以及 005、007 的 downgrade 寫入。`file:line` 以目前檔案為準。
+- 自訂介面：本機封存佈局為 `database/`（checkpoint pack）與 `reviewed-inputs/<快照>/`；封存 sha256 是依路徑位元組排序的 `<sha256>  <path>` 清單的 sha256；指令讀 `DATABASE_URL` 與 `SUCCESSOR_DATABASE_URL`。報告的 `binding.local.archive` 是絕對路徑，P5 比對時應以 sha256 欄位為準。
+- 判定的限制：`game_players` 沒有 provenance，兩狀態比較下第 4 個條件恆成立；成對抵銷的新增 audit 被移除時無法察覺；checkpoint 時期且沒有被新 audit 引用的物件不在此驗證（由第 2 步的匯入與 parity 處理）；在合法欄位內的一致手動修改無法與程式寫入區分。
