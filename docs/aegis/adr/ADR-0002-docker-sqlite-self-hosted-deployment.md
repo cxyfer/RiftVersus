@@ -33,7 +33,7 @@ P1 範圍內已定案的子決策：
 
 ## Alternatives Considered
 
-- `better-sqlite3` 12.11.1 加 Kysely 官方 `SqliteDialect`：拒絕。它沒有 authorizer API，無法提供任務 4a 定案第 2 點要求的「交易控制由 wrapper 獨占」；預設讀取超出 safe range 的整數時靜默失真（sentinel 讀成 `9223372036854776000`），不是 fail closed。其餘項目與 `node:sqlite` 等價，延遲同一量級。
+- `better-sqlite3` 12.11.1 加 Kysely 官方 `SqliteDialect`：拒絕。決定性原因是它沒有 authorizer API，無法提供任務 4a 定案第 2 點要求的「交易控制由 wrapper 獨占」。另外它預設讀取超出 safe range 的整數時靜默失真（sentinel 讀成 `9223372036854776000`），開啟 `safeIntegers(true)` 才能精確讀回，預設不是 fail closed。其餘項目與 `node:sqlite` 等價，延遲同一量級。
 - 保留 PostgreSQL 作為 canonical、只把 serving 改成 SQLite：拒絕，與規格 G2 衝突。
 
 ## Consequences
@@ -74,14 +74,14 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 
 **環境**：Node 24.12.0（內建 SQLite 3.50.4）、Kysely 0.29.3、pnpm 10.28.0、WSL2 Linux。比較對象為 `better-sqlite3` 12.11.1（內建 SQLite 3.53.2），只裝在 repo 外的暫存目錄，未進入依賴。
 
-**方法**：兩個驅動跑同一份 spike 腳本、同一組最小 schema，所有斷言都經 Kysely（`node:sqlite` 用自寫 adapter，`better-sqlite3` 用官方 `SqliteDialect`）。每項都使用獨立的暫存檔 DB。
+**方法**：兩個驅動跑同一份 spike 腳本、同一組最小 schema，每項都使用獨立的暫存檔 DB。第 1、2、4、6、7、8、10、13 項的寫入、錯誤與查詢經 Kysely（`node:sqlite` 用自寫 adapter，`better-sqlite3` 用官方 `SqliteDialect`），並輔以直接的驅動呼叫；第 3、5、9、11、12 項屬於連線、PRAGMA 與約束層的行為，直接以驅動 API 執行。
 
 **結果**：
 
 | # | 計畫步驟 2 的項目 | `node:sqlite` | `better-sqlite3` | 實測 |
 | --- | --- | --- | --- | --- |
 | 1 | `BEGIN IMMEDIATE` 與巢狀交易 | 通過 | 通過 | `BEGIN IMMEDIATE` 後 `isTransaction=true`，另一連線 `BEGIN IMMEDIATE` 立即得到 `database is locked`（errcode 5，busy_timeout=0）。交易內 `BEGIN`（raw 或經 Kysely `sql`）得到 `cannot start a transaction within a transaction`，連線仍在交易中。`trx.transaction()` 拋 `calling the transaction method for a Transaction is not supported`。**外層 `db.transaction()` 內再呼叫 `db.transaction()` 不會拋錯，而是在連線 mutex 上互等、永不 settle**（500 ms 逾時）。 |
-| 2 | sentinel `BigInt` 不失真；非 generation 欄位超過 `MAX_SAFE_INTEGER` fail closed | 通過（有附帶條件） | 不通過 | `node:sqlite` 以 `BigInt` 參數寫入 `9223372036854775807n`，`setReadBigInts(true)` 讀回不失真。預設讀取（`readBigInts=false`）時，任何超出 safe range 的整數都拋 `ERR_OUT_OF_RANGE`（`Value is too large to be represented as a JavaScript number`），sentinel 也一樣。`readBigInts` 只能設在 statement 層；以 `stmt.columns()` 的來源欄位（`table`／`column`）逐欄決定「generation 保留 BigInt、其他轉 Number 或拋錯」可行，但運算式欄位的來源是 `null`。**寫入端不會 fail closed**：JS number 一律以 REAL 綁定（`typeof(?)` 為 `real`），STRICT INTEGER 欄位接受可無損轉換的 REAL，因此 `2**53+2` 照樣寫入為 INTEGER；只有無法無損轉換的值（如 `Number(9223372036854775807n)`）被拒（`cannot store REAL value in INTEGER column`，errcode 3091）。`better-sqlite3` 預設讀取把 sentinel 靜默讀成 `9223372036854776000`。 |
+| 2 | sentinel `BigInt` 不失真；非 generation 欄位超過 `MAX_SAFE_INTEGER` fail closed | 通過（有附帶條件） | 部分：`safeIntegers(true)` 精確，預設靜默失真 | `node:sqlite` 以 `BigInt` 參數寫入 `9223372036854775807n`，`setReadBigInts(true)` 讀回不失真。預設讀取（`readBigInts=false`）時，任何超出 safe range 的整數都拋 `ERR_OUT_OF_RANGE`（`Value is too large to be represented as a JavaScript number`），sentinel 也一樣。`readBigInts` 只能設在 statement 層；以 `stmt.columns()` 的來源欄位（`table`／`column`）逐欄決定「generation 保留 BigInt、其他轉 Number 或拋錯」可行，但運算式欄位的來源是 `null`。**寫入端不會 fail closed**：JS number 一律以 REAL 綁定（`typeof(?)` 為 `real`），STRICT INTEGER 欄位接受可無損轉換的 REAL，因此 `2**53+2` 照樣寫入為 INTEGER；只有無法無損轉換的值（如 `Number(9223372036854775807n)`）被拒（`cannot store REAL value in INTEGER column`，errcode 3091）。`better-sqlite3` 預設讀取把 sentinel 靜默讀成 `9223372036854776000`、`2**53+2` 照常回傳 number，不會拋錯；statement 層 `safeIntegers(true)` 讀回 `9223372036854775807n`。 |
 | 3 | `PRAGMA defer_foreign_keys=ON` 與 commit 前 `foreign_key_check` | 通過 | 通過 | 交易內互相引用的兩列可以 commit；孤兒列使 `foreign_key_check` 回傳 `{ table, rowid, parent, fkid }`，COMMIT 失敗（`FOREIGN KEY constraint failed`，errcode 787）。**COMMIT 失敗後連線仍在交易中**，ROLLBACK 後才結束；`defer_foreign_keys` 在交易結束時自動回到 0。`node:sqlite` 預設 `foreign_keys=1`。 |
 | 4 | `STRICT`、`CHECK (json_valid(col))`、`GLOB` 日期 CHECK | 通過 | 通過 | `pragma_table_list.strict=1`；型別錯誤為 `cannot store TEXT value in INTEGER column s.n`（errcode 3091）；CHECK 違反為 `CHECK constraint failed: <名稱>`（errcode 275）。`json_valid` 拒絕 JSON5 `{a:1}` 與 `[1,]`；`GLOB` 加 `date(d) IS d` 拒絕 `2026-13-01`、`2026-02-30`、`2026-1-01`、`20260101`。STRICT 先把可無損轉換的值轉成欄位型別，再評估 CHECK。 |
 | 5 | `readOnly: true` 連線無法寫入 | 通過 | 通過 | WAL 檔、writer 開著時，唯讀連線的 INSERT／UPDATE／DELETE 皆得到 `attempt to write a readonly database`（errcode 8），可讀到 writer 之後 commit 的列，`journal_mode` 回報 `wal`。 |
@@ -100,7 +100,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - adapter 以 `stmt.columns().length > 0` 判斷 Kysely 的 `reader`；`INSERT … RETURNING` 因此走 `all()` 並回傳列（測試固定）。
 - 布林值不能直接綁定（`node:sqlite`：`Provided value cannot be bound to SQLite parameter`）。
 
-**延遲量測**（synthetic fixture：4,020 entities、4,000 aliases、1,000 team eras、300 tournaments、10,000 series、24,834 games、248,340 game_players；量級高於生產的 7,316 series／16,640 game_players）。查詢為 PG 版本的 SQLite 等價：搜尋在 fold 欄位上做 `%term% LIKE … ESCAPE '\'`；head-to-head 依序執行 candidate、summary、direct 三個查詢。單位 ms：
+**延遲量測**（synthetic fixture：4,020 entities、4,000 aliases、1,000 team eras、300 tournaments、10,000 series、24,834 games、248,340 game_players；生產的 2026-10-04 合併 SQLite 為 7,316 series、1,787 entity／era 變體，games 數未記錄）。查詢為 PG 版本的 SQLite 等價：搜尋在 fold 欄位上做 `%term% LIKE … ESCAPE '\'`；head-to-head 依序執行 candidate、summary、direct 三個查詢。單位 ms。每列先暖機 2 次；「直接移植」每列只取 8 個樣本（p95 即最大值），其他搜尋列 40 個樣本，head-to-head 60 個樣本：
 
 | 查詢 | 符合實體數 | `node:sqlite` p50／p95 | `better-sqlite3` p50／p95 |
 | --- | --- | --- | --- |
@@ -119,10 +119,10 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 | compareHeadToHead team vs team（770 列） | — | 50.1／60.6 | 35.8／42.8 |
 | compareHeadToHead player vs player（783 列） | — | 34.6／49.4 | 25.7／39.9 |
 
-- `sqlite-driver.test.ts` 在同一 fixture 上重跑（已建分欄索引）：fold LIKE p95 2.2～4.5，分欄搜尋 `한`／`ｆａ` p95 40～64，head-to-head team／player p95 約 23／34。
+- `sqlite-driver.test.ts` 在同一 fixture 上重跑（已建分欄索引，每列 15 個樣本，p95 即最大值）：fold LIKE p95 2.2～4.5，分欄搜尋 `한`／`ｆａ` p95 40～64，head-to-head team／player p95 約 23／34。測試只以 p50 對寬鬆上限（LIKE 250 ms、其他 2,000 ms）斷言，因為 `publish.yml` 也會執行它。
 - **§7.2 `pg_trgm` 列的結論**：fold 欄位 LIKE 本身在 2,560 筆符合時 p95 仍低於 5 ms，不需要 FTS5 `trigram`。瓶頸在 `publishedEntityVisibility` 的 `entity.id in (side_a_team_id, side_b_team_id, side_a_region_id, side_b_region_id)`：SQLite 無法以索引回答，對每個候選實體掃描整張 `series_facts`（球員實體一定掃完全表才進入 `game_players` 分支）。改為四個分欄 `EXISTS` 並在 `series_facts` 的四個 side 欄位各建索引後，降到上表的數值。這些索引是 PG 沒有的 SQLite 專用索引，由任務 3／6 決定是否納入 baseline 及其在對照表中的處置。
 
-**定案**：採用 `node:sqlite`。第 1～12 項全部滿足；第 2 項的寫入端限制由任務 3 的 `codec.ts` 處理（計畫已規劃），不影響驅動選擇。`better-sqlite3` 第 10 項（授權相關）無法滿足、第 2 項預設失真，因此不採用。授權相關項目有一個驅動可以滿足，未觸發任務 4a 定案第 8 點的停止條件。
+**定案**：採用 `node:sqlite`。第 1～12 項全部滿足；第 2 項的寫入端限制由任務 3 的 `codec.ts` 處理（計畫已規劃），不影響驅動選擇。`better-sqlite3` 第 10 項（授權相關）無法滿足，單憑這一項就不採用；第 2 項預設失真、需逐 statement 開啟 `safeIntegers` 是次要理由。授權相關項目有一個驅動可以滿足，未觸發任務 4a 定案第 8 點的停止條件。
 
 **依賴變更**：`packages/database` 新增 `devDependencies` `@types/node` `24.10.0`（與 `apps/data`、`packages/sync` 相同，已宣告 `setAuthorizer`、`isTransaction`、`setReadBigInts`、`columns()`）。沒有新增執行期依賴，不需要 `onlyBuiltDependencies`。
 
