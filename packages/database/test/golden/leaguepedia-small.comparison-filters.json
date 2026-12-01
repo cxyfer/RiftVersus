@@ -1,0 +1,225 @@
+[
+  {
+    "name": "matching filters",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 2,
+        "total": 5,
+        "winRate": 0.6,
+        "wins": 3
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg",
+        "right": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+      },
+      "query": {
+        "bestOf": [
+          5
+        ],
+        "eventCategories": [
+          "worlds"
+        ],
+        "from": "2024-11-02",
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team"
+        },
+        "to": "2024-11-02",
+        "tournamentIds": [
+          "e964cc20-1429-5853-8c60-44c5d3005a25"
+        ]
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+            "name": "2024 Season World Championship"
+          },
+          "gameDetailsComplete": false,
+          "id": "968ae877-4d96-5887-8744-53173be80943",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Bilibili Gaming",
+          "rightScore": 2,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg"
+        },
+        "right": {
+          "displayName": "Bilibili Gaming",
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "after the final",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg",
+        "right": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "from": "2024-11-03",
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg"
+        },
+        "right": {
+          "displayName": "Bilibili Gaming",
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "league without matches",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg",
+        "right": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [
+          "lck"
+        ],
+        "left": {
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg"
+        },
+        "right": {
+          "displayName": "Bilibili Gaming",
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+        }
+      }
+    }
+  }
+]

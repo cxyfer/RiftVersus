@@ -1,0 +1,486 @@
+{
+  "attribution": [
+    {
+      "attribution": "Leaguepedia contributors",
+      "license": "CC BY-SA",
+      "objectKey": "media/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460.png",
+      "sourceUrl": "https://fixture.riftversus.invalid/media/t1.png"
+    }
+  ],
+  "coverageWarnings": [
+    {
+      "code": "PARTIAL_EVENT_COVERAGE",
+      "message": "leaguepedia Worlds 2024 coverage is partial."
+    }
+  ],
+  "dataset": {
+    "coverage": {
+      "from": "2024-11-02",
+      "to": "2024-11-02"
+    },
+    "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+    "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+  },
+  "entities": [
+    {
+      "aliases": [
+        "Zeus"
+      ],
+      "avatarLabel": "Zeus",
+      "canonicalName": "Zeus",
+      "displayName": "Zeus",
+      "id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/1085c7d2-e0c5-5530-8741-af5c32c13d0a.svg",
+      "publicId": "zeus",
+      "retainedObjectKey": null,
+      "slug": "zeus"
+    },
+    {
+      "aliases": [
+        "SKT",
+        "T1"
+      ],
+      "avatarLabel": "T1",
+      "canonicalName": "T1",
+      "displayName": "T1",
+      "id": "11111111-1111-5111-8111-111111111111",
+      "kind": "team",
+      "mediaUrl": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg",
+      "publicId": "t1",
+      "retainedObjectKey": null,
+      "slug": "t1"
+    },
+    {
+      "aliases": [
+        "SKT",
+        "T1"
+      ],
+      "avatarLabel": "T1",
+      "canonicalName": "T1",
+      "displayName": "T1",
+      "eraLabel": "T1",
+      "id": "11111111-1111-5111-8111-111111111111",
+      "kind": "team",
+      "mediaUrl": "/media/media/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460.png",
+      "publicEraId": "t1",
+      "publicId": "t1",
+      "retainedObjectKey": "media/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460.png",
+      "slug": "t1",
+      "teamEraId": "6f94592c-191f-526a-8d8b-8915c255e5dc"
+    },
+    {
+      "aliases": [
+        "Keria"
+      ],
+      "avatarLabel": "Keria",
+      "canonicalName": "Keria",
+      "displayName": "Keria",
+      "id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/11c84870-c7ce-570e-81c0-af12a708f580.svg",
+      "publicId": "keria",
+      "retainedObjectKey": null,
+      "slug": "keria"
+    },
+    {
+      "aliases": [
+        "Gumayusi"
+      ],
+      "avatarLabel": "Gumayusi",
+      "canonicalName": "Gumayusi",
+      "displayName": "Gumayusi",
+      "id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/173ffafe-0ac8-5a98-8264-07f97b48a2a0.svg",
+      "publicId": "gumayusi",
+      "retainedObjectKey": null,
+      "slug": "gumayusi"
+    },
+    {
+      "aliases": [
+        "Bin"
+      ],
+      "avatarLabel": "Bin",
+      "canonicalName": "Bin",
+      "displayName": "Bin",
+      "id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/300bae2c-87a2-55fc-8711-fc1b552cdc91.svg",
+      "publicId": "bin",
+      "retainedObjectKey": null,
+      "slug": "bin"
+    },
+    {
+      "aliases": [
+        "LPL"
+      ],
+      "avatarLabel": "LPL",
+      "canonicalName": "LPL",
+      "displayName": "LPL",
+      "id": "33333333-3333-5333-8333-333333333333",
+      "kind": "region",
+      "mediaUrl": "/avatars/v2/region/33333333-3333-5333-8333-333333333333.svg",
+      "publicId": "lpl",
+      "retainedObjectKey": null,
+      "slug": "lpl"
+    },
+    {
+      "aliases": [
+        "LCK"
+      ],
+      "avatarLabel": "LCK",
+      "canonicalName": "LCK",
+      "displayName": "LCK",
+      "id": "44444444-4444-5444-8444-444444444444",
+      "kind": "region",
+      "mediaUrl": "/avatars/v2/region/44444444-4444-5444-8444-444444444444.svg",
+      "publicId": "lck",
+      "retainedObjectKey": null,
+      "slug": "lck"
+    },
+    {
+      "aliases": [
+        "Xun"
+      ],
+      "avatarLabel": "Xun",
+      "canonicalName": "Xun",
+      "displayName": "Xun",
+      "id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/6e3618e2-7a9b-5da7-8779-dde78bfde4f4.svg",
+      "publicId": "xun",
+      "retainedObjectKey": null,
+      "slug": "xun"
+    },
+    {
+      "aliases": [
+        "BLG",
+        "Bilibili Gaming"
+      ],
+      "avatarLabel": "Bilibili Gaming",
+      "canonicalName": "Bilibili Gaming",
+      "displayName": "Bilibili Gaming",
+      "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "kind": "team",
+      "mediaUrl": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg",
+      "publicId": "bilibili-gaming",
+      "retainedObjectKey": null,
+      "slug": "bilibili-gaming"
+    },
+    {
+      "aliases": [
+        "BLG",
+        "Bilibili Gaming"
+      ],
+      "avatarLabel": "Bilibili Gaming",
+      "canonicalName": "Bilibili Gaming",
+      "displayName": "Bilibili Gaming",
+      "eraLabel": "Bilibili Gaming",
+      "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "kind": "team",
+      "mediaUrl": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg",
+      "publicEraId": "bilibili-gaming",
+      "publicId": "bilibili-gaming",
+      "retainedObjectKey": null,
+      "slug": "bilibili-gaming",
+      "teamEraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248"
+    },
+    {
+      "aliases": [
+        "Oner"
+      ],
+      "avatarLabel": "Oner",
+      "canonicalName": "Oner",
+      "displayName": "Oner",
+      "id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/aac73b02-3751-5b0c-867c-c1ce21c6df96.svg",
+      "publicId": "oner",
+      "retainedObjectKey": null,
+      "slug": "oner"
+    },
+    {
+      "aliases": [
+        "knight"
+      ],
+      "avatarLabel": "knight",
+      "canonicalName": "knight",
+      "displayName": "knight",
+      "id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/cfaa64b1-e5e0-5a16-80db-bd58e3db33c6.svg",
+      "publicId": "knight",
+      "retainedObjectKey": null,
+      "slug": "knight"
+    },
+    {
+      "aliases": [
+        "Elk"
+      ],
+      "avatarLabel": "Elk",
+      "canonicalName": "Elk",
+      "displayName": "Elk",
+      "id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/d5721282-8245-5f5f-8348-71277e81c4e2.svg",
+      "publicId": "elk",
+      "retainedObjectKey": null,
+      "slug": "elk"
+    },
+    {
+      "aliases": [
+        "Lee Sang-hyeok",
+        "The Unkillable Demon King",
+        "Faker",
+        "Faker (Player)"
+      ],
+      "avatarLabel": "Faker",
+      "canonicalName": "Lee Sang-hyeok",
+      "displayName": "Faker",
+      "id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/d8cb93fd-d4b3-5716-88a7-96ae583f3a7c.svg",
+      "publicId": "faker",
+      "realName": "Lee Sang-hyeok",
+      "retainedObjectKey": null,
+      "slug": "lee-sang-hyeok"
+    },
+    {
+      "aliases": [
+        "ON"
+      ],
+      "avatarLabel": "ON",
+      "canonicalName": "ON",
+      "displayName": "ON",
+      "id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/f5529c26-7e40-58e4-81b7-c35b74e6afe8.svg",
+      "publicId": "on",
+      "retainedObjectKey": null,
+      "slug": "on"
+    }
+  ],
+  "freshness": [
+    {
+      "checkedAt": "2026-12-01T02:24:03.356Z",
+      "competition": "Worlds",
+      "seasonYear": 2024,
+      "status": "partial"
+    }
+  ],
+  "schemaVersion": 1,
+  "series": [
+    {
+      "bestOf": 5,
+      "completed": true,
+      "date": "2024-11-02",
+      "games": [
+        {
+          "gameNumber": 1,
+          "id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+          "playedAt": "2024-11-02T14:00:00.000Z",
+          "seriesId": "968ae877-4d96-5887-8744-53173be80943",
+          "sides": [
+            {
+              "eraId": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+              "playerIds": [
+                "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+                "11c84870-c7ce-570e-81c0-af12a708f580",
+                "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+                "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+                "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c"
+              ],
+              "regionId": "44444444-4444-5444-8444-444444444444",
+              "teamId": "11111111-1111-5111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+              "playerIds": [
+                "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+                "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+                "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+                "d5721282-8245-5f5f-8348-71277e81c4e2",
+                "f5529c26-7e40-58e4-81b7-c35b74e6afe8"
+              ],
+              "regionId": "33333333-3333-5333-8333-333333333333",
+              "teamId": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+              "teamName": "Bilibili Gaming"
+            }
+          ],
+          "winnerSide": "b"
+        },
+        {
+          "gameNumber": 2,
+          "id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+          "playedAt": "2024-11-02T15:00:00.000Z",
+          "seriesId": "968ae877-4d96-5887-8744-53173be80943",
+          "sides": [
+            {
+              "eraId": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+              "playerIds": [
+                "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+                "11c84870-c7ce-570e-81c0-af12a708f580",
+                "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+                "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+                "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c"
+              ],
+              "regionId": "44444444-4444-5444-8444-444444444444",
+              "teamId": "11111111-1111-5111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+              "playerIds": [
+                "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+                "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+                "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+                "d5721282-8245-5f5f-8348-71277e81c4e2",
+                "f5529c26-7e40-58e4-81b7-c35b74e6afe8"
+              ],
+              "regionId": "33333333-3333-5333-8333-333333333333",
+              "teamId": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+              "teamName": "Bilibili Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        },
+        {
+          "gameNumber": 3,
+          "id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+          "playedAt": "2024-11-02T16:00:00.000Z",
+          "seriesId": "968ae877-4d96-5887-8744-53173be80943",
+          "sides": [
+            {
+              "eraId": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+              "playerIds": [
+                "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+                "11c84870-c7ce-570e-81c0-af12a708f580",
+                "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+                "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+                "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c"
+              ],
+              "regionId": "44444444-4444-5444-8444-444444444444",
+              "teamId": "11111111-1111-5111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+              "playerIds": [
+                "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+                "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+                "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+                "d5721282-8245-5f5f-8348-71277e81c4e2",
+                "f5529c26-7e40-58e4-81b7-c35b74e6afe8"
+              ],
+              "regionId": "33333333-3333-5333-8333-333333333333",
+              "teamId": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+              "teamName": "Bilibili Gaming"
+            }
+          ],
+          "winnerSide": "b"
+        },
+        {
+          "gameNumber": 4,
+          "id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+          "playedAt": "2024-11-02T17:00:00.000Z",
+          "seriesId": "968ae877-4d96-5887-8744-53173be80943",
+          "sides": [
+            {
+              "eraId": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+              "playerIds": [
+                "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+                "11c84870-c7ce-570e-81c0-af12a708f580",
+                "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+                "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+                "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c"
+              ],
+              "regionId": "44444444-4444-5444-8444-444444444444",
+              "teamId": "11111111-1111-5111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+              "playerIds": [
+                "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+                "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+                "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+                "d5721282-8245-5f5f-8348-71277e81c4e2",
+                "f5529c26-7e40-58e4-81b7-c35b74e6afe8"
+              ],
+              "regionId": "33333333-3333-5333-8333-333333333333",
+              "teamId": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+              "teamName": "Bilibili Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        },
+        {
+          "gameNumber": 5,
+          "id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+          "playedAt": "2024-11-02T18:00:00.000Z",
+          "seriesId": "968ae877-4d96-5887-8744-53173be80943",
+          "sides": [
+            {
+              "eraId": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+              "playerIds": [
+                "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+                "11c84870-c7ce-570e-81c0-af12a708f580",
+                "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+                "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+                "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c"
+              ],
+              "regionId": "44444444-4444-5444-8444-444444444444",
+              "teamId": "11111111-1111-5111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+              "playerIds": [
+                "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+                "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+                "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+                "d5721282-8245-5f5f-8348-71277e81c4e2",
+                "f5529c26-7e40-58e4-81b7-c35b74e6afe8"
+              ],
+              "regionId": "33333333-3333-5333-8333-333333333333",
+              "teamId": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+              "teamName": "Bilibili Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        }
+      ],
+      "id": "968ae877-4d96-5887-8744-53173be80943",
+      "playedAt": "2024-11-02T14:00:00.000Z",
+      "score": {
+        "a": 3,
+        "b": 2
+      },
+      "sides": [
+        {
+          "eraId": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+          "playerIds": [],
+          "regionId": "44444444-4444-5444-8444-444444444444",
+          "teamId": "11111111-1111-5111-8111-111111111111",
+          "teamName": "T1"
+        },
+        {
+          "eraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+          "playerIds": [],
+          "regionId": "33333333-3333-5333-8333-333333333333",
+          "teamId": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "teamName": "Bilibili Gaming"
+        }
+      ],
+      "tournament": {
+        "category": "worlds",
+        "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+        "league": null,
+        "name": "2024 Season World Championship"
+      },
+      "winnerSide": "a"
+    }
+  ]
+}

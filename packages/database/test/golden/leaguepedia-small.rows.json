@@ -1,0 +1,1047 @@
+{
+  "coverage_status": [
+    {
+      "competition": "Worlds",
+      "dataset_version_id": "2863d694-ce6e-4e8c-a8b8-7f49d7478dc4",
+      "detail": "Verified 5 rows across 8 bounded pages. Media inventory (import scope): {\"candidates\":1,\"eligible\":1,\"missing\":11,\"rightsBlocked\":0,\"invalid\":0,\"unbound\":0,\"ambiguous\":0}; missing or ineligible assets use generated fallback. Excluded 5 valid optional dimension rows not referenced by imported facts or rename closure (samples: Teams:SK Telecom T1, Teams:DDoL, Players:Duplicate One, Players:Duplicate Two, Players:Levi); raw evidence retained. synthetic fixture is not source coverage.",
+      "earliest_date": "2024-11-02",
+      "id": "22dbb4e8-80d9-4536-99ad-d6314a0482b4",
+      "latest_date": "2024-11-02",
+      "provider": "leaguepedia",
+      "season_year": 2024,
+      "status": "partial"
+    }
+  ],
+  "dataset_versions": [
+    {
+      "generation": "1",
+      "id": "2863d694-ce6e-4e8c-a8b8-7f49d7478dc4",
+      "published_at": "2026-12-01T02:24:02.180414Z",
+      "sync_run_id": "1aa3db2b-ab30-4e10-b5c0-bb7fc9892659",
+      "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+    }
+  ],
+  "entities": [
+    {
+      "canonical_name": "Zeus",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "kind": "player",
+      "player_id": "Zeus",
+      "slug": "zeus",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "T1",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "11111111-1111-5111-8111-111111111111",
+      "kind": "team",
+      "player_id": null,
+      "slug": "t1",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "Keria",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "kind": "player",
+      "player_id": "Keria",
+      "slug": "keria",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "Gumayusi",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "kind": "player",
+      "player_id": "Gumayusi",
+      "slug": "gumayusi",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "Bin",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "kind": "player",
+      "player_id": "Bin",
+      "slug": "bin",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "LPL",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "33333333-3333-5333-8333-333333333333",
+      "kind": "region",
+      "player_id": null,
+      "slug": "lpl",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "LCK",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "44444444-4444-5444-8444-444444444444",
+      "kind": "region",
+      "player_id": null,
+      "slug": "lck",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "Xun",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "kind": "player",
+      "player_id": "Xun",
+      "slug": "xun",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "Bilibili Gaming",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "kind": "team",
+      "player_id": null,
+      "slug": "bilibili-gaming",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "Oner",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "kind": "player",
+      "player_id": "Oner",
+      "slug": "oner",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "knight",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "kind": "player",
+      "player_id": "knight",
+      "slug": "knight",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "Elk",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "kind": "player",
+      "player_id": "Elk",
+      "slug": "elk",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "Lee Sang-hyeok",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "kind": "player",
+      "player_id": "Faker",
+      "slug": "lee-sang-hyeok",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    },
+    {
+      "canonical_name": "ON",
+      "created_at": "2026-12-01T02:24:02.180414Z",
+      "id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "kind": "player",
+      "player_id": "ON",
+      "slug": "on",
+      "updated_at": "2026-12-01T02:24:02.180414Z"
+    }
+  ],
+  "entity_aliases": [
+    {
+      "display_name": "LPL",
+      "entity_id": "33333333-3333-5333-8333-333333333333",
+      "id": "0e1c0671-12d0-4754-84bb-8050991b2ca4",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "China",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Keria",
+      "entity_id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "id": "17ef96ef-a71e-476a-8636-cb680317f7d3",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Keria",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Lee Sang-hyeok",
+      "entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "id": "1edfad71-9e14-4c6e-9829-fb135c70d403",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Faker (Player):alias:Lee Sang-hyeok",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "SKT",
+      "entity_id": "11111111-1111-5111-8111-111111111111",
+      "id": "2ab56b52-d074-4d86-84cf-82d9a5c90d65",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "T1:alias:SKT",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Bin",
+      "entity_id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "id": "2d5b9485-7cfb-4779-bb34-c3c4ca40ea77",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Bin",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "The Unkillable Demon King",
+      "entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "id": "3aee288d-304d-406d-a5fa-a70228d7747d",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Faker (Player):alias:The Unkillable Demon King",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Oner",
+      "entity_id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "id": "3bbb3ff2-20a8-4455-b5f5-c0f253ef4b69",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Oner",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "T1",
+      "entity_id": "11111111-1111-5111-8111-111111111111",
+      "id": "44f9f2a4-3ecf-47c1-9cbf-cea67c640945",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "T1",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Zeus",
+      "entity_id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "id": "636e5146-d797-4f4f-863d-6cee4bdff577",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Zeus",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Elk",
+      "entity_id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "id": "6dc76ca0-d56f-4516-af92-1c3f5c364f60",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Elk",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "BLG",
+      "entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "id": "773a21fa-ce0b-4a5c-81f5-e1b124d86d1e",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Bilibili Gaming:alias:BLG",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "LCK",
+      "entity_id": "44444444-4444-5444-8444-444444444444",
+      "id": "79b52e02-7b7d-4ab0-b933-39963b4c8964",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Korea",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Bilibili Gaming",
+      "entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "id": "7bf2bcf4-432b-445e-ba22-3efbbd14fdb2",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Bilibili Gaming",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Xun",
+      "entity_id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "id": "8365a0f0-6900-43c9-925c-40d01d13c171",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Xun",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "ON",
+      "entity_id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "id": "90cc35cb-e9ab-409a-b02b-37d4b6a23b2c",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "ON",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "knight",
+      "entity_id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "id": "940c4e75-977c-431d-905f-606ab381dcfc",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "knight",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Faker",
+      "entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "id": "d180725c-1275-407a-bdbf-8d6fa825727a",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Faker (Player):alias:Faker",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Faker (Player)",
+      "entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "id": "d7ac832c-5757-4df9-a437-63669b254e86",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Faker (Player)",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "display_name": "Gumayusi",
+      "entity_id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "id": "e1068b37-af2f-456c-bded-c6a7e81d5951",
+      "provider": "leaguepedia",
+      "searchable": 1,
+      "source_key": "Gumayusi",
+      "valid_from": null,
+      "valid_to": null
+    }
+  ],
+  "entity_public_ids": [
+    {
+      "entity_id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "kind": "player",
+      "public_id": "bin"
+    },
+    {
+      "entity_id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "kind": "player",
+      "public_id": "elk"
+    },
+    {
+      "entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "kind": "player",
+      "public_id": "faker"
+    },
+    {
+      "entity_id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "kind": "player",
+      "public_id": "gumayusi"
+    },
+    {
+      "entity_id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "kind": "player",
+      "public_id": "keria"
+    },
+    {
+      "entity_id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "kind": "player",
+      "public_id": "knight"
+    },
+    {
+      "entity_id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "kind": "player",
+      "public_id": "on"
+    },
+    {
+      "entity_id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "kind": "player",
+      "public_id": "oner"
+    },
+    {
+      "entity_id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "kind": "player",
+      "public_id": "xun"
+    },
+    {
+      "entity_id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "kind": "player",
+      "public_id": "zeus"
+    },
+    {
+      "entity_id": "44444444-4444-5444-8444-444444444444",
+      "kind": "region",
+      "public_id": "lck"
+    },
+    {
+      "entity_id": "33333333-3333-5333-8333-333333333333",
+      "kind": "region",
+      "public_id": "lpl"
+    },
+    {
+      "entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "kind": "team",
+      "public_id": "bilibili-gaming"
+    },
+    {
+      "entity_id": "11111111-1111-5111-8111-111111111111",
+      "kind": "team",
+      "public_id": "t1"
+    }
+  ],
+  "fact_mutation_audits": [
+    {
+      "audit_id": "1",
+      "changed_at": "2026-12-01T02:24:02.180414Z",
+      "fact_id": "968ae877-4d96-5887-8744-53173be80943",
+      "fact_table": "series_facts",
+      "new_payload": "{\"id\": \"968ae877-4d96-5887-8744-53173be80943\", \"best_of\": 5, \"provider\": \"leaguepedia\", \"completed\": true, \"played_at\": \"2024-11-02T14:00:00.000Z\", \"source_key\": \"WORLD24-FINAL\", \"side_a_score\": 3, \"side_b_score\": 2, \"side_a_era_id\": \"6f94592c-191f-526a-8d8b-8915c255e5dc\", \"side_b_era_id\": \"c95dd038-a15c-5e45-8ca6-750b09dd9248\", \"tournament_id\": \"e964cc20-1429-5853-8c60-44c5d3005a25\", \"side_a_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_b_team_id\": \"7578e6eb-747f-53f0-8fa7-ad0cc301dbf6\", \"winner_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_a_region_id\": \"44444444-4444-5444-8444-444444444444\", \"side_b_region_id\": \"33333333-3333-5333-8333-333333333333\", \"retired_generation\": null, \"publication_generation\": \"1\"}",
+      "old_payload": "{}",
+      "override_application_id": null,
+      "source_object_id": "3280dfd4-d12f-41a8-9e2e-2801d1df0538"
+    },
+    {
+      "audit_id": "2",
+      "changed_at": "2026-12-01T02:24:02.180414Z",
+      "fact_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "fact_table": "game_facts",
+      "new_payload": "{\"id\": \"eb0ea601-af27-5106-8dc6-d0ebfcde4a81\", \"provider\": \"leaguepedia\", \"played_at\": \"2024-11-02T14:00:00.000Z\", \"series_id\": \"968ae877-4d96-5887-8744-53173be80943\", \"source_key\": \"WORLD24-FINAL-G1\", \"game_number\": 1, \"side_a_era_id\": \"6f94592c-191f-526a-8d8b-8915c255e5dc\", \"side_b_era_id\": \"c95dd038-a15c-5e45-8ca6-750b09dd9248\", \"side_a_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_b_team_id\": \"7578e6eb-747f-53f0-8fa7-ad0cc301dbf6\", \"winner_team_id\": \"7578e6eb-747f-53f0-8fa7-ad0cc301dbf6\", \"side_a_region_id\": \"44444444-4444-5444-8444-444444444444\", \"side_b_region_id\": \"33333333-3333-5333-8333-333333333333\", \"retired_generation\": null, \"publication_generation\": \"1\"}",
+      "old_payload": "{}",
+      "override_application_id": null,
+      "source_object_id": "3280dfd4-d12f-41a8-9e2e-2801d1df0538"
+    },
+    {
+      "audit_id": "3",
+      "changed_at": "2026-12-01T02:24:02.180414Z",
+      "fact_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "fact_table": "game_facts",
+      "new_payload": "{\"id\": \"515b6769-c2f3-54e7-8c5e-00f77a52e1f1\", \"provider\": \"leaguepedia\", \"played_at\": \"2024-11-02T15:00:00.000Z\", \"series_id\": \"968ae877-4d96-5887-8744-53173be80943\", \"source_key\": \"WORLD24-FINAL-G2\", \"game_number\": 2, \"side_a_era_id\": \"6f94592c-191f-526a-8d8b-8915c255e5dc\", \"side_b_era_id\": \"c95dd038-a15c-5e45-8ca6-750b09dd9248\", \"side_a_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_b_team_id\": \"7578e6eb-747f-53f0-8fa7-ad0cc301dbf6\", \"winner_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_a_region_id\": \"44444444-4444-5444-8444-444444444444\", \"side_b_region_id\": \"33333333-3333-5333-8333-333333333333\", \"retired_generation\": null, \"publication_generation\": \"1\"}",
+      "old_payload": "{}",
+      "override_application_id": null,
+      "source_object_id": "3280dfd4-d12f-41a8-9e2e-2801d1df0538"
+    },
+    {
+      "audit_id": "4",
+      "changed_at": "2026-12-01T02:24:02.180414Z",
+      "fact_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "fact_table": "game_facts",
+      "new_payload": "{\"id\": \"65634a1a-fc8b-57a4-8874-5d363c3393aa\", \"provider\": \"leaguepedia\", \"played_at\": \"2024-11-02T16:00:00.000Z\", \"series_id\": \"968ae877-4d96-5887-8744-53173be80943\", \"source_key\": \"WORLD24-FINAL-G3\", \"game_number\": 3, \"side_a_era_id\": \"6f94592c-191f-526a-8d8b-8915c255e5dc\", \"side_b_era_id\": \"c95dd038-a15c-5e45-8ca6-750b09dd9248\", \"side_a_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_b_team_id\": \"7578e6eb-747f-53f0-8fa7-ad0cc301dbf6\", \"winner_team_id\": \"7578e6eb-747f-53f0-8fa7-ad0cc301dbf6\", \"side_a_region_id\": \"44444444-4444-5444-8444-444444444444\", \"side_b_region_id\": \"33333333-3333-5333-8333-333333333333\", \"retired_generation\": null, \"publication_generation\": \"1\"}",
+      "old_payload": "{}",
+      "override_application_id": null,
+      "source_object_id": "3280dfd4-d12f-41a8-9e2e-2801d1df0538"
+    },
+    {
+      "audit_id": "5",
+      "changed_at": "2026-12-01T02:24:02.180414Z",
+      "fact_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "fact_table": "game_facts",
+      "new_payload": "{\"id\": \"de29d580-a3ba-562a-8026-1f8c2a16b342\", \"provider\": \"leaguepedia\", \"played_at\": \"2024-11-02T17:00:00.000Z\", \"series_id\": \"968ae877-4d96-5887-8744-53173be80943\", \"source_key\": \"WORLD24-FINAL-G4\", \"game_number\": 4, \"side_a_era_id\": \"6f94592c-191f-526a-8d8b-8915c255e5dc\", \"side_b_era_id\": \"c95dd038-a15c-5e45-8ca6-750b09dd9248\", \"side_a_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_b_team_id\": \"7578e6eb-747f-53f0-8fa7-ad0cc301dbf6\", \"winner_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_a_region_id\": \"44444444-4444-5444-8444-444444444444\", \"side_b_region_id\": \"33333333-3333-5333-8333-333333333333\", \"retired_generation\": null, \"publication_generation\": \"1\"}",
+      "old_payload": "{}",
+      "override_application_id": null,
+      "source_object_id": "3280dfd4-d12f-41a8-9e2e-2801d1df0538"
+    },
+    {
+      "audit_id": "6",
+      "changed_at": "2026-12-01T02:24:02.180414Z",
+      "fact_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "fact_table": "game_facts",
+      "new_payload": "{\"id\": \"678946c7-6fd7-5af1-86f5-7f5220d09e1c\", \"provider\": \"leaguepedia\", \"played_at\": \"2024-11-02T18:00:00.000Z\", \"series_id\": \"968ae877-4d96-5887-8744-53173be80943\", \"source_key\": \"WORLD24-FINAL-G5\", \"game_number\": 5, \"side_a_era_id\": \"6f94592c-191f-526a-8d8b-8915c255e5dc\", \"side_b_era_id\": \"c95dd038-a15c-5e45-8ca6-750b09dd9248\", \"side_a_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_b_team_id\": \"7578e6eb-747f-53f0-8fa7-ad0cc301dbf6\", \"winner_team_id\": \"11111111-1111-5111-8111-111111111111\", \"side_a_region_id\": \"44444444-4444-5444-8444-444444444444\", \"side_b_region_id\": \"33333333-3333-5333-8333-333333333333\", \"retired_generation\": null, \"publication_generation\": \"1\"}",
+      "old_payload": "{}",
+      "override_application_id": null,
+      "source_object_id": "3280dfd4-d12f-41a8-9e2e-2801d1df0538"
+    }
+  ],
+  "fact_mutation_authorizations": [],
+  "game_facts": [
+    {
+      "game_number": 2,
+      "id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "played_at": "2024-11-02T15:00:00.000000Z",
+      "provider": "leaguepedia",
+      "publication_generation": "1",
+      "retired_generation": null,
+      "series_id": "968ae877-4d96-5887-8744-53173be80943",
+      "side_a_era_id": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+      "side_a_region_id": "44444444-4444-5444-8444-444444444444",
+      "side_a_team_id": "11111111-1111-5111-8111-111111111111",
+      "side_b_era_id": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+      "side_b_region_id": "33333333-3333-5333-8333-333333333333",
+      "side_b_team_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "source_key": "WORLD24-FINAL-G2",
+      "winner_team_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_number": 3,
+      "id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "played_at": "2024-11-02T16:00:00.000000Z",
+      "provider": "leaguepedia",
+      "publication_generation": "1",
+      "retired_generation": null,
+      "series_id": "968ae877-4d96-5887-8744-53173be80943",
+      "side_a_era_id": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+      "side_a_region_id": "44444444-4444-5444-8444-444444444444",
+      "side_a_team_id": "11111111-1111-5111-8111-111111111111",
+      "side_b_era_id": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+      "side_b_region_id": "33333333-3333-5333-8333-333333333333",
+      "side_b_team_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "source_key": "WORLD24-FINAL-G3",
+      "winner_team_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_number": 5,
+      "id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "played_at": "2024-11-02T18:00:00.000000Z",
+      "provider": "leaguepedia",
+      "publication_generation": "1",
+      "retired_generation": null,
+      "series_id": "968ae877-4d96-5887-8744-53173be80943",
+      "side_a_era_id": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+      "side_a_region_id": "44444444-4444-5444-8444-444444444444",
+      "side_a_team_id": "11111111-1111-5111-8111-111111111111",
+      "side_b_era_id": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+      "side_b_region_id": "33333333-3333-5333-8333-333333333333",
+      "side_b_team_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "source_key": "WORLD24-FINAL-G5",
+      "winner_team_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_number": 4,
+      "id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "played_at": "2024-11-02T17:00:00.000000Z",
+      "provider": "leaguepedia",
+      "publication_generation": "1",
+      "retired_generation": null,
+      "series_id": "968ae877-4d96-5887-8744-53173be80943",
+      "side_a_era_id": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+      "side_a_region_id": "44444444-4444-5444-8444-444444444444",
+      "side_a_team_id": "11111111-1111-5111-8111-111111111111",
+      "side_b_era_id": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+      "side_b_region_id": "33333333-3333-5333-8333-333333333333",
+      "side_b_team_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "source_key": "WORLD24-FINAL-G4",
+      "winner_team_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_number": 1,
+      "id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "played_at": "2024-11-02T14:00:00.000000Z",
+      "provider": "leaguepedia",
+      "publication_generation": "1",
+      "retired_generation": null,
+      "series_id": "968ae877-4d96-5887-8744-53173be80943",
+      "side_a_era_id": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+      "side_a_region_id": "44444444-4444-5444-8444-444444444444",
+      "side_a_team_id": "11111111-1111-5111-8111-111111111111",
+      "side_b_era_id": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+      "side_b_region_id": "33333333-3333-5333-8333-333333333333",
+      "side_b_team_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "source_key": "WORLD24-FINAL-G1",
+      "winner_team_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    }
+  ],
+  "game_players": [
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "515b6769-c2f3-54e7-8c5e-00f77a52e1f1",
+      "player_entity_id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "65634a1a-fc8b-57a4-8874-5d363c3393aa",
+      "player_entity_id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "678946c7-6fd7-5af1-86f5-7f5220d09e1c",
+      "player_entity_id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "de29d580-a3ba-562a-8026-1f8c2a16b342",
+      "player_entity_id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "side": "a",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111"
+    },
+    {
+      "game_id": "eb0ea601-af27-5106-8dc6-d0ebfcde4a81",
+      "player_entity_id": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "side": "b",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6"
+    }
+  ],
+  "media_assets": [
+    {
+      "attribution": "Leaguepedia contributors",
+      "entity_id": null,
+      "id": "5348842a-b798-4541-af02-20526ad2cfcb",
+      "is_current": 1,
+      "kind": "logo",
+      "license": "CC BY-SA",
+      "object_key": "media/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460.png",
+      "provider": "leaguepedia",
+      "rights_basis": null,
+      "source_url": "https://fixture.riftversus.invalid/media/t1.png",
+      "team_era_id": "6f94592c-191f-526a-8d8b-8915c255e5dc"
+    }
+  ],
+  "media_objects": [
+    {
+      "byte_size": "68",
+      "checksum": "431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460",
+      "content_type": "image/png",
+      "object_key": "media/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460.png"
+    }
+  ],
+  "override_application_runs": [
+    {
+      "override_application_id": "4b22f282-3489-4ba5-a3a1-a10ea87d0c2d",
+      "sync_run_id": "1aa3db2b-ab30-4e10-b5c0-bb7fc9892659"
+    },
+    {
+      "override_application_id": "ef7b1815-326c-4ba9-ac3b-ce13b1950829",
+      "sync_run_id": "1aa3db2b-ab30-4e10-b5c0-bb7fc9892659"
+    },
+    {
+      "override_application_id": "fdc702f7-6bb4-4076-9497-65d038c951d5",
+      "sync_run_id": "1aa3db2b-ab30-4e10-b5c0-bb7fc9892659"
+    }
+  ],
+  "override_applications": [
+    {
+      "applied_at": "2026-12-01T02:24:02.180414Z",
+      "checksum": "sha256:9aa9f27b6250a7faf94ab35e9f7f70795fcc43275263234a28b06a2c3b926742",
+      "id": "4b22f282-3489-4ba5-a3a1-a10ea87d0c2d",
+      "override_file": "data/overrides/regions.yaml"
+    },
+    {
+      "applied_at": "2026-12-01T02:24:02.180414Z",
+      "checksum": "sha256:2da030fbe2c79854ea0223926b44067faf95c4bd9f179d41b5ba178f07d2b9b5",
+      "id": "ef7b1815-326c-4ba9-ac3b-ce13b1950829",
+      "override_file": "data/overrides/tournaments.yaml"
+    },
+    {
+      "applied_at": "2026-12-01T02:24:02.180414Z",
+      "checksum": "sha256:e614149608d4a1106edb34c76b80cda70582b7c9a839ef0769c9b34bd27ac5d7",
+      "id": "fdc702f7-6bb4-4076-9497-65d038c951d5",
+      "override_file": "data/overrides/identities.yaml"
+    }
+  ],
+  "series_facts": [
+    {
+      "best_of": 5,
+      "completed": 1,
+      "id": "968ae877-4d96-5887-8744-53173be80943",
+      "played_at": "2024-11-02T14:00:00.000000Z",
+      "provider": "leaguepedia",
+      "publication_generation": "1",
+      "retired_generation": null,
+      "side_a_era_id": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+      "side_a_region_id": "44444444-4444-5444-8444-444444444444",
+      "side_a_score": 3,
+      "side_a_team_id": "11111111-1111-5111-8111-111111111111",
+      "side_b_era_id": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+      "side_b_region_id": "33333333-3333-5333-8333-333333333333",
+      "side_b_score": 2,
+      "side_b_team_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "source_key": "WORLD24-FINAL",
+      "tournament_id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+      "winner_team_id": "11111111-1111-5111-8111-111111111111"
+    }
+  ],
+  "source_cursors": [],
+  "source_objects": [
+    {
+      "byte_size": "12523",
+      "checksum": "0713b629a3f0c3e4a7d0fdfc91bc9c9b9774d3c8e2c527cf9bc3574262e4c63e",
+      "content_type": "application/json",
+      "id": "3280dfd4-d12f-41a8-9e2e-2801d1df0538",
+      "object_key": "sources/leaguepedia/0713b629a3f0c3e4a7d0fdfc91bc9c9b9774d3c8e2c527cf9bc3574262e4c63e",
+      "parser_version": "leaguepedia-v3",
+      "provider": "leaguepedia",
+      "retrieved_at": "2026-12-01T02:24:02.170907Z",
+      "source_key": "sha256:0713b629a3f0c3e4a7d0fdfc91bc9c9b9774d3c8e2c527cf9bc3574262e4c63e",
+      "source_url": "https://fixture.riftversus.invalid/dataset/leaguepedia-small"
+    }
+  ],
+  "sync_runs": [
+    {
+      "error": null,
+      "finished_at": "2026-12-01T02:24:02.360000Z",
+      "id": "1aa3db2b-ab30-4e10-b5c0-bb7fc9892659",
+      "inserted_count": 0,
+      "mode": "sync",
+      "parser_version": "leaguepedia-v3",
+      "provider": "leaguepedia",
+      "reused_dataset_version_id": null,
+      "source_count": 0,
+      "started_at": "2026-12-01T02:24:02.128364Z",
+      "status": "succeeded",
+      "updated_count": 0,
+      "warning_count": 0
+    },
+    {
+      "error": null,
+      "finished_at": "2026-12-01T02:24:03.356000Z",
+      "id": "eb8fc5ac-d0e0-4853-8f2d-f94ac28e8883",
+      "inserted_count": 0,
+      "mode": "sync",
+      "parser_version": "leaguepedia-v3",
+      "provider": "leaguepedia",
+      "reused_dataset_version_id": "2863d694-ce6e-4e8c-a8b8-7f49d7478dc4",
+      "source_count": 0,
+      "started_at": "2026-12-01T02:24:03.321872Z",
+      "status": "succeeded",
+      "updated_count": 0,
+      "warning_count": 0
+    }
+  ],
+  "team_era_public_ids": [
+    {
+      "entity_id": "11111111-1111-5111-8111-111111111111",
+      "public_id": "t1",
+      "team_era_id": "6f94592c-191f-526a-8d8b-8915c255e5dc"
+    },
+    {
+      "entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "public_id": "bilibili-gaming",
+      "team_era_id": "c95dd038-a15c-5e45-8ca6-750b09dd9248"
+    }
+  ],
+  "team_eras": [
+    {
+      "display_name": "T1",
+      "id": "6f94592c-191f-526a-8d8b-8915c255e5dc",
+      "slug": "t1-6f94592c",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111",
+      "valid_from": "2019-12-08",
+      "valid_to": null
+    },
+    {
+      "display_name": "Bilibili Gaming",
+      "id": "c95dd038-a15c-5e45-8ca6-750b09dd9248",
+      "slug": "bilibili-gaming-c95dd038",
+      "team_entity_id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "valid_from": null,
+      "valid_to": null
+    }
+  ],
+  "team_region_history": [
+    {
+      "provider": "leaguepedia",
+      "region_entity_id": "44444444-4444-5444-8444-444444444444",
+      "source_key": "T1",
+      "team_entity_id": "11111111-1111-5111-8111-111111111111",
+      "valid_from": "2019-12-08",
+      "valid_to": null
+    }
+  ],
+  "tournaments": [
+    {
+      "category": "worlds",
+      "end_date": null,
+      "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+      "league_slug": null,
+      "name": "2024 Season World Championship",
+      "provider": "leaguepedia",
+      "source_key": "2024 Season World Championship",
+      "start_date": "2024-09-25",
+      "tier": null
+    }
+  ]
+}

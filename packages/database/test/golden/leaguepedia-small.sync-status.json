@@ -1,0 +1,22 @@
+{
+  "runs": [
+    {
+      "consecutiveFailures": 0,
+      "lastSuccessfulSyncAt": null,
+      "mode": "backfill"
+    },
+    {
+      "consecutiveFailures": 0,
+      "lastSuccessfulSyncAt": "2026-12-01T02:24:03.356Z",
+      "mode": "sync"
+    }
+  ],
+  "scopes": [
+    {
+      "checkedAt": "2026-12-01T02:24:03.356Z",
+      "competition": "Worlds",
+      "seasonYear": 2024,
+      "status": "partial"
+    }
+  ]
+}

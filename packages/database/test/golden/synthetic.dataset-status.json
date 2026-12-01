@@ -1,0 +1,172 @@
+{
+  "coverage": {
+    "from": "2013-09-15",
+    "to": "2025-11-09"
+  },
+  "coverageStatus": [
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2024-10-03",
+      "latestDate": "2024-11-02",
+      "provider": "fixture",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "competition": "EWC",
+      "detail": null,
+      "earliestDate": "2024-07-20",
+      "latestDate": "2024-07-20",
+      "provider": "leaguepedia",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "competition": "LCK",
+      "detail": null,
+      "earliestDate": null,
+      "latestDate": null,
+      "provider": "leaguepedia",
+      "seasonYear": 2013,
+      "status": "complete"
+    },
+    {
+      "competition": "LCK",
+      "detail": null,
+      "earliestDate": "2024-06-02",
+      "latestDate": "2024-07-02",
+      "provider": "leaguepedia",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "competition": "MSI",
+      "detail": null,
+      "earliestDate": "2024-05-10",
+      "latestDate": "2024-05-10",
+      "provider": "leaguepedia",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2013-09-15",
+      "latestDate": "2013-10-05",
+      "provider": "leaguepedia",
+      "seasonYear": 2013,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2014-09-18",
+      "latestDate": "2014-10-19",
+      "provider": "leaguepedia",
+      "seasonYear": 2014,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2015-10-01",
+      "latestDate": "2015-10-31",
+      "provider": "leaguepedia",
+      "seasonYear": 2015,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2016-09-29",
+      "latestDate": "2016-10-30",
+      "provider": "leaguepedia",
+      "seasonYear": 2016,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2017-10-05",
+      "latestDate": "2017-11-04",
+      "provider": "leaguepedia",
+      "seasonYear": 2017,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2018-10-10",
+      "latestDate": "2018-11-03",
+      "provider": "leaguepedia",
+      "seasonYear": 2018,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2019-10-12",
+      "latestDate": "2019-11-10",
+      "provider": "leaguepedia",
+      "seasonYear": 2019,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2020-10-03",
+      "latestDate": "2020-10-31",
+      "provider": "leaguepedia",
+      "seasonYear": 2020,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2021-10-11",
+      "latestDate": "2021-11-06",
+      "provider": "leaguepedia",
+      "seasonYear": 2021,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2022-10-07",
+      "latestDate": "2022-11-06",
+      "provider": "leaguepedia",
+      "seasonYear": 2022,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2023-10-19",
+      "latestDate": "2023-11-19",
+      "provider": "leaguepedia",
+      "seasonYear": 2023,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2024-10-03",
+      "latestDate": "2024-11-02",
+      "provider": "leaguepedia",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "competition": "Worlds",
+      "detail": null,
+      "earliestDate": "2025-10-15",
+      "latestDate": "2025-11-09",
+      "provider": "leaguepedia",
+      "seasonYear": 2025,
+      "status": "complete"
+    }
+  ],
+  "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+  "version": "golden-reviewed"
+}

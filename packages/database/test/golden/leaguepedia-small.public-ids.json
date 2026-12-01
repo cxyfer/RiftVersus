@@ -1,0 +1,86 @@
+{
+  "entities": [
+    {
+      "entityId": "1085c7d2-e0c5-5530-8741-af5c32c13d0a",
+      "kind": "player",
+      "publicId": "zeus"
+    },
+    {
+      "entityId": "11111111-1111-5111-8111-111111111111",
+      "kind": "team",
+      "publicId": "t1"
+    },
+    {
+      "entityId": "11c84870-c7ce-570e-81c0-af12a708f580",
+      "kind": "player",
+      "publicId": "keria"
+    },
+    {
+      "entityId": "173ffafe-0ac8-5a98-8264-07f97b48a2a0",
+      "kind": "player",
+      "publicId": "gumayusi"
+    },
+    {
+      "entityId": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+      "kind": "player",
+      "publicId": "bin"
+    },
+    {
+      "entityId": "33333333-3333-5333-8333-333333333333",
+      "kind": "region",
+      "publicId": "lpl"
+    },
+    {
+      "entityId": "44444444-4444-5444-8444-444444444444",
+      "kind": "region",
+      "publicId": "lck"
+    },
+    {
+      "entityId": "6e3618e2-7a9b-5da7-8779-dde78bfde4f4",
+      "kind": "player",
+      "publicId": "xun"
+    },
+    {
+      "entityId": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "kind": "team",
+      "publicId": "bilibili-gaming"
+    },
+    {
+      "entityId": "aac73b02-3751-5b0c-867c-c1ce21c6df96",
+      "kind": "player",
+      "publicId": "oner"
+    },
+    {
+      "entityId": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+      "kind": "player",
+      "publicId": "knight"
+    },
+    {
+      "entityId": "d5721282-8245-5f5f-8348-71277e81c4e2",
+      "kind": "player",
+      "publicId": "elk"
+    },
+    {
+      "entityId": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+      "kind": "player",
+      "publicId": "faker"
+    },
+    {
+      "entityId": "f5529c26-7e40-58e4-81b7-c35b74e6afe8",
+      "kind": "player",
+      "publicId": "on"
+    }
+  ],
+  "teamEras": [
+    {
+      "entityId": "11111111-1111-5111-8111-111111111111",
+      "publicId": "t1",
+      "teamEraId": "6f94592c-191f-526a-8d8b-8915c255e5dc"
+    },
+    {
+      "entityId": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+      "publicId": "bilibili-gaming",
+      "teamEraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248"
+    }
+  ]
+}

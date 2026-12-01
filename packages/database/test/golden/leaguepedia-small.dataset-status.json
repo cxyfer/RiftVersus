@@ -1,0 +1,19 @@
+{
+  "coverage": {
+    "from": "2024-11-02",
+    "to": "2024-11-02"
+  },
+  "coverageStatus": [
+    {
+      "competition": "Worlds",
+      "detail": "Verified 5 rows across 8 bounded pages. Media inventory (import scope): {\"candidates\":1,\"eligible\":1,\"missing\":11,\"rightsBlocked\":0,\"invalid\":0,\"unbound\":0,\"ambiguous\":0}; missing or ineligible assets use generated fallback. Excluded 5 valid optional dimension rows not referenced by imported facts or rename closure (samples: Teams:SK Telecom T1, Teams:DDoL, Players:Duplicate One, Players:Duplicate Two, Players:Levi); raw evidence retained. synthetic fixture is not source coverage.",
+      "earliestDate": "2024-11-02",
+      "latestDate": "2024-11-02",
+      "provider": "leaguepedia",
+      "seasonYear": 2024,
+      "status": "partial"
+    }
+  ],
+  "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+  "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+}
