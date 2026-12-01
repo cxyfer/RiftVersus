@@ -7,6 +7,7 @@ import type { Kysely } from "kysely";
 import type { CanonicalReader, CanonicalRepository } from "../port.js";
 import { createSqliteDb } from "./db.js";
 import { compareHeadToHead } from "./repositories/comparison.js";
+import { findAcceptanceFacts, findLatestDatasetVersion, findSourceObjectsByIds, listCurrentMediaOwners, listFactAudits } from "./repositories/current-acceptance.js";
 import { getDatasetStatus } from "./repositories/dataset.js";
 import { searchEntities } from "./repositories/entities.js";
 import { listAvailableFilters } from "./repositories/filters.js";
@@ -69,6 +70,11 @@ function reader(db: Kysely<SqliteSchema>, path: string, readonly: boolean, run: 
     findSourceObjectMetadataByKey: (objectKey) => run(() => findSourceObjectMetadataByKey(objectKey, db)),
     findMediaObjectMetadataByKey: (objectKey) => run(() => findMediaObjectMetadataByKey(objectKey, db)),
     findAcceptanceDatasetEvidence: (version, seriesIds) => run(() => findAcceptanceDatasetEvidence(version, seriesIds, db)),
+    findLatestDatasetVersion: () => run(() => findLatestDatasetVersion(db)),
+    findAcceptanceFacts: (seriesIds, gameIds) => run(() => findAcceptanceFacts(seriesIds, gameIds, db)),
+    listFactAudits: (factIds) => run(() => listFactAudits(factIds, db)),
+    findSourceObjectsByIds: (ids) => run(() => findSourceObjectsByIds(ids, db)),
+    listCurrentMediaOwners: (objectKey) => run(() => listCurrentMediaOwners(objectKey, db)),
     listAliasSourceKeys: (provider) => run(async () => (await db.selectFrom("entity_aliases").select(["entity_id", "source_key"]).where("provider", "=", provider).execute())
       .map((row) => ({ entityId: row.entity_id, sourceKey: row.source_key }))),
     listTeamEras: () => run(async () => (await db.selectFrom("team_eras").select(["id", "team_entity_id", "display_name"]).execute())

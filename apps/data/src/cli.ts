@@ -1,7 +1,8 @@
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { createDb, migrateToLatest } from "@riftversus/database";
-import { createFilesystemObjectStore, loadSyncConfig, validateSyncRequest, type SyncRequest } from "@riftversus/sync";
+import { createFilesystemObjectStore, LeaguepediaEndpointSchema, loadSyncConfig, validateSyncRequest, type SyncRequest } from "@riftversus/sync";
+import { openCanonicalRepository } from "./canonical.js";
 import { executeLeaguepediaSync } from "./sync-service.js";
 import { executeReviewedMediaSync } from "./media-service.js";
 import { checkLeaguepediaMappings } from "./mapping-check.js";
@@ -46,7 +47,7 @@ export const dataUsage = `Usage:
   riftversus-data acceptance
 
 Data writes require OBJECT_STORE_DIR. No server or scheduler is started.
-snapshot export reads exactly one of DATABASE_URL or CANONICAL_SQLITE_PATH.`;
+snapshot export and acceptance read exactly one of DATABASE_URL or CANONICAL_SQLITE_PATH.`;
 
 export function parseDataCommand(argv: readonly string[]): DataCommand {
   const [command, ...args] = argv;
@@ -127,17 +128,8 @@ export async function runDataCli(argv: readonly string[], environment: Record<st
     } finally { await db.destroy(); }
     return;
   }
+  if (command.kind === "acceptance") { await runAcceptanceCommand(environment); return; }
   const config = loadSyncConfig(environment);
-  if (command.kind === "acceptance") {
-    if (!environment.OBJECT_STORE_DIR?.trim() || !environment.PUBLIC_SNAPSHOT_DIR?.trim()) throw new Error("SQLite acceptance requires OBJECT_STORE_DIR and PUBLIC_SNAPSHOT_DIR.");
-    const result = await verifyCurrentSnapshot({ databaseUrl: config.databaseUrl, directory: resolve(environment.PUBLIC_SNAPSHOT_DIR),
-      store: createFilesystemObjectStore(resolve(environment.OBJECT_STORE_DIR)), approvedLeaguepediaEndpoint: config.leaguepedia.endpoint,
-      reviewedPath: environment.REVIEWED_ACCEPTANCE_PATH ?? fileURLToPath(new URL("../../../data/acceptance/leaguepedia-t1-lpl-worlds-bo5.json", import.meta.url)),
-    });
-    console.log(JSON.stringify(result));
-    if (result.status !== "ready") throw new Error("Current SQLite acceptance failed; do not publish.");
-    return;
-  }
   if (command.kind === "sync-map-check") {
     const result = checkLeaguepediaMappings(config); console.log(JSON.stringify(result));
     if (result.missing.length) throw new Error(`${result.missing.length} required mappings are missing.`);
@@ -166,6 +158,24 @@ export async function runDataCli(argv: readonly string[], environment: Record<st
     } catch (error) { errors.push(error); console.error(environment.PUBLISH_PRIVATE_DIAGNOSTICS === "true" ? { status: "failed", request, error: summarizeError(error) } : error); }
   }
   if (errors.length) throw new AggregateError(errors, "Data synchronization failed; do not promote this candidate.");
+}
+
+async function runAcceptanceCommand(environment: Record<string, string | undefined>): Promise<void> {
+  // 選 SQLite 時不呼叫 loadSyncConfig（它要求 DATABASE_URL），只驗證本指令用到的值；PG 路徑的檢查不變
+  const approvedLeaguepediaEndpoint = environment.CANONICAL_SQLITE_PATH?.trim()
+    ? LeaguepediaEndpointSchema.parse(environment.LEAGUEPEDIA_ENDPOINT)
+    : loadSyncConfig(environment).leaguepedia.endpoint;
+  if (!environment.OBJECT_STORE_DIR?.trim() || !environment.PUBLIC_SNAPSHOT_DIR?.trim()) throw new Error("SQLite acceptance requires OBJECT_STORE_DIR and PUBLIC_SNAPSHOT_DIR.");
+  const directory = resolve(environment.PUBLIC_SNAPSHOT_DIR);
+  const store = createFilesystemObjectStore(resolve(environment.OBJECT_STORE_DIR));
+  const reviewedPath = environment.REVIEWED_ACCEPTANCE_PATH ?? fileURLToPath(new URL("../../../data/acceptance/leaguepedia-t1-lpl-worlds-bo5.json", import.meta.url));
+  const canonical = await openCanonicalRepository(environment);
+  let result;
+  try {
+    result = await verifyCurrentSnapshot({ canonical, directory, store, approvedLeaguepediaEndpoint, reviewedPath });
+  } finally { await canonical.close(); }
+  console.log(JSON.stringify(result));
+  if (result.status !== "ready") throw new Error("Current SQLite acceptance failed; do not publish.");
 }
 
 async function verifyDeployedIdentity(baseUrl: string, expectedSiteId: string): Promise<void> {

@@ -78,11 +78,16 @@ async function generate(url: string, reverse: boolean): Promise<Map<string, stri
       const reviewed = item.reviewed === undefined ? base : item.reviewed(base);
       const reviewedPath = join(caseDirectory, "reviewed.json");
       if (reviewed !== null) await writeFile(reviewedPath, JSON.stringify(reviewed));
-      const result = await verifyCurrentSnapshot({
-        databaseUrl: schemas.get(item.dataset)!.databaseUrl, directory: caseDirectory, reviewedPath,
-        store: item.store?.(store) ?? store, approvedLeaguepediaEndpoint: approvedEndpoint,
-      });
-      current.push({ name: item.name, result });
+      const canonical = createPostgresCanonicalRepository(createDb({ databaseUrl: schemas.get(item.dataset)!.databaseUrl }));
+      try {
+        const result = await verifyCurrentSnapshot({
+          canonical, directory: caseDirectory, reviewedPath,
+          store: item.store?.(store) ?? store, approvedLeaguepediaEndpoint: approvedEndpoint,
+        });
+        current.push({ name: item.name, result });
+      } finally {
+        await canonical.close();
+      }
     }
 
     const archival = [];

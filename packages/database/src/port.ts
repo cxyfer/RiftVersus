@@ -7,9 +7,10 @@ import type { ComparisonQuery, ComparisonResponse, EntityKind } from "@riftversu
 import type { SnapshotProjection } from "./repositories/snapshot.js";
 import type { SyncStatusSnapshot } from "./repositories/sync-status.js";
 import type {
-  AcceptanceDatasetEvidence, AcceptanceMediaObjectMetadata, AcceptanceSourceObjectMetadata, BeginSyncRunInput,
-  CompleteUnchangedSyncRunInput, DatasetStatus, DatasetVersion, EntitySearchQuery, EntitySearchResponse, FailSyncRunInput,
-  FilterOptions, MediaAsset, PublishDatasetInput, SourceObjectInput, SyncRun,
+  AcceptanceDatasetEvidence, AcceptanceFactAudit, AcceptanceGameFact, AcceptanceMediaObjectMetadata, AcceptanceMediaOwner,
+  AcceptanceSeriesFact, AcceptanceSourceObjectMetadata, AcceptanceSourceRecord, BeginSyncRunInput, CompleteUnchangedSyncRunInput,
+  DatasetStatus, DatasetVersion, EntitySearchQuery, EntitySearchResponse, FailSyncRunInput, FilterOptions, LatestDatasetVersion,
+  MediaAsset, PublishDatasetInput, SourceObjectInput, SyncRun,
 } from "./repositories/types.js";
 
 export type CanonicalEngine = "postgres" | "sqlite";
@@ -34,6 +35,16 @@ export interface CanonicalReader {
   findSourceObjectMetadataByKey(objectKey: string): Promise<AcceptanceSourceObjectMetadata[]>;
   findMediaObjectMetadataByKey(objectKey: string): Promise<AcceptanceMediaObjectMetadata | null>;
   findAcceptanceDatasetEvidence(version: string, seriesIds: readonly string[]): Promise<AcceptanceDatasetEvidence>;
+  /** current snapshot acceptance：generation 最大的 dataset version。 */
+  findLatestDatasetVersion(): Promise<LatestDatasetVersion | null>;
+  /** current snapshot acceptance：指定 id 的 fact 列，不判斷可見性；順序不保證。 */
+  findAcceptanceFacts(seriesIds: readonly string[], gameIds: readonly string[]): Promise<{ series: AcceptanceSeriesFact[]; games: AcceptanceGameFact[] }>;
+  /** current snapshot acceptance：指定 fact 的稽核列，依 audit_id 由大到小。 */
+  listFactAudits(factIds: readonly string[]): Promise<AcceptanceFactAudit[]>;
+  /** current snapshot acceptance：指定 id 的 source object；順序不保證。 */
+  findSourceObjectsByIds(ids: readonly string[]): Promise<AcceptanceSourceRecord[]>;
+  /** current snapshot acceptance：目前（is_current）使用該物件的媒體列；順序不保證。 */
+  listCurrentMediaOwners(objectKey: string): Promise<AcceptanceMediaOwner[]>;
   /** reviewed media 綁定（media-service）：某 provider 的 alias source key。順序不保證。 */
   listAliasSourceKeys(provider: string): Promise<Array<{ entityId: string; sourceKey: string }>>;
   /** reviewed media 綁定（media-service）：全部 team era。順序不保證。 */

@@ -148,3 +148,46 @@ export interface FailSyncRunInput {
 }
 
 export type { ComparisonResponse };
+
+// current snapshot acceptance 的 canonical 查詢結果
+export interface LatestDatasetVersion {
+  version: string;
+  generation: string;
+}
+
+export interface AcceptanceSeriesFact {
+  id: string;
+  provider: string;
+  publicationGeneration: string;
+  retiredGeneration: string | null;
+}
+
+export interface AcceptanceGameFact extends AcceptanceSeriesFact {
+  seriesId: string;
+}
+
+export interface AcceptanceFactAudit {
+  factTable: "series_facts" | "game_facts";
+  factId: string;
+  sourceObjectId: string | null;
+}
+
+export interface AcceptanceSourceRecord {
+  id: string;
+  provider: string;
+  sourceUrl: string;
+  objectKey: string;
+  checksum: string;
+  contentType: string | null;
+  byteSize: string | null;
+}
+
+export interface AcceptanceMediaOwner {
+  entityId: string | null;
+  teamEraId: string | null;
+  sourceUrl: string;
+  license: string | null;
+  attribution: string | null;
+  /** 儲存的 JSON 值，未經驗證；驗證由呼叫端負責。 */
+  rightsBasis: unknown;
+}

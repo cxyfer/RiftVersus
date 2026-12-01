@@ -6,6 +6,7 @@ import { Readable } from "node:stream";
 
 import { describe, expect, it } from "vitest";
 import type { PublicSnapshot, SnapshotEntity } from "@riftversus/contracts";
+import type { CanonicalReader } from "@riftversus/database";
 import type { ObjectStore } from "@riftversus/sync";
 
 import { generateCanonicalAvatar } from "../src/avatar.js";
@@ -256,7 +257,8 @@ describe("current snapshot acceptance", () => {
       await writeFile(manifestPath, JSON.stringify(manifest));
 
       const result = await verifyCurrentSnapshot({
-        databaseUrl: "postgres://invalid/current-acceptance",
+        // 任何 canonical 查詢都會讓測試失敗
+        canonical: new Proxy({} as CanonicalReader, { get: (_target, property) => { throw new Error(`canonical was queried: ${String(property)}`); } }),
         directory,
         store: fakeStore(new Map()),
         reviewedPath: join(directory, "missing-reviewed.json"),

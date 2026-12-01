@@ -29,6 +29,7 @@ export {
 } from "./legacy-row-map.js";
 export type { LegacyLoadReport, LegacyRow, LegacyRows, LegacyTable } from "./legacy-row-map.js";
 export { compareHeadToHead } from "./repositories/comparison.js";
+export { findAcceptanceFacts, findLatestDatasetVersion, findSourceObjectsByIds, listCurrentMediaOwners, listFactAudits } from "./repositories/current-acceptance.js";
 export { getDatasetStatus } from "./repositories/dataset.js";
 export { searchEntities } from "./repositories/entities.js";
 export { listAvailableFilters } from "./repositories/filters.js";

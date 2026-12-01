@@ -273,3 +273,11 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - `exportPublicSnapshot` 改為接收呼叫端擁有的 `canonical`；`sync`、`media`、`freshness` 的核心流程接收 `CanonicalRepository`，指令入口仍只開啟 PG。
 - R-DATA-15 的 gate 都在 provider 與組合層，SQLite 路徑以 `apps/data/test/sync-gates.sqlite.test.ts` 驗證：相同 blocker、已發布內容不變，只留下 failed run（解析失敗時另保留原始證據）。
 - awarded score 沒有獨立的拒絕條件：賽程比分為準，比賽列少於比分時照常發布並標記 `gameDetailsComplete: false`，比賽結果超出比分時由 `game rows conflict with final score` 拒絕。
+
+### current snapshot acceptance 移植（任務 7，2026-12-01）
+
+- `verifyCurrentSnapshot` 改為接收呼叫端擁有的 `CanonicalReader`，不再接收 `databaseUrl`。`CanonicalReader` 新增 `findLatestDatasetVersion`、`findAcceptanceFacts`、`listFactAudits`、`findSourceObjectsByIds`、`listCurrentMediaOwners`；PG 版沿用原查詢，驗收規則與呼叫順序不變，兩個引擎的判定與 golden 逐位元組一致。
+- SQLite 版把 id 清單去重後分批，稽核列跨批合併後依 `audit_id` 排序；查詢另加 `fact_table IN (…)` 以使用 `fact_mutation_audits_fact_lookup`（CHECK 保證只有這兩個值）。
+- `data acceptance` 設定 `CANONICAL_SQLITE_PATH` 時不呼叫 `loadSyncConfig`，只驗證 `LEAGUEPEDIA_ENDPOINT`、`OBJECT_STORE_DIR`、`PUBLIC_SNAPSHOT_DIR`（`REVIEWED_ACCEPTANCE_PATH` 預設值不變）。public ID 缺漏不是 blocker，而是 `public ID missing` 錯誤，指令以非 0 結束且不寫入 canonical。
+
+**known-difference（`acceptance-blocker-engine-name`）**：兩個引擎共用驗收函式，`current-snapshot-acceptance.ts` 與 `acceptance.ts` 中含「PostgreSQL」的 blocker 文字維持原樣，SQLite 路徑也顯示「PostgreSQL」。改成引擎中立文字會改變 PG 路徑輸出（§5.3 凍結），也會迫使任務 2 的 golden 重新產生，因此接受這項訊息差異；P5 移除 PG 後再改。
