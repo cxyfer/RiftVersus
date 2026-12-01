@@ -23,9 +23,14 @@ const provenanceExists = (row: string) => `((${row}.provenance_kind = 'source_ob
 
 const factExists = (row: string) => `(${factTables.map((table) => `(${row}.fact_table = '${table}' AND EXISTS (SELECT 1 FROM ${table} WHERE id = ${row}.fact_id))`).join(" OR ")})`;
 
-/** 欄位依名稱排序，payload 的鍵序與 codec.ts 的 JSON 相同；值為儲存形式。 */
-const payload = (row: "OLD" | "NEW", columns: readonly string[]) =>
+/**
+ * 稽核 payload 的 SQL：欄位依名稱排序，鍵序與 codec.ts 的 JSON 相同；值取自已儲存的列（儲存形式）。
+ * trigger 與 repository 的首次插入稽核共用，兩者的編碼因此一致（generation 為精確的 JSON 整數）。
+ * 不可改用綁定參數產生：JS number 以 REAL 綁定，json_object 會輸出 1.0。
+ */
+export const factPayloadJson = (row: string, columns: readonly string[]) =>
   `json_object(${[...columns].sort().map((name) => `'${name}', ${row}.${name}`).join(", ")})`;
+const payload = (row: "OLD" | "NEW", columns: readonly string[]) => factPayloadJson(row, columns);
 
 function authorizationTableTriggers(columns: readonly string[]): string[] {
   const table = "fact_mutation_authorizations";

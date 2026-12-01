@@ -63,6 +63,30 @@ export function encodeUuid(value: string): string {
   return bare;
 }
 
+/**
+ * repository 寫入前檢查整份輸入的文字不含 U+0000（fail closed）。PG text 在型別層拒絕 NUL；
+ * SQLite 會存入，但 length() 與 node:sqlite 讀回都在第一個 NUL 截斷（ADR-0002 text-nul）。
+ */
+export function assertNoNulText(value: unknown, path = "input"): void {
+  if (typeof value === "string") {
+    if (value.includes("\u0000")) throw new TypeError(`${path} must not contain U+0000.`);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => assertNoNulText(item, `${path}[${index}]`));
+    return;
+  }
+  if (typeof value === "object" && value !== null && !(value instanceof Date)) {
+    for (const [key, item] of Object.entries(value)) assertNoNulText(item, `${path}.${key}`);
+  }
+}
+
+/** PG bigint 欄位（非 generation）的十進位文字輸入，例如 byte_size。 */
+export function encodeBigintText(value: string): number {
+  if (!/^-?\d+$/u.test(value)) throw new RangeError(`Invalid integer text: ${value}`);
+  return encodeInteger(BigInt(value));
+}
+
 export function encodeBoolean(value: boolean): 0 | 1 {
   if (typeof value !== "boolean") throw new TypeError("Expected a boolean.");
   return value ? 1 : 0;
