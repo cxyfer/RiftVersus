@@ -13,6 +13,9 @@
   active implementation batches and cutover gates.
 - [SQLite development](sqlite-development.md): production static builds,
   synthetic browser tests, retained-data verification and recovery behavior.
+- [SQLite successor rules](sqlite-successor-rules.md): reviewed lists and the
+  legacy `successor-check` tool that decides whether a local database is a
+  same-origin successor of the official checkpoint.
 - [SQLite site archives](site-archives.md): immutable website bundles and
   current/previous asset retention; archive commands do not deploy Pages.
 - [GitHub publishing](github-publishing.md): opt-in single-writer workflow,
