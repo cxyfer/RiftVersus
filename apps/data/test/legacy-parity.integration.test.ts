@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { loadGoldenRows, syntheticRows } from "../../../packages/database/test/golden/fixture.js";
 import { runParity } from "../dist/legacy/parity.js";
+import type { ImportReport } from "../src/legacy/import-postgres.js";
 import type { ParityHooks, ParityReport } from "../src/legacy/parity.js";
 import { readPostgresCanonical } from "../src/legacy/postgres-rows.js";
 import { exportPublicSnapshot } from "../src/export-snapshot.js";
@@ -69,10 +70,20 @@ async function copyImported(): Promise<string> {
   return directory;
 }
 
+async function recordCanonicalChecksum(directory: string): Promise<void> {
+  const path = join(directory, "import-report.json");
+  const report = JSON.parse(await readFile(path, "utf8")) as ImportReport;
+  const bytes = await readFile(join(directory, "canonical.sqlite"));
+  report.sqlite = { ...report.sqlite!, sha256: createHash("sha256").update(bytes).digest("hex"), byteSize: bytes.byteLength };
+  await writeFile(path, JSON.stringify(report));
+}
+
 async function withCanonical(change: (rows: LegacyRows) => LegacyRows): Promise<string> {
   const directory = await copyImported();
   await rm(join(directory, "canonical.sqlite"));
   await writeCanonical(join(directory, "canonical.sqlite"), change(structuredClone(rows) as LegacyRows));
+  // 模擬「匯入本身產出了這份內容」：報告的 checksum 跟著主檔更新，差異才會走到逐項比對
+  await recordCanonicalChecksum(directory);
   return directory;
 }
 
@@ -91,6 +102,41 @@ describe("legacy parity reports each deliberate difference", () => {
     const report = await parity(await copyImported());
     expect(failed(report)).toEqual([]);
     expect(report.status).toBe("passed");
+  });
+
+  it("rejects a main file whose committed values live only in the WAL", async () => {
+    const directory = await copyImported();
+    const main = join(directory, "canonical.sqlite");
+    // 另建一份：主檔留著錯值，正確值只 commit 在尚未 checkpoint 的 WAL
+    const staged = join(root, "wal-staged.sqlite");
+    await cp(main, staged);
+    const wrong = new DatabaseSync(staged);
+    wrong.exec("update source_cursors set cursor_value = 'wrong value in the main file'");
+    wrong.close();
+    const writer = new DatabaseSync(staged);
+    try {
+      writer.exec("pragma journal_mode = wal; pragma wal_autocheckpoint = 0");
+      writer.prepare("update source_cursors set cursor_value = ?").run(String(rows.source_cursors[0]!.cursor_value));
+      // 連線關閉會 checkpoint，因此在開啟中複製
+      for (const suffix of ["", "-wal", "-shm"]) await cp(`${staged}${suffix}`, `${main}${suffix}`);
+    } finally { writer.close(); }
+    await expect(parity(directory)).rejects.toThrow(/has a -wal sidecar/u);
+  });
+
+  it("rejects a canonical file that changes or gains a sidecar while parity runs", async () => {
+    const changed = await copyImported();
+    await expect(parity(changed, {
+      async afterCleanExport() {
+        const writer = new DatabaseSync(join(changed, "canonical.sqlite"));
+        writer.exec("update source_cursors set cursor_value = 'changed during parity'");
+        writer.close();
+      },
+    })).rejects.toThrow(/changed while parity was running|does not match the sha256 recorded/u);
+
+    const sidecar = await copyImported();
+    await expect(parity(sidecar, {
+      async afterCleanExport() { await writeFile(join(sidecar, "canonical.sqlite-journal"), ""); },
+    })).rejects.toThrow(/has a -journal sidecar/u);
   });
 
   it("locates a changed row", async () => {

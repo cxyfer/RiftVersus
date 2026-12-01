@@ -1,7 +1,8 @@
 // parity（R-DATA-42 全部子項；P1 計畫任務 9 步驟 4）。前提：import-postgres 已在同一個 PG staging DB 完成，
 // PG 仍保持匯入時凍結的基準。輸出機器可讀的報告，每一項都有通過／失敗與差異位置。
 import { createHash } from "node:crypto";
-import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { cp, lstat, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -64,6 +65,23 @@ export interface ParityReport {
 const sha256 = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
 const item = (differences: string[], details: Record<string, unknown> = {}): ParityItem => ({ status: differences.length === 0 ? "passed" : "failed", differences, ...details });
 
+/**
+ * parity 的結論只對「單一主檔」成立：有 sidecar 或 WAL 時，連線讀到的內容與主檔（報告的 sha256、
+ * 乾淨目錄的複本）可能不同。只讀檔案位元組、不開啟資料庫，回傳主檔 sha256。
+ */
+async function singleFileSha256(path: string): Promise<string> {
+  // symlink 的 sidecar 位於目標檔旁邊，下面的檢查看不到
+  if (!(await lstat(path)).isFile()) throw new Error(`Canonical SQLite path is not a regular file: ${path}`);
+  for (const suffix of ["-wal", "-shm", "-journal"]) {
+    if (existsSync(`${path}${suffix}`)) throw new Error(`Canonical SQLite file has a ${suffix} sidecar; parity only judges the finalized single file: ${path}`);
+  }
+  const bytes = await readFile(path);
+  if (bytes.subarray(0, 16).toString("latin1") !== "SQLite format 3\u0000") throw new Error(`Not a SQLite database file: ${path}`);
+  // 檔頭位移 18／19 是寫入／讀取格式版本：1 為 rollback journal，2 為 WAL
+  if (bytes[18] !== 1 || bytes[19] !== 1) throw new Error(`Canonical SQLite journal mode is WAL, not a finalized single file: ${path}`);
+  return sha256(bytes);
+}
+
 function commandFailure(label: string, result: DataCommandResult): string {
   const output = `${result.stdout.trim()}\n${result.stderr.trim()}`.trim();
   return `${label} exited with ${String(result.code)}: ${output.slice(-2000)}`;
@@ -77,20 +95,24 @@ function snapshotIdOf(result: DataCommandResult): string | null {
 export async function runParity(options: ParityOptions, hooks: ParityHooks = {}): Promise<ParityReport> {
   const imported = resolve(options.imported);
   const importReport = JSON.parse(await readFile(join(imported, IMPORT_REPORT_FILE), "utf8")) as ImportReport;
-  if (importReport.status !== "imported" || importReport.baseline === undefined) throw new Error("parity requires a successful import-postgres report.");
+  if (importReport.status !== "imported" || importReport.baseline === undefined || importReport.sqlite === undefined) throw new Error("parity requires a successful import-postgres report.");
   if (importReport.source !== options.source) throw new Error(`parity --source ${options.source} does not match the import source ${importReport.source}.`);
   if (options.source === "checkpoint" && options.pagesManifest === undefined) throw new Error("parity --source checkpoint requires --pages-manifest (site-manifest.json of the Pages site built from the same checkpoint).");
   const canonicalPath = join(imported, CANONICAL_FILE);
   const objectsRoot = join(imported, OBJECTS_DIRECTORY);
   const reviewedPath = resolve(options.reviewed ?? pinnedReviewedSnapshot);
   const allowlist = await loadObjectAllowlist(options.allowlistPath);
+  const sqliteSha256 = await singleFileSha256(canonicalPath);
+  if (sqliteSha256 !== importReport.sqlite.sha256) {
+    throw new Error(`Canonical SQLite file sha256 ${sqliteSha256} does not match the sha256 recorded in ${IMPORT_REPORT_FILE} (${importReport.sqlite.sha256}).`);
+  }
   const work = await mkdtemp(join(tmpdir(), "riftversus-parity-"));
   const db = createDb({ databaseUrl: options.databaseUrl });
   try {
     const report: ParityReport = {
       status: "failed", source: options.source,
       input: { checkpointId: importReport.input.checkpointId, sequence: importReport.input.sequence, manifestSha256: importReport.input.manifestSha256,
-        databaseDumpSha256: importReport.input.databaseDumpSha256, sqliteSha256: sha256(await readFile(canonicalPath)) },
+        databaseDumpSha256: importReport.input.databaseDumpSha256, sqliteSha256 },
       reviewed: { path: reviewedPath, sha256: sha256(await readFile(reviewedPath)) },
       basePath: PARITY_BASE_PATH,
       items: {} as ParityReport["items"],
@@ -190,6 +212,10 @@ export async function runParity(options: ParityOptions, hooks: ParityHooks = {})
       const result = await reconcileObjects({ references, conflicts, root: objectsRoot, allowlist });
       report.items.objects = item(describeReconciliation(result), { references: references.length, orphans: result.orphans, allowlisted: result.allowlisted });
     }
+
+    // 比對期間主檔被改動或出現 sidecar 時，各項讀到的不一定是同一份內容
+    const finalSha256 = await singleFileSha256(canonicalPath);
+    if (finalSha256 !== sqliteSha256) throw new Error(`Canonical SQLite file changed while parity was running (sha256 ${sqliteSha256} became ${finalSha256}); rerun on a stable copy.`);
 
     const items = report.items;
     report.items = { export: items.export, tables: items.tables, columnMapping: items.columnMapping, publicIds: items.publicIds, objects: items.objects, cleanDirectory: items.cleanDirectory };

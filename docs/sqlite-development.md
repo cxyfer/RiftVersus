@@ -250,6 +250,9 @@ unset RIFTVERSUS_DATA_TOKEN
 ```
 
 - `parity` 必須使用匯入時的同一個 staging DB（相同的 `COMPOSE_PROJECT_NAME`），期間不得寫入它。
+- `parity` 只判定匯入產出的單一主檔：`canonical.sqlite` 必須是一般檔案、沒有 `-wal`／`-shm`／`-journal`、
+  journal mode 不是 WAL，且 sha256 等於 `import-report.json` 的 `sqlite.sha256`；結束時再核對一次。任一項不符就
+  直接失敗、不寫報告。匯入後不要用可寫入的指令開啟這個檔案；需要試寫時先複製到別處。
 - `--report` 不覆寫既有檔案。只有匯入成功、parity 全部通過時 exit code 為 0。
 - 不指定 `--reviewed` 時使用 pinned reviewed 檔。parity 不執行 `acceptance:archival`。
 - 對帳發現孤兒物件時，經確認後以 `{ key, checksum, reason }` 加入
