@@ -1,5 +1,5 @@
 // 讀取 PG staging DB 的 21 張表（PG 欄位形狀，R-DATA-42 正規化的文字表示），只讀、單一 repeatable read 交易。
-// 欄位集合、型別與主鍵以 catalog 核對；漂移一律失敗，不靜默略過。
+// 欄位集合、型別與主鍵以 catalog 核對；漂移一律失敗，不靜默略過。import-postgres、parity、successor-check 都經由這裡讀取。
 import type { Database } from "@riftversus/database";
 import { legacySourceColumnTypes, type BaselineColumnType, type LegacyRows, type LegacyTable } from "@riftversus/database/sqlite";
 import { sql, type Kysely, type RawBuilder } from "kysely";
@@ -60,6 +60,29 @@ async function assertCatalog(db: Kysely<Database>, table: LegacyTable, types: Re
   }
 }
 
+/** SQLite canonical 可無損表示的時間範圍：有限值且 UTC 年份 0001–9999（上界不含）。 */
+const temporalBounds = {
+  date: [sql`date '0001-01-01'`, sql`date '10000-01-01'`],
+  timestamp: [sql`timestamptz '0001-01-01 00:00:00+00'`, sql`timestamptz '10000-01-01 00:00:00+00'`],
+} as const;
+
+/**
+ * 必須在格式化之前檢查原始值：to_char 的 'YYYY' 不含紀元（BC 與 AD 相同），對 infinity／-infinity 回傳 null。
+ */
+async function assertTemporalRange(db: Kysely<Database>, table: LegacyTable, types: Readonly<Record<string, BaselineColumnType>>): Promise<void> {
+  for (const [column, type] of Object.entries(types)) {
+    if (type !== "date" && type !== "timestamp") continue;
+    const ref = sql.ref(column);
+    const [lower, upper] = temporalBounds[type];
+    const found = (await sql<{ count: string; sample: string | null }>`
+      select count(*)::text as count, min(${ref}::text) as sample from ${sql.table(table)}
+      where not (${ref} >= ${lower} and ${ref} < ${upper})`.execute(db)).rows[0]!;
+    if (found.count !== "0") {
+      throw new Error(`PostgreSQL ${table}.${column} has ${found.count} value(s) outside the range the SQLite canonical can represent without loss (finite, UTC years 0001-9999), for example ${String(found.sample)}.`);
+    }
+  }
+}
+
 export interface PostgresCanonicalState {
   rows: LegacyRows;
   tables: NormalizedTable[];
@@ -74,6 +97,7 @@ export async function readPostgresCanonical(db: Kysely<Database>): Promise<Postg
     for (const table of parityTables) {
       const types = legacySourceColumnTypes(table);
       await assertCatalog(trx, table, types);
+      await assertTemporalRange(trx, table, types);
       const columns = Object.keys(types).sort();
       const selected = (await sql<Record<string, unknown>>`
         select ${sql.join(columns.map((column) => sql`${selectExpression(column, types[column]!)} as ${sql.ref(column)}`))}

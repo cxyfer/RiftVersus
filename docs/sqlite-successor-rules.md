@@ -143,6 +143,10 @@ DATABASE_URL=… SUCCESSOR_DATABASE_URL=… riftversus-legacy successor-check \
 只有判定為同源後繼時 exit code 為 0。分岔時仍輸出完整報告，含逐表的 row count、sha256 與差異列（D11 的決策紀錄
 依這份差異）。操作錯誤（還原失敗、輸入損毀、判定期間輸入改變）直接失敗，不產生判定。
 
+任一邊的 `date`／`timestamptz` 欄位含 SQLite canonical 無法無損表示的值（西元前、`infinity`、`-infinity`、
+UTC 年份不在 0001–9999）也屬於操作錯誤：錯誤訊息指出表與欄位，不產生判定。`import-postgres` 與 `parity` 讀取
+staging DB 時套用同一個檢查。
+
 ### 輸入綁定
 
 報告開頭的 `binding`：
