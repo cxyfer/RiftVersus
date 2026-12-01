@@ -81,6 +81,8 @@ describeSqlite("sqlite connections", () => {
       await expect(withWriteTransaction(second, async () => "never")).rejects.toMatchObject({ errcode: 5, message: "database is locked" });
       expect(performance.now() - started).toBeGreaterThanOrEqual(4500);
     });
+    // BEGIN 因 BUSY 失敗時範圍必須釋放，同一個 handle 之後仍可開新的寫入交易
+    await expect(withWriteTransaction(second, async () => "reopened")).resolves.toBe("reopened");
   });
 
   it("finalizes into a single verified file and closes the connection", async () => {
