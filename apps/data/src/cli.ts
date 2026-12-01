@@ -45,7 +45,8 @@ export const dataUsage = `Usage:
   riftversus-data publish prepare|guard|verify-deployed|record-deploy-failure
   riftversus-data acceptance
 
-Data writes require OBJECT_STORE_DIR. No server or scheduler is started.`;
+Data writes require OBJECT_STORE_DIR. No server or scheduler is started.
+snapshot export reads exactly one of DATABASE_URL or CANONICAL_SQLITE_PATH.`;
 
 export function parseDataCommand(argv: readonly string[]): DataCommand {
   const [command, ...args] = argv;

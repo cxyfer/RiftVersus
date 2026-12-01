@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { compareHeadToHead, findAcceptanceDatasetEvidence, findMediaObjectMetadataByKey, findSourceObjectMetadataByKey, getAvatarIdentity } from "@riftversus/database";
+import { compareHeadToHead, createDb, createPostgresCanonicalRepository, findAcceptanceDatasetEvidence, findMediaObjectMetadataByKey, findSourceObjectMetadataByKey, getAvatarIdentity } from "@riftversus/database";
 import { createFilesystemObjectStore } from "@riftversus/sync";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -60,7 +60,12 @@ async function generate(url: string, reverse: boolean): Promise<Map<string, stri
       const schema = await createGoldenSchema(url, rows, { reverse });
       schemas.set(name, schema);
       const target = join(root, `export-${name}`);
-      await exportPublicSnapshot({ databaseUrl: schema.databaseUrl, directory: target, store });
+      const canonical = createPostgresCanonicalRepository(createDb({ databaseUrl: schema.databaseUrl }));
+      try {
+        await exportPublicSnapshot({ canonical, directory: target, store });
+      } finally {
+        await canonical.close();
+      }
       exports.set(name, target);
     }
 
