@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { PublicSnapshotSchema, type ComparisonQuery, type ComparisonResponse, type PublicSnapshot, type ResolvedSubject } from "@riftversus/contracts";
 import { compareSqlite, searchSqlite } from "@riftversus/domain";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 
 import { writeSnapshotData } from "../../../apps/data/src/export-snapshot.js";
 import { openPublicSqlite } from "../../../apps/data/src/sqlite-reader.js";
@@ -53,13 +53,14 @@ function subjectShape(subject: ResolvedSubject) {
 
 describeSqlite("sqlite public snapshot parity", () => {
   let sandbox: SqliteSandbox;
+  let template: string;
   let canonical: CanonicalReader;
   let snapshot: PublicSnapshot;
   let sqlite: Awaited<ReturnType<typeof openPublicSqlite>>;
 
   beforeAll(async () => {
     sandbox = createSqliteSandbox("snapshot-artifact");
-    const path = await sandbox.build(async (db) => {
+    template = await sandbox.build(async (db) => {
       await seedSqliteComparisonFixture(db);
       // 公開成品要求每個保留的媒體都有權利證據
       await db.updateTable("media_assets").set({ license: "CC BY-SA 4.0", attribution: "RiftVersus fixture contributors" }).execute();
@@ -67,17 +68,21 @@ describeSqlite("sqlite public snapshot parity", () => {
       await publishDataset({ syncRunId: run.id, version: "fixture-publication", coverage: [] }, db);
       await withWriteTransaction(db, (trx) => ensurePublicIds(trx));
     });
-    canonical = createSqliteCanonicalRepository({ path, mode: "readonly" });
+  });
+
+  beforeEach(async () => {
+    canonical = createSqliteCanonicalRepository({ path: sandbox.copy(template), mode: "readonly" });
     const directory = await mkdtemp(join(sandbox.directory, "artifact-"));
     snapshot = PublicSnapshotSchema.parse(await writeSnapshotData(directory, await canonical.exportSnapshotFacts()));
     sqlite = await openPublicSqlite(directory);
   });
 
-  afterAll(async () => {
-    sqlite?.close();
-    await canonical?.close();
-    await sandbox?.dispose();
+  afterEach(async () => {
+    sqlite.close();
+    await canonical.close();
   });
+
+  afterAll(() => sandbox?.dispose());
 
   it("exports a schema-valid projection and preserves the SQL dataset identity", () => {
     expect(snapshot.schemaVersion).toBe(1);

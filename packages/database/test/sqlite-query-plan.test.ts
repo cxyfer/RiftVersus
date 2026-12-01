@@ -1,11 +1,11 @@
 // query-plan.integration.test.ts 的 SQLite 對照（§9.1、§14 FTS5 判準，計畫任務 6）：相同規模與預算，
 // 以 EXPLAIN QUERY PLAN 確認比對 fold 欄位並走索引。與正式環境一樣不執行 ANALYZE。
-// 不需要 PG；100,000 筆的樣板只建一次。
+// 不需要 PG；100,000 筆的樣板只建一次，每個測試複製成自己的 DB 檔。
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 
 import { CompiledQuery, type Kysely } from "kysely";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 
 import { fold } from "../src/sqlite/fold.js";
 import { buildComparisonQueryPlan, compareHeadToHead } from "../src/sqlite/repositories/comparison.js";
@@ -85,12 +85,17 @@ async function seedPlanFixture(db: Kysely<SqliteSchema>): Promise<void> {
 
 describeSqlite("sqlite query-plan budgets", () => {
   let sandbox: SqliteSandbox;
+  let template: string;
   let db: Kysely<SqliteSchema>;
 
   beforeAll(async () => {
     sandbox = createSqliteSandbox("query-plan");
-    db = sandbox.open(await sandbox.build(seedPlanFixture), "readonly");
+    template = await sandbox.build(seedPlanFixture);
   }, 180_000);
+  beforeEach(() => {
+    db = sandbox.open(sandbox.copy(template), "readonly");
+  }, 30_000);
+  afterEach(() => db.destroy());
   afterAll(() => sandbox?.dispose(), 30_000);
 
   const explain = async (compiled: { sql: string; parameters: readonly unknown[] }) =>
