@@ -265,3 +265,11 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - 比較查詢的修正：`matched_series` 在 direct games 查詢中被 planner 改成整表掃描 `game_facts`（5,000 場時 10.8 ms，隨比賽數線性成長）。改以 `CROSS JOIN` 固定由 `participant_games` 驅動後為 0.4 ms；輸出不變（golden 與 repository 測試通過）。
 
 **未量測**：`media_assets` 的 current 媒體以 SQLite 自動索引（只含 `is_current`）連接，成本隨「可見匹配實體數 × current 媒體數」成長；上述四種查詢各只匹配一個實體，沒有涵蓋大量匹配的寬鬆查詢詞。
+
+### canonical 選擇器、gate 與 integration 對照（任務 6 第二部分，2026-12-01）
+
+- `openCanonicalRepository(env)`（`apps/data/src/canonical.ts`）只回傳 `CanonicalReader`：SQLite 一律唯讀開啟，P1 沒有任何指令經選擇器寫入；P3 需要寫入時另加入口。空字串視為未設定。只有選到 SQLite 時才動態載入 `@riftversus/database/sqlite`。
+- `snapshot export` 的錯誤訊息改變：缺 `OBJECT_STORE_DIR` 時為 `Snapshot export requires OBJECT_STORE_DIR.`；canonical 未設定或兩者都設定時由選擇器拒絕。PG 路徑的匯出內容不變。
+- `exportPublicSnapshot` 改為接收呼叫端擁有的 `canonical`；`sync`、`media`、`freshness` 的核心流程接收 `CanonicalRepository`，指令入口仍只開啟 PG。
+- R-DATA-15 的 gate 都在 provider 與組合層，SQLite 路徑以 `apps/data/test/sync-gates.sqlite.test.ts` 驗證：相同 blocker、已發布內容不變，只留下 failed run（解析失敗時另保留原始證據）。
+- awarded score 沒有獨立的拒絕條件：賽程比分為準，比賽列少於比分時照常發布並標記 `gameDetailsComplete: false`，比賽結果超出比分時由 `game rows conflict with final score` 拒絕。
