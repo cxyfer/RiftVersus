@@ -419,6 +419,16 @@ describeSqlite("node:sqlite driver (task 1 spike)", () => {
     expect(raw.prepare("select id from deleted").all().map((row) => ({ ...row }))).toEqual([{ id: 1 }]);
   });
 
+  it("applies flag PRAGMAs while preparing, before any statement runs", () => {
+    // 執行入口的範圍判定在 prepare 之後：被拒的 PRAGMA 旗標仍已生效（ADR-0002 任務 4a 殘餘風險）
+    const raw = openDb();
+    raw.exec("pragma recursive_triggers = on");
+    raw.prepare("pragma recursive_triggers = off");
+    raw.prepare("pragma ignore_check_constraints = on");
+    expect(raw.prepare("pragma recursive_triggers").get()).toEqual({ recursive_triggers: 0 });
+    expect(raw.prepare("pragma ignore_check_constraints").get()).toEqual({ ignore_check_constraints: 1 });
+  });
+
   it("enforces a partial unique index on a STRICT table", () => {
     const raw = openDb();
     raw.exec("create table a(id text primary key, fact_id text not null, state text not null check (state in ('active','consumed','historical'))) strict; create unique index a_active on a(fact_id) where state = 'active';");
