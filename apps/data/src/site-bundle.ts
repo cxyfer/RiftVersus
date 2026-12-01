@@ -590,6 +590,28 @@ export async function publishSiteBundle(input: PublishSiteBundleInput): Promise<
   return input.releaseStore.publishDraft(draft.id);
 }
 
+/**
+ * 已下載的封存 site 目錄驗證（R-DEP-43，legacy 工具的 site-download）：每個檔案都要等於 bundle manifest 的清單與
+ * checksum，site-manifest.json 與 bundle 一致，並重新執行 snapshot 驗證與 immutable 清單檢查。
+ */
+export async function verifySiteDirectory(directory: string, manifest: SiteBundleManifest): Promise<PublicSnapshot> {
+  const parsed = SiteBundleManifestSchema.parse(manifest);
+  validateFileIndex(parsed);
+  const files = (await collectSourceFiles(directory, true)).files;
+  const expected = new Map(parsed.files.map((entry) => [entry.file, entry]));
+  for (const [file, bytes] of files) {
+    const entry = expected.get(file);
+    if (entry === undefined) throw new Error(`Archived site contains an unindexed file: ${file}`);
+    if (entry.byteSize !== bytes.byteLength || entry.checksum !== checksum(bytes)) throw new Error(`Archived site file checksum mismatch: ${file}`);
+  }
+  for (const file of expected.keys()) if (!files.has(file)) throw new Error(`Archived site is missing file: ${file}`);
+  const siteManifest = await readVerifiedSiteManifest(directory, files);
+  validateManifestMetadata(parsed, siteManifest);
+  const snapshot = await verifyPublicDirectory(directory, parsed.snapshotId, files);
+  validateImmutableInventory(siteManifest, snapshot, files);
+  return snapshot;
+}
+
 export async function downloadSiteBundle(input: DownloadSiteBundleInput): Promise<SiteBundleManifest> {
   assertSiteId(input.tag);
   const release = await input.releaseStore.getRelease(input.tag);

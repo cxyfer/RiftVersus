@@ -24,10 +24,11 @@ export type * from "./types.js";
 export { createSqliteCanonicalRepository } from "./canonical-repository.js";
 export type { SqliteCanonicalReaderOptions, SqliteCanonicalWriterOptions } from "./canonical-repository.js";
 export {
-  derivedColumns as legacyDerivedColumns, insertLegacyRows, legacySourceColumns, legacyTables, loadLegacyRows, mapLegacyRow,
+  derivedColumns as legacyDerivedColumns, insertLegacyRows, legacySourceColumns, legacySourceColumnTypes, legacyTables, loadLegacyRows, mapLegacyRow,
   sourceOnlyColumns as legacySourceOnlyColumns, sqliteOnlyTables,
 } from "./legacy-row-map.js";
 export type { LegacyLoadReport, LegacyRow, LegacyRows, LegacyTable } from "./legacy-row-map.js";
+export type { BaselineColumnType } from "./migrations/001_baseline.js";
 export { compareHeadToHead } from "./repositories/comparison.js";
 export { findAcceptanceFacts, findLatestDatasetVersion, findSourceObjectsByIds, listCurrentMediaOwners, listFactAudits } from "./repositories/current-acceptance.js";
 export { getDatasetStatus } from "./repositories/dataset.js";

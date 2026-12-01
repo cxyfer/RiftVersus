@@ -13,7 +13,7 @@ import { sql, type Kysely } from "kysely";
 
 import { encodeDate, encodeGeneration, encodeInteger, encodeTimestamp, encodeUuid } from "./codec.js";
 import { fold } from "./fold.js";
-import { baselineTables, type BaselineColumn } from "./migrations/001_baseline.js";
+import { baselineTables, type BaselineColumn, type BaselineColumnType } from "./migrations/001_baseline.js";
 import { chunks } from "./repositories/shared.js";
 import type { SqliteSchema } from "./types.js";
 import { requireHistoricalImportScope, withHistoricalImport } from "./write-transaction.js";
@@ -93,6 +93,13 @@ export function legacySourceColumns(table: LegacyTable): string[] {
     ...baselineTables[table].columns.map((column) => column.name).filter((name) => !(name in derived)),
     ...(sourceOnlyColumns[table] ?? []),
   ].sort();
+}
+
+/** R-DATA-42 正規化所需的來源欄位型別（PG 欄位名稱；transaction_id／backend_pid 取對應 legacy_* 的型別）。 */
+export function legacySourceColumnTypes(table: LegacyTable): Readonly<Record<string, BaselineColumnType>> {
+  const types = Object.fromEntries(baselineTables[table].columns.map((column) => [column.name, column.type])) as Record<string, BaselineColumnType>;
+  const sourceTypes: Record<string, BaselineColumnType> = { ...types, transaction_id: types.legacy_transaction_id!, backend_pid: types.legacy_backend_pid! };
+  return Object.fromEntries(legacySourceColumns(table).map((name) => [name, sourceTypes[name]!]));
 }
 
 function text(value: unknown, label: string): string {
