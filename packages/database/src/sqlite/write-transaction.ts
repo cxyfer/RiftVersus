@@ -55,10 +55,19 @@ export function withSchemaTransaction<T>(db: Kysely<SqliteSchema>, work: WriteSc
 
 /** 呼叫端所在的 withWriteTransaction 範圍；不在其中就拋錯。 */
 export function requireWriteScope(trx: Kysely<SqliteSchema>): WriteScopeContext {
+  return requireScope(trx, "write");
+}
+
+/** 呼叫端所在的 withHistoricalImport 範圍；不在其中就拋錯（legacy-row-map 的載入入口）。 */
+export function requireHistoricalImportScope(trx: Kysely<SqliteSchema>): WriteScopeContext {
+  return requireScope(trx, "historical");
+}
+
+function requireScope(trx: Kysely<SqliteSchema>, kind: "write" | "historical"): WriteScopeContext {
   const { session, binding } = sqliteSessionOf(trx);
   const token = session.callerScope(binding);
-  if (token === undefined || token !== session.current || token.kind !== "write" || token.status !== "open") {
-    throw new SqliteScopeError("This operation must run inside the open withWriteTransaction scope.");
+  if (token === undefined || token !== session.current || token.kind !== kind || token.status !== "open") {
+    throw new SqliteScopeError(`This operation must run inside the open ${kind === "write" ? "withWriteTransaction" : "withHistoricalImport"} scope.`);
   }
   return { txNow: session.txNow! };
 }
