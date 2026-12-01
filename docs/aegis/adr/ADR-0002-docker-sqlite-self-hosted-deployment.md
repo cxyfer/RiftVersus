@@ -389,6 +389,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 | `jsonb-text` | `media_assets.rights_basis`、`fact_mutation_audits.old_payload`／`new_payload` | PG jsonb 拒絕 `\u0000` 跳脫、移除重複鍵並自行排序；SQLite `json_valid` 接受 `\u0000` 與重複鍵，文字原樣保存。`json_valid` 兩邊同樣拒絕 JSON5 與 trailing comma。 |
 | `text-nul` | `entities.canonical_name` 以外的 PG `text` 欄位 | PG 在型別層拒絕 U+0000；SQLite 完整儲存，但 `length()` 與 `node:sqlite` 的讀取都在第一個 NUL 截斷（實測 `'ab\0cd'` 讀回 `'ab'`、`length` 為 2、`= 'ab'` 為 false；`'\0'` 通過 `public_id <> ''` 但讀回空字串）。PG 匯入資料不含 NUL；任務 6 定案由 repository 寫入入口與 legacy 匯入拒絕（見下方 U+0000）。 |
 | `audit-identity` | `fact_mutation_audits.audit_id` | PG `generated always as identity` 拒絕明確值；SQLite 是 `INTEGER PRIMARY KEY`，接受明確值，legacy 匯入保留原 `audit_id`。未用 `AUTOINCREMENT`：該表 append-only（任務 4b），最大值不會被刪除後重用。 |
+| `fact-id-immutable` | `series_facts.id`、`game_facts.id` | PG 允許經授權更新 fact 主鍵（實測：稽核 `fact_id` 為舊 id、`new_payload.id` 為新 id，同一事實的稽核鏈因此斷開；只有沒被 FK 參照的列改得動）。SQLite 的 `*_require_provenance_before_update` 第一個敘述以 `NEW.id IS NOT OLD.id` 一律 `RAISE(ABORT)`，`authorizeFactMutation` 的 `values` 型別排除 `id`、執行期也拒絕。現行寫入路徑不改 fact id。 |
 
 **取代**（`replaced`）：授權表主鍵改為 `id` 加部分唯一索引 `fact_mutation_authorizations_active_unique`（R-DATA-10）；`transaction_id`／`backend_pid` 改為可為 null 的 `legacy_transaction_id`／`legacy_backend_pid`（R-DATA-13）；兩個 `lower()` 索引改建在 fold 欄位；4 個 `*_trgm` GIN 索引不移植（§7.2）；15 個 PG trigger 由任務 4a（provenance）與 4b（entity kind、append-only、public ID）以 SQLite trigger 取代。
 

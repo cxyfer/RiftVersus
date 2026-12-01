@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { sql, type Kysely, type Updateable } from "kysely";
 
+import { authorizationMessages } from "./triggers.js";
 import type { SqliteSchema } from "./types.js";
 import { issueAuthorizationTicket, poisonWriteScope, requireWriteScope } from "./write-transaction.js";
 
@@ -14,8 +15,8 @@ export interface FactMutation<T extends FactTable> {
   factId: string;
   provenanceKind: ProvenanceKind;
   provenanceId: string;
-  /** 要寫入的欄位（儲存形式，經 codec.ts 編碼） */
-  values: Updateable<SqliteSchema[T]>;
+  /** 要寫入的欄位（儲存形式，經 codec.ts 編碼）；主鍵 id 不可更新 */
+  values: Omit<Updateable<SqliteSchema[T]>, "id">;
 }
 
 export type FactMutationResult = { status: "unchanged" } | { status: "updated"; authorizationId: string };
@@ -49,6 +50,8 @@ async function mutate<T extends FactTable>(trx: Kysely<SqliteSchema>, mutation: 
   const provenanceTable = provenanceTables[provenanceKind];
   if (provenanceTable === undefined) throw new Error(`Unknown fact update provenance kind: ${String(provenanceKind)}`);
   const values = Object.entries(mutation.values as Record<string, unknown>).filter(([, value]) => value !== undefined);
+  // 型別已排除 id；執行期再擋一次（trigger 同樣拒絕）
+  if (values.some(([column]) => column === "id")) throw new Error(authorizationMessages.factIdImmutable);
 
   // 以 SQL 的 IS NOT 逐欄比對，與 trigger 的 WHEN 子句同一語意
   const changed = values.length === 0

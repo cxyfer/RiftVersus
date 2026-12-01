@@ -863,7 +863,8 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
     expect(Object.keys(changedValues[table]).sort()).toEqual([...columns].sort());
     const factId = baseFact[table];
     const original = (await rows(`select * from ${table} where id = '${factId}'`))[0]!;
-    for (const column of columns) {
+    // 主鍵 id 不可更新，由下一個測試涵蓋
+    for (const column of columns.filter((name) => name !== "id")) {
       const value = changedValues[table][column]!;
       expect(value === null ? original[column] !== null : original[column] !== value, column).toBe(true);
       await inRollback(db, async (trx) => {
@@ -889,6 +890,29 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
       }, "write");
     }
     expect(await count("fact_mutation_audits")).toBe(0);
+  });
+
+  it.each(["series_facts", "game_facts"] as const)("rejects changing the %s primary key id directly, with an authorization and through authorizeFactMutation", async (table) => {
+    const factId = baseFact[table];
+    const newId = changedValues[table].id as string;
+    const before = await snapshot();
+    const changeId = sql`update ${sql.table(table)} set id = ${newId} where id = ${factId}`;
+    // 範圍外與範圍內、沒有授權時
+    await expect(changeId.execute(db)).rejects.toThrow(authorizationMessages.factIdImmutable);
+    await expect(withWriteTransaction(db, (trx) => changeId.execute(trx))).rejects.toThrow(authorizationMessages.factIdImmutable);
+    // 經 ticket 路徑取得該 fact 的授權後直接改 id：trigger 同樣拒絕，授權仍是 active
+    await inRollback(db, async (trx) => {
+      const active = activeRow({ fact_table: table, fact_id: factId });
+      await insertActiveAuthorization(trx, active);
+      await expect(changeId.execute(trx)).rejects.toThrow(authorizationMessages.factIdImmutable);
+      expect(await trx.selectFrom("fact_mutation_authorizations").select("state").where("id", "=", active.id).executeTakeFirst()).toEqual({ state: "active" });
+    }, "write");
+    // authorizeFactMutation 在授權前就拒絕（型別也排除 id）
+    const values = { id: newId } as Record<string, unknown>;
+    await expect(withWriteTransaction(db, (trx) => authorizeFactMutation(trx, {
+      factTable: table, factId, provenanceKind: "override_application", provenanceId: seedIds.overrideApplication, values,
+    }))).rejects.toThrow(authorizationMessages.factIdImmutable);
+    expect(await snapshot()).toEqual(before);
   });
 
   it("lets unchanged updates and same-value upserts through without consuming or auditing", async () => {

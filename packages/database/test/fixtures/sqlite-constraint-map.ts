@@ -13,6 +13,7 @@ export const knownDifferences = {
   "jsonb-text": "PG jsonb 拒絕 \\u0000 跳脫並移除重複鍵；SQLite 的 json_valid 兩者都接受，文字原樣保存。",
   "text-nul": "PG text 在型別層拒絕 U+0000；SQLite 接受，但 length() 與驅動讀取在第一個 NUL 截斷。",
   "audit-identity": "PG audit_id 是 generated always identity；SQLite 是 INTEGER PRIMARY KEY，接受明確值。",
+  "fact-id-immutable": "PG 允許經授權更新 fact 主鍵 id（稽核 fact_id 為舊 id、payload 為新 id）；SQLite 的 fact UPDATE trigger 一律拒絕。",
 } as const;
 
 export type DifferenceKey = keyof typeof knownDifferences;
@@ -32,6 +33,7 @@ const DATE: ColumnDisposition = { disposition: "known-difference", differences: 
 const TIME: ColumnDisposition = { disposition: "known-difference", differences: ["timestamp-canonical-text"], check: "timestamp" };
 const TIME_NOW: ColumnDisposition = { disposition: "known-difference", differences: ["timestamp-canonical-text", "default-statement-time"], check: "timestamp" };
 const JSONB: ColumnDisposition = { disposition: "known-difference", differences: ["jsonb-text"], check: "json" };
+const FACT_ID: ColumnDisposition = { disposition: "known-difference", differences: ["uuid-canonical-text", "fact-id-immutable"], check: "uuid" };
 
 const factSideColumns = {
   side_a_team_id: UUID, side_a_era_id: UUID, side_a_region_id: UUID,
@@ -60,7 +62,7 @@ export const columnDispositions: Record<string, Record<string, ColumnDisposition
     fact_table: TEXT, fact_id: UUID, provenance_kind: TEXT, provenance_id: UUID, created_at: TIME_NOW,
   },
   game_facts: {
-    id: UUID, provider: TEXT, source_key: TEXT, series_id: UUID, game_number: RANGE, played_at: TIME, ...factSideColumns,
+    id: FACT_ID, provider: TEXT, source_key: TEXT, series_id: UUID, game_number: RANGE, played_at: TIME, ...factSideColumns,
     winner_team_id: UUID, publication_generation: PORTED, retired_generation: PORTED,
   },
   game_players: { game_id: UUID, player_entity_id: UUID, side: TEXT, team_entity_id: UUID },
@@ -72,7 +74,7 @@ export const columnDispositions: Record<string, Record<string, ColumnDisposition
   override_application_runs: { override_application_id: UUID, sync_run_id: UUID },
   override_applications: { id: UUID, override_file: TEXT, checksum: TEXT, applied_at: TIME_NOW },
   series_facts: {
-    id: UUID, provider: TEXT, source_key: TEXT, tournament_id: UUID, played_at: TIME, best_of: RANGE, completed: RANGE, ...factSideColumns,
+    id: FACT_ID, provider: TEXT, source_key: TEXT, tournament_id: UUID, played_at: TIME, best_of: RANGE, completed: RANGE, ...factSideColumns,
     side_a_score: RANGE, side_b_score: RANGE, winner_team_id: UUID, publication_generation: PORTED, retired_generation: PORTED,
   },
   source_cursors: { provider: TEXT, cursor_key: TEXT, cursor_value: TEXT, updated_at: TIME_NOW },

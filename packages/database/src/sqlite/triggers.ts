@@ -15,6 +15,7 @@ export const authorizationMessages = {
   invalidTransition: "Fact mutation authorizations may only change from active to consumed",
   deleted: "Fact mutation authorizations cannot be deleted",
   factDeleted: "Canonical facts cannot be deleted; retire them with an authorized update",
+  factIdImmutable: "Canonical fact id cannot be changed",
 } as const;
 
 /** 依 kind 在對應的表中查找 provenance（source_object → source_objects，override_application → override_applications）。 */
@@ -59,12 +60,16 @@ END`,
   ];
 }
 
-/** fact 表的 BEFORE UPDATE：內容有變時，消費恰好一筆本交易發出的 active 授權並寫入稽核。 */
+/**
+ * fact 表的 BEFORE UPDATE：內容有變時，消費恰好一筆本交易發出的 active 授權並寫入稽核。
+ * 主鍵 id 一律不可改（SQLite 專用）：否則稽核的 fact_id 與 payload 的 id 會斷裂。
+ */
 function factUpdateTrigger(table: (typeof factTables)[number], columns: readonly string[]): string {
   // 對應 PG row(new.*) is not distinct from row(old.*)：內容未變的 UPDATE 不觸發，不消費、不寫稽核
   const changed = columns.map((name) => `OLD.${name} IS NOT NEW.${name}`).join(" OR ");
   const active = `a.state = 'active' AND a.fact_table = '${table}' AND a.fact_id = OLD.id`;
   return `CREATE TRIGGER ${table}_require_provenance_before_update BEFORE UPDATE ON ${table} FOR EACH ROW WHEN ${changed} BEGIN
+  SELECT RAISE(ABORT, '${authorizationMessages.factIdImmutable}') WHERE NEW.id IS NOT OLD.id;
   SELECT riftversus_assert_write_transaction();
   SELECT RAISE(ABORT, '${authorizationMessages.unauthorizedFactUpdate}')
     WHERE (SELECT count(*) FROM fact_mutation_authorizations AS a WHERE ${active} AND ${provenanceExists("a")}) <> 1;
