@@ -47,7 +47,7 @@ P1 範圍內已定案的子決策：
 
 - 以 TypeScript AST 沿執行期匯入（含相對路徑、workspace 套件、字面值的動態匯入；排除 `import type`）追到唯一建立 canonical `DatabaseSync` 的 `packages/database/src/sqlite/db.ts`；`packages/database/test` 內直接匯入 `node:sqlite` 也算。範圍是根目錄、`apps/*`、`packages/*` 的 `test/` 中非 integration 的 `*.test.ts(x)` 與 `*.consumer.mjs`。
 - 到得了的測試，頂層 suite 與 test 必須在 `describeSqlite` 內，且不得有頂層 hook；刻意不 gate 的 suite 逐一列在 `sqliteGateExemptions`（含理由），過期項目讓測試失敗。consumer 檢查無法 gate，只能匯入、不得呼叫 canonical SQLite 函式。
-- 限制：看不到子行程與非字面值的 `import()`；例外清單內「不開啟資料庫」是人工聲明；`describeSqlite` 的 callback 在 skip 時仍會執行，直接寫在 callback 或模組頂層的開檔程式不會被發現。
+- 限制：看不到子行程與非字面值的 `import()`；例外清單內「不開啟資料庫」是人工聲明；`describeSqlite` 的 callback 在 skip 時仍會執行，直接寫在 callback 或模組頂層的開檔程式不會被發現；放在 `src/` 旁的測試（`apps/web`）與以別名宣告的 suite 不在檢查範圍。
 
 ## Compatibility Boundary
 

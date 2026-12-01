@@ -8,6 +8,7 @@
 // - describeSqlite 的 callback 在 skip 時仍會執行以收集測試，直接寫在 callback 或模組頂層（任何呼叫之外）
 //   的開檔程式不會被發現；開檔必須放在 test 或 hook 內。
 // - 判定以匯入圖為準，只匯入而不執行開檔路徑的測試也要列入例外。
+// - 只掃各套件的 test/；放在 src/ 旁的測試（apps/web）不在範圍。以別名宣告的 suite（`const run = describe`）追不到。
 import { posix } from "node:path";
 
 import ts from "typescript";
@@ -25,7 +26,7 @@ export interface GateExemption {
 export const sqliteGateExemptions: Readonly<Record<string, GateExemption>> = {
   "apps/data/test/acceptance-cli.test.ts": { ungated: ["archival acceptance CLI configuration"], reason: "參數解析與開檔前的 fail-closed 檢查" },
   "apps/data/test/acceptance-command.test.ts": { ungated: ["hands the connection string accepted by the PostgreSQL configuration to createDb unchanged"], reason: "PostgreSQL 路徑，createDb 為 mock" },
-  "apps/data/test/acceptance.test.ts": { ungated: ["historical acceptance evidence gate"], reason: "純驗收規則，相依以記憶體實作注入" },
+  "apps/data/test/acceptance.test.ts": { ungated: ["historical acceptance evidence gate"], reason: "純驗收規則，相依以記憶體實作注入；動態載入 acceptance-cli（含 SQLite 模組）的案例在開檔前就 blocked" },
   "apps/data/test/canonical.test.ts": { ungated: ["canonical selector without a database file"], reason: "選擇器的 PostgreSQL 與拒絕案例，不載入 SQLite 模組" },
   "apps/data/test/cli.test.ts": { ungated: ["data CLI execution"], reason: "migrate 與 sync 指令，資料庫與同步流程為 mock" },
   "apps/data/test/commands.test.ts": { ungated: ["one-shot data commands"], reason: "只解析指令參數與設定" },
