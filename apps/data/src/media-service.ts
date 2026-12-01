@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { MediaRightsBasisSchema, UuidSchema } from "@riftversus/contracts";
-import { createDb, exportSnapshotFacts } from "@riftversus/database";
+import { createDb, createPostgresCanonicalRepository, type CanonicalRepository } from "@riftversus/database";
 import { runSync, type DownloadResult, type ObjectStore, type SyncConfig, type SyncProvider, type RetainedMediaInput } from "@riftversus/sync";
-import { createDatabaseSyncRepository } from "./sync-service.js";
+import { createCanonicalSyncRepository } from "./sync-service.js";
 import { downloadReviewedMedia, ReviewedMediaArchiveSchema, ReviewedImageTypeSchema } from "./media-archive.js";
 import type { ReleaseStore } from "./release-store.js";
 
@@ -53,40 +53,42 @@ export function bindReviewedMedia(manifest: ReviewedMediaManifest, inventory: Me
   return output;
 }
 
+export async function publishReviewedMedia(canonical: CanonicalRepository, config: SyncConfig, objectStore: ObjectStore, releaseStore: ReleaseStore): Promise<unknown> {
+  const path = resolve(config.leaguepedia.overridesDir, "media.json");
+  const bytes = await readFile(path);
+  const manifest = ReviewedMediaManifestSchema.parse(JSON.parse(bytes.toString("utf8")));
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  const projection = await canonical.exportSnapshotFacts();
+  const media = bindReviewedMedia(manifest, {
+    entities: projection.entities.filter(item => item.teamEraId === undefined),
+    aliases: await canonical.listAliasSourceKeys("leaguepedia"),
+    eras: await canonical.listTeamEras(),
+  });
+  let downloads: Map<string, DownloadResult> | undefined;
+  const provider: SyncProvider = {
+    id: "leaguepedia", parserVersion: "leaguepedia-reviewed-media-v1",
+    async stage() {
+      downloads = await downloadReviewedMedia(manifest.archive, manifest.assets, releaseStore);
+      return { version: `leaguepedia-media-${digest}`, provenance: { parserVersion: this.parserVersion, sourceDigest: `sha256:${digest}`, overrideFiles: [{ file: "data/overrides/media.json", checksum: `sha256:${digest}` }] },
+        source: { sourceKey: `reviewed-media:sha256:${digest}`, sourceUrl: config.leaguepedia.endpoint, bytes, contentType: "application/json" }, media,
+        coverage: [], dimensions: { entities: [], teamEras: [], regions: [], tournaments: [] }, facts: { series: [], games: [], gamePlayers: [] }, rosterGameIds: [], publicationScopes: [] };
+    },
+  };
+  const result = await runSync(provider, { mode: "media" }, {
+    objectStore, repository: createCanonicalSyncRepository(canonical), validate: () => undefined,
+    downloadMedia(sourceUrl) {
+      const download = downloads?.get(sourceUrl);
+      if (download === undefined) throw new Error("Reviewed image is missing from the immutable archive.");
+      return Promise.resolve(download);
+    },
+  });
+  if (result.status === "locked") throw new Error("Media publication could not acquire the publication lock.");
+  return { ...result, reviewedAssets: manifest.assets.length, reviewedOwners: media.length };
+}
+
 export async function executeReviewedMediaSync(config: SyncConfig, objectStore: ObjectStore, releaseStore: ReleaseStore): Promise<unknown> {
-  const db = createDb({ databaseUrl: config.databaseUrl });
+  const canonical = createPostgresCanonicalRepository(createDb({ databaseUrl: config.databaseUrl }));
   try {
-    const path = resolve(config.leaguepedia.overridesDir, "media.json");
-    const bytes = await readFile(path);
-    const manifest = ReviewedMediaManifestSchema.parse(JSON.parse(bytes.toString("utf8")));
-    const digest = createHash("sha256").update(bytes).digest("hex");
-    const projection = await exportSnapshotFacts(db);
-    const aliases = await db.selectFrom("entity_aliases").select(["entity_id", "source_key"]).where("provider", "=", "leaguepedia").execute();
-    const eras = await db.selectFrom("team_eras").select(["id", "team_entity_id", "display_name"]).execute();
-    const media = bindReviewedMedia(manifest, {
-      entities: projection.entities.filter(item => item.teamEraId === undefined),
-      aliases: aliases.map(item => ({ entityId: item.entity_id, sourceKey: item.source_key })),
-      eras: eras.map(item => ({ id: item.id, teamEntityId: item.team_entity_id, displayName: item.display_name })),
-    });
-    let downloads: Map<string, DownloadResult> | undefined;
-    const provider: SyncProvider = {
-      id: "leaguepedia", parserVersion: "leaguepedia-reviewed-media-v1",
-      async stage() {
-        downloads = await downloadReviewedMedia(manifest.archive, manifest.assets, releaseStore);
-        return { version: `leaguepedia-media-${digest}`, provenance: { parserVersion: this.parserVersion, sourceDigest: `sha256:${digest}`, overrideFiles: [{ file: "data/overrides/media.json", checksum: `sha256:${digest}` }] },
-          source: { sourceKey: `reviewed-media:sha256:${digest}`, sourceUrl: config.leaguepedia.endpoint, bytes, contentType: "application/json" }, media,
-          coverage: [], dimensions: { entities: [], teamEras: [], regions: [], tournaments: [] }, facts: { series: [], games: [], gamePlayers: [] }, rosterGameIds: [], publicationScopes: [] };
-      },
-    };
-    const result = await runSync(provider, { mode: "media" }, {
-      objectStore, repository: createDatabaseSyncRepository(db), validate: () => undefined,
-      downloadMedia(sourceUrl) {
-        const download = downloads?.get(sourceUrl);
-        if (download === undefined) throw new Error("Reviewed image is missing from the immutable archive.");
-        return Promise.resolve(download);
-      },
-    });
-    if (result.status === "locked") throw new Error("Media publication could not acquire the publication lock.");
-    return { ...result, reviewedAssets: manifest.assets.length, reviewedOwners: media.length };
-  } finally { await db.destroy(); }
+    return await publishReviewedMedia(canonical, config, objectStore, releaseStore);
+  } finally { await canonical.close(); }
 }

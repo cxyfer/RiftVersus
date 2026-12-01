@@ -1,4 +1,4 @@
-import { createDb, getSyncStatus, type SyncStatusSnapshot } from "@riftversus/database";
+import { createDb, createPostgresCanonicalRepository, type CanonicalReader, type SyncStatusSnapshot } from "@riftversus/database";
 import type { SyncConfig as Config } from "@riftversus/sync";
 import { historyRequests } from "./sync-plan.js";
 
@@ -18,8 +18,12 @@ export function evaluateSyncHealth(config: Config, snapshot: SyncStatusSnapshot,
   return { status: healthy ? "healthy" as const : "unhealthy" as const, failureThreshold: config.syncFailureThreshold, runs, scopes };
 }
 
+export async function readCanonicalSyncHealth(canonical: CanonicalReader, config: Config) {
+  return evaluateSyncHealth(config, await canonical.getSyncStatus());
+}
+
 export async function readSyncHealth(config: Config) {
-  const db = createDb({ databaseUrl: config.databaseUrl });
-  try { return evaluateSyncHealth(config, await getSyncStatus(db)); }
-  finally { await db.destroy(); }
+  const canonical = createPostgresCanonicalRepository(createDb({ databaseUrl: config.databaseUrl }));
+  try { return await readCanonicalSyncHealth(canonical, config); }
+  finally { await canonical.close(); }
 }

@@ -2,28 +2,25 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Buffer } from "node:buffer";
 
-import {
-  beginSyncRun, completeUnchangedSyncRun, createDb, failSyncRun, findDatasetVersion, publishDataset,
-  recordSourceObjectWithId, withSyncAdvisoryLock,
-} from "@riftversus/database";
+import { createDb, createPostgresCanonicalRepository, type CanonicalRepository } from "@riftversus/database";
 import {
   LeaguepediaClient, createLeaguepediaProvider, downloadBounded, fetchLeaguepediaRawInput, loadOverrides, runSync,
   type LeaguepediaRawInput, type LeaguepediaReadClient, type ObjectStore, type SnapshotRequest, type StagedSyncBatch, type SyncRepository, type SyncRequest,
 } from "@riftversus/sync";
 import type { SyncConfig as Config } from "@riftversus/sync";
 
-export function createDatabaseSyncRepository(db: ReturnType<typeof createDb>): SyncRepository {
+export function createCanonicalSyncRepository(canonical: CanonicalRepository): SyncRepository {
   return {
-    withLock: (provider, operation) => withSyncAdvisoryLock(provider, operation, db),
-    beginRun: (input) => beginSyncRun(input, db),
-    failRun: (input) => failSyncRun(input, db),
-    recordSource: async (input) => ({ id: (await recordSourceObjectWithId(input, db)).id }),
+    withLock: (provider, operation) => canonical.withLock(provider, operation),
+    beginRun: (input) => canonical.beginSyncRun(input),
+    failRun: (input) => canonical.failSyncRun(input),
+    recordSource: async (input) => ({ id: (await canonical.recordSourceObjectWithId(input)).id }),
     findPublication: async (version) => {
-      const found = await findDatasetVersion(version, db);
+      const found = await canonical.findDatasetVersion(version);
       return found === null ? null : { version: found.version };
     },
-    completeUnchanged: (input) => completeUnchangedSyncRun(input, db),
-    publish: (input) => publishDataset({
+    completeUnchanged: (input) => canonical.completeUnchangedSyncRun(input),
+    publish: (input) => canonical.publishDataset({
       syncRunId: input.syncRunId,
       version: input.version,
       sourceObjectId: input.sourceObjectId,
@@ -34,8 +31,12 @@ export function createDatabaseSyncRepository(db: ReturnType<typeof createDb>): S
       rosterGameIds: input.rosterGameIds,
       publicationScopes: input.publicationScopes,
       overrideApplications: input.provenance.overrideFiles.map(({ file, checksum }) => ({ overrideFile: file, checksum })),
-    }, db),
+    }),
   };
+}
+
+export function createDatabaseSyncRepository(db: ReturnType<typeof createDb>): SyncRepository {
+  return createCanonicalSyncRepository(createPostgresCanonicalRepository(db));
 }
 
 export function buildLeaguepediaSlices(config: Config, request: SyncRequest) {
@@ -67,8 +68,8 @@ export interface LeaguepediaSyncCompositionDependencies {
 }
 
 async function openDatabaseRepository(databaseUrl: string): Promise<OpenRepository> {
-  const db = createDb({ databaseUrl });
-  return { repository: createDatabaseSyncRepository(db), close: () => db.destroy() };
+  const canonical = createPostgresCanonicalRepository(createDb({ databaseUrl }));
+  return { repository: createCanonicalSyncRepository(canonical), close: () => canonical.close() };
 }
 
 export async function executeLeaguepediaSync(input: {
