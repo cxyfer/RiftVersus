@@ -33,6 +33,7 @@ export const parentIds = {
   era: parentId(7), eraTwo: parentId(8), tournament: parentId(9), run: parentId(10), runTwo: parentId(11), datasetVersion: parentId(12),
   sourceObject: parentId(13), override: parentId(14), series: parentId(15), game: parentId(16), mediaEntity: parentId(17),
   mediaEra: parentId(18), alias: parentId(19), coverage: parentId(20), authorization: parentId(21), seriesTwo: parentId(22),
+  activeAuthorization: parentId(23),
 } as const;
 const p = parentIds;
 
@@ -98,15 +99,24 @@ export const constraintParents: ReadonlyArray<{ table: string; row: Row }> = [
 
 const reservationTime = "2024-01-01T00:00:00.000000Z";
 
-/** 只寫入 SQLite 的父列。 */
+/** 只寫入 SQLite 的父列。授權表只能 commit historical 列（已 commit 的 active 是殘留，任務 4a）。 */
 export const sqliteOnlyParents: ReadonlyArray<{ table: string; row: Row }> = [
   {
     table: "fact_mutation_authorizations",
-    row: { id: p.authorization, fact_table: "series_facts", fact_id: p.series, provenance_kind: "source_object", provenance_id: p.sourceObject, state: "active", legacy_transaction_id: null, legacy_backend_pid: null },
+    row: { id: p.authorization, fact_table: "series_facts", fact_id: p.series, provenance_kind: "source_object", provenance_id: p.sourceObject, state: "historical", legacy_transaction_id: 1, legacy_backend_pid: 2 },
   },
   { table: "entity_public_id_reservations", row: { public_id: "reserved", kind: "team", entity_id: p.teamC, reserved_at: reservationTime, source: "case" } },
   { table: "team_era_public_id_reservations", row: { team_era_id: p.eraTwo, entity_id: p.teamA, public_id: "reserved-era", reserved_at: reservationTime, source: "case" } },
 ];
+
+/**
+ * SQLite 專用、只存在於案例交易內的 active 授權父列：active 列的案例在 withWriteTransaction 內，
+ * 先經 ticket 路徑插入這一列，再插入案例列；交易一律回滾。
+ */
+export const sqliteActiveAuthorizationParent: Row = {
+  id: p.activeAuthorization, fact_table: "series_facts", fact_id: p.seriesTwo, provenance_kind: "source_object", provenance_id: p.sourceObject,
+  state: "active", legacy_transaction_id: null, legacy_backend_pid: null,
+};
 
 /** 每張表一個合法的新列，與父列沒有任何唯一鍵衝突。 */
 export const baseRows: Record<string, Row> = {
@@ -424,7 +434,8 @@ const legacyState = "fact_mutation_authorizations_legacy_state";
 const legacy = (state: string, legacy_transaction_id: number | null, legacy_backend_pid: number | null): Row =>
   ({ state, legacy_transaction_id, legacy_backend_pid });
 const stateCheck = "fact_mutation_authorizations_state_check";
-// consumed 只能由 active 轉入，由任務 4a 的 trigger 測試涵蓋
+// consumed 只能由 active 轉入，由 sqlite-write-guarantees.test.ts 的 trigger 測試涵蓋。
+// historical 列在 withHistoricalImport 內插入；active 列經與 authorizeFactMutation 相同的 ticket 路徑插入（sqlite-cases.ts）
 sqliteOnly("fact_mutation_authorizations", "legal: historical with both legacy columns", legacy("historical", 1, 2), "ok", [legacyState, stateCheck]);
 sqliteOnly("fact_mutation_authorizations", "legal: active without legacy columns", legacy("active", null, null), "ok", [legacyState, stateCheck]);
 for (const [state, transaction, backend] of [
@@ -433,9 +444,11 @@ for (const [state, transaction, backend] of [
   sqliteOnly("fact_mutation_authorizations", `illegal ${legacyState}: ${state} ${transaction}/${backend}`, legacy(state, transaction, backend), { kind: "check", constraint: legacyState });
 }
 sqliteOnly("fact_mutation_authorizations", "illegal state", { state: "pending", legacy_transaction_id: null, legacy_backend_pid: null }, { kind: "check", constraint: stateCheck });
-sqliteOnly("fact_mutation_authorizations", "unique second active authorization", { fact_table: "series_facts", fact_id: p.series, ...legacy("active", null, null) },
+sqliteOnly("fact_mutation_authorizations", "unique second active authorization", { fact_table: "series_facts", fact_id: p.seriesTwo, ...legacy("active", null, null) },
   { kind: "unique", constraint: "fact_mutation_authorizations_active_unique", columns: ["fact_table", "fact_id"] });
-sqliteOnly("fact_mutation_authorizations", "legal: historical beside an active authorization", { fact_table: "series_facts", fact_id: p.series }, "ok");
+// historical 只能在 withHistoricalImport、active 只能在 withWriteTransaction 插入，兩者不可同交易；
+// 改以「已 commit 的 historical 旁插入 active」驗證部分唯一索引不計入 historical
+sqliteOnly("fact_mutation_authorizations", "legal: active beside a historical authorization", { fact_table: "series_facts", fact_id: p.series, ...legacy("active", null, null) }, "ok");
 sqliteOnly("fact_mutation_authorizations", "unique authorization id", { id: p.authorization }, { kind: "unique", constraint: "fact_mutation_authorizations_pkey", columns: ["id"] });
 sqliteOnly("fact_mutation_audits", "legal: explicit audit_id", { audit_id: 1000 }, "ok");
 sqliteOnly("fact_mutation_audits", "unique audit_id", { audit_id: 1 }, { kind: "unique", constraint: "fact_mutation_audits_pkey", columns: ["audit_id"] });

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { createSqliteDb, finalizeSingleFile } from "../src/sqlite/db.js";
 import type { SqliteSchema } from "../src/sqlite/types.js";
+import { withWriteTransaction } from "../src/sqlite/write-transaction.js";
 import { baseRows } from "./fixtures/constraint-cases.js";
 import { createTemporarySqlite, insertRow, toSqliteRow, type TemporarySqlite } from "./fixtures/sqlite-cases.js";
 import { describeSqlite } from "./support/sqlite-suite.js";
@@ -74,15 +75,11 @@ describeSqlite("sqlite connections", () => {
   it("waits for the busy timeout before a second writer gets SQLITE_BUSY", { timeout: 20_000 }, async () => {
     const second = open("writer");
     await sql`select 1`.execute(second);
-    await sqlite.db.connection().execute(async (first) => {
-      await sql`begin immediate`.execute(first);
-      try {
-        const started = performance.now();
-        await expect(sql`begin immediate`.execute(second)).rejects.toMatchObject({ errcode: 5, message: "database is locked" });
-        expect(performance.now() - started).toBeGreaterThanOrEqual(4500);
-      } finally {
-        await sql`rollback`.execute(first);
-      }
+    // writer 的交易控制由 wrapper 獨占：兩邊都經 withWriteTransaction 取得 BEGIN IMMEDIATE
+    await withWriteTransaction(sqlite.db, async () => {
+      const started = performance.now();
+      await expect(withWriteTransaction(second, async () => "never")).rejects.toMatchObject({ errcode: 5, message: "database is locked" });
+      expect(performance.now() - started).toBeGreaterThanOrEqual(4500);
     });
   });
 

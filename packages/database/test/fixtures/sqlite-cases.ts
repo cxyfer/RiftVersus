@@ -11,7 +11,8 @@ import { fold } from "../../src/sqlite/fold.js";
 import { baselineTables, type BaselineTable } from "../../src/sqlite/migrations/001_baseline.js";
 import { migrateSqliteToLatest } from "../../src/sqlite/migrator.js";
 import type { SqliteSchema } from "../../src/sqlite/types.js";
-import { constraintParents, sqliteOnlyParents, type Row } from "./constraint-cases.js";
+import { issueAuthorizationTicket, withHistoricalImport, withWriteTransaction } from "../../src/sqlite/write-transaction.js";
+import { constraintParents, sqliteActiveAuthorizationParent, sqliteOnlyParents, type Row } from "./constraint-cases.js";
 import type { PgSchemaInventory } from "./pg-schema-inventory.js";
 
 export type SqliteValue = string | number | bigint | null;
@@ -44,16 +45,33 @@ export async function insertRow(db: Kysely<SqliteSchema>, table: string, row: Re
   await sql`insert into ${sql.table(table)} (${sql.join(Object.keys(row).map((name) => sql.ref(name)))}) values (${sql.join(Object.values(row))})`.execute(db);
 }
 
-/** 在一定回滾的交易內執行；connection 是佔住唯一連線的 handle。 */
-export async function inRollback<T>(db: Kysely<SqliteSchema>, work: (connection: Kysely<SqliteSchema>) => Promise<T>): Promise<T> {
-  return db.connection().execute(async (connection) => {
-    await sql`begin immediate`.execute(connection);
-    try {
-      return await work(connection);
-    } finally {
-      await sql`rollback`.execute(connection);
-    }
+const rollbackSignal = Symbol("rollback");
+
+/**
+ * 在一定回滾的寫入範圍內執行。交易控制由 wrapper 獨占（authorizer 拒絕其他 BEGIN／ROLLBACK），
+ * 因此以拋出訊號讓 wrapper 回滾。預設為 withHistoricalImport；active 授權列需要 withWriteTransaction。
+ */
+export async function inRollback<T>(db: Kysely<SqliteSchema>, work: (trx: Kysely<SqliteSchema>) => Promise<T>, scope: "historical" | "write" = "historical"): Promise<T> {
+  const wrapper = scope === "write" ? withWriteTransaction : withHistoricalImport;
+  let result: { value: T } | undefined;
+  try {
+    await wrapper(db, async (trx) => {
+      result = { value: await work(trx) };
+      throw rollbackSignal;
+    });
+  } catch (error) {
+    if (error !== rollbackSignal) throw error;
+  }
+  return result!.value;
+}
+
+/** 經與 authorizeFactMutation 相同的 ticket 路徑插入一筆 active 授權列。 */
+export async function insertActiveAuthorization(trx: Kysely<SqliteSchema>, row: Record<string, SqliteValue>): Promise<void> {
+  issueAuthorizationTicket(trx, {
+    id: String(row.id), factTable: String(row.fact_table), factId: String(row.fact_id),
+    provenanceKind: String(row.provenance_kind), provenanceId: String(row.provenance_id),
   });
+  await insertRow(trx, "fact_mutation_authorizations", row);
 }
 
 /**
@@ -61,10 +79,14 @@ export async function inRollback<T>(db: Kysely<SqliteSchema>, work: (connection:
  * CHECK／UNIQUE 以外的錯誤（型別、NOT NULL 等）原樣拋出。
  */
 export async function runSqliteCase(db: Kysely<SqliteSchema>, table: string, row: Row): Promise<SqliteOutcome> {
+  const sqliteRow = toSqliteRow(table, row);
+  // historical 列只能在 withHistoricalImport 內插入；active 列經 ticket 路徑，前面先插入交易內的 active 父列
+  const active = table === "fact_mutation_authorizations" && sqliteRow.state === "active";
   return inRollback(db, async (connection): Promise<SqliteOutcome> => {
     await sql`pragma defer_foreign_keys = on`.execute(connection);
+    if (active) await insertActiveAuthorization(connection, toSqliteRow(table, sqliteActiveAuthorizationParent));
     try {
-      await insertRow(connection, table, toSqliteRow(table, row));
+      await (active ? insertActiveAuthorization(connection, sqliteRow) : insertRow(connection, table, sqliteRow));
     } catch (error) {
       const { errcode, message } = error as Error & { errcode?: number };
       if (errcode === 275) return { kind: "check", constraint: message.replace("CHECK constraint failed: ", "") };
@@ -79,7 +101,7 @@ export async function runSqliteCase(db: Kysely<SqliteSchema>, table: string, row
     if (violations.length > 1 || violations[0]!.table !== table) throw new Error(`Unexpected foreign key violations: ${JSON.stringify(violations)}`);
     const columns = await sql<{ from: string }>`select "from" from pragma_foreign_key_list(${table}) where id = ${violations[0]!.fkid} order by seq`.execute(connection);
     return { kind: "foreign-key", columns: columns.rows.map((column) => column.from) };
-  });
+  }, active ? "write" : "historical");
 }
 
 export interface TemporarySqlite {
@@ -100,8 +122,10 @@ export async function createTemporarySqlite({ parents = false } = {}): Promise<T
   };
   await migrateSqliteToLatest(db);
   if (parents) {
-    for (const { table, row } of constraintParents) await insertRow(db, table, toSqliteRow(table, row));
-    for (const { table, row } of sqliteOnlyParents) await insertRow(db, table, toSqliteRow(table, row));
+    // 父列含 historical 授權列，只能在 withHistoricalImport 內插入
+    await withHistoricalImport(db, async (trx) => {
+      for (const { table, row } of [...constraintParents, ...sqliteOnlyParents]) await insertRow(trx, table, toSqliteRow(table, row));
+    });
   }
   return { db, directory, path, destroy };
 }
