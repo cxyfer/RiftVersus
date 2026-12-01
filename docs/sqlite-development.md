@@ -201,6 +201,10 @@ read -rsp 'RIFTVERSUS_DATA_TOKEN: ' RIFTVERSUS_DATA_TOKEN && export RIFTVERSUS_D
 
 ### gen-4 archival 驗收
 
+目前 published lineage 沒有可取得的來源（見
+[ADR-0002](aegis/adr/ADR-0002-docker-sqlite-self-hosted-deployment.md#p1-交給後續-phase-的重新驗證) 的重新驗證小節）。
+以下指令僅在取得來源時適用。
+
 ```sh
 export COMPOSE_PROJECT_NAME=riftversus-legacy-gen4
 docker compose --profile legacy-import run --rm -e RIFTVERSUS_DATA_TOKEN riftversus-legacy-tools \
