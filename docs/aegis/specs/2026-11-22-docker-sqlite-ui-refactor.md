@@ -84,7 +84,7 @@ PR 核准即視為接受下表的建議預設；若要改用替代方案，請�
 | 私有 immutable checkpoint Release 擁有持久化資料（ADR-0001 Compatibility Boundary） | 取代 | volume 上的 canonical lineage 與備份集（§5.2、§7.7）。既有 Releases 改作為遷移來源與歷史證據 |
 | 失敗的 attempt 是獨立的 forensic 封存，不能當作還原基礎 | 保留語意 | `/data/attempts/`（R-OPS-03） |
 | `apps/data` 擁有一次性的 import／acceptance／export；PG 只是暫時性工具 | 取代 | `apps/data` 的指令保留，儲存改為 SQLite；PG 只在 legacy 工具 image 中使用 |
-| ADR-0001 Retirement Impact：「Retain PostgreSQL migrations, archival acceptance and differential test oracle」 | 取代 | migrations 在 P5 後封存。archival acceptance 移植到 SQLite，並以固定的歷史 checkpoint 驗收。差異 oracle 改為凍結的 golden fixture（§10） |
+| ADR-0001 Retirement Impact：「Retain PostgreSQL migrations, archival acceptance and differential test oracle」 | 取代 | migrations 在 P5 後封存。archival acceptance 移植到 SQLite，以 synthetic fixture 驗收，真實的固定歷史 checkpoint 在可取得時另行驗收（R-DATA-43）。差異 oracle 改為凍結的 golden fixture（§10） |
 | 正規化並加上索引的 SQLite 擁有公開查詢（schema 3） | 保留 | 查詢改在 server 執行 |
 | ADR-0001：「Browser queries execute … sql.js-httpvfs … No HTTP API … survives」 | 取代（D5） | `apps/server` 的 `/api/v1` |
 | ADR-0001 Retirement Impact：「Delete Fastify/server workspace, application Docker carriers, resident cron scheduler」 | 依本次需求變更，刻意重新引入 | 新的 `apps/server`、Dockerfile 與 worker 排程。不恢復 PostgreSQL、S3、MinIO 依賴 |
@@ -586,9 +586,16 @@ PR 核准即視為接受下表的建議預設；若要改用替代方案，請�
   - **物件**：對帳沒有缺漏。
   - **乾淨 volume 驗收**：在乾淨的 volume 上，以遷移結果跑完整的 current snapshot acceptance、來源與歷史結果驗收、媒體與 credits 驗收。
   - **acceptance 移植**：`current-snapshot-acceptance` 的驗收規則與成品讀取器（`verifyPublicSnapshot`）保留；它目前透過 PG 執行的 canonical 查詢（最新 generation、dataset 狀態、重做 projection、fact provenance、媒體 metadata），P1 移植到 SQLite repository 介面。驗收：以 production image 在沒有 PG 的環境跑正例，並有錯誤 generation、缺少 provenance、媒體不符三種拒絕測試。
-- **R-DATA-43：archival acceptance（獨立的證據）**：移植到 SQLite 的 `acceptance:archival`，它不是最新 checkpoint parity 的條件。輸入來源分成兩種：
+- **R-DATA-43：archival acceptance（獨立的證據）**：移植到 SQLite 的 `acceptance:archival`，它不是最新 checkpoint parity 的條件。通過條件之一是輸入的最新 dataset version 等於 pinned reviewed snapshot 的 `datasetVersion`（以下稱 pinned gen-4）。證據分成兩種：
   - **PR CI**：使用 repo 內已提交、不含私有資料的 synthetic fixture，形狀與 gen-4 相同，不需要任何 secret。
-  - **真實 gen-4 checkpoint**：由維運者在 P1 與 cutover 時，以 legacy 工具 image 注入 token 後驗收並留存證據。轉換後的 gen-4 SQLite 檔存入私有備份集，至少保留到 R-DEP-43 的期限屆滿，P5 之後仍可重跑。
+  - **真實 gen-4 checkpoint（有可取得的來源時）**：來源是最新 dataset version 等於 pinned gen-4 的 checkpoint 或資料庫備份。備份以 checkpoint 相同格式（`data checkpoint pack`）封存後匯入，只供本項驗收，不得作為遷移輸入（R-DATA-41 的匯入範圍不變）。由維運者在 P1 與 cutover 時，以 legacy 工具 image 驗收並留存證據；需要讀取私有 Release 時，token 只在執行當下注入。轉換後的 gen-4 SQLite 檔存入私有備份集，至少保留到 R-DEP-43 的期限屆滿，P5 之後仍可重跑。
+  - **沒有可取得的來源時**：
+    - **成立條件**：published checkpoint 的 sequence 1 轉換後，最新 dataset version 比 pinned gen-4 新，而且維運者沒有提供其他以 pinned gen-4 為最新的備份。`dataset_versions` 只增不改，每份 checkpoint 又接續 parent，所以此時整條 lineage 都不可能通過。
+    - **查證結果（2026-12-01）**：`checkpoint-1-bootstrap-20261003-retry-2` 的最新 generation 是 8，pinned gen-4（generation 4）只剩歷史列。
+    - **處理方式**：P1 與 cutover 以 PR CI 的 synthetic fixture 加上 R-DATA-42 的最新 checkpoint parity 作為證據。不得放寬通過條件，不得由較新的資料重建 gen-4，也不得把 synthetic 或其他 checkpoint 的結果記為真實 gen-4 證據。
+    - **留存紀錄**：PR 與 ADR-0002 寫明「真實 gen-4 證據：未取得」，附查證用的 checkpoint ID、database dump checksum、匯入失敗輸出與匯入報告的 sha256。
+    - **涵蓋缺口**：parity 的 current snapshot acceptance 仍以同一份 pinned 檔比對真實資料中的歷史對戰結果與媒體，但不驗證 generation 4 的 dataset 狀態與當時的原始來源證據。
+    - **日後找到來源**：改依上一項驗收，並納入私有備份集。
 - **R-DATA-44：base path 切換**：parity 通過後，以新的 `PUBLIC_BASE_PATH` 重新匯出。把媒體 URL 前綴正規化之後，`snapshotDigest` 必須相等。
 - **R-DATA-45：shadow volume 隔離**：P3 的 shadow run 使用獨立的 `riftversus-shadow` volume，不會變成正式資料。
 - **R-DATA-46：cutover 交接順序**（依序執行，每一步都留存證據）：
@@ -974,7 +981,7 @@ breakdown 的回應結構：
 | `.github/workflows/publish.yml` | 刪除；`PUBLISH_ENABLED` 維持 `false` |
 | `ci.yml` 的 PostgreSQL service、PG client、checkpoint DB、legacy job | 刪除；保留 docker build 與容器 E2E |
 | `apps/data` 中的 `publish-run`、`publish-github`、`publish-plan`（年度 gate 移到 R-OPS-10）、`site-bundle`、`site-commands`、`archive-commands`、`release-store`、`checkpoint-release`、`checkpoint`（PG）、`postgres-checkpoint`、Release 版的 `attempt-archive` 與 `media-archive` | 刪除。`site-download` 與封存驗證能力暫留在 legacy 工具 image，直到 R-DEP-43 的期限屆滿 |
-| `acceptance:archival` | P1 移植到 SQLite，以固定的 gen-4 checkpoint 驗收（R-DATA-43） |
+| `acceptance:archival` | P1 移植到 SQLite，CI 以 synthetic fixture 驗收；真實 gen-4 checkpoint 在可取得時另行驗收（R-DATA-43） |
 | PG 差異測試（例如 `packages/database/test/snapshot.integration.test.ts`） | 由凍結的 golden fixture 取代後刪除 |
 | `packages/database` 的 PG 實作、`pg`、`@types/pg`、PG migrations | 刪除；migrations 移到 `docs/archive/postgres-migrations/` |
 | `Dockerfile` 的 `legacy-tools` target、compose 的 `legacy-import` profile | 在 R-DEP-43 的期限屆滿後刪除 |

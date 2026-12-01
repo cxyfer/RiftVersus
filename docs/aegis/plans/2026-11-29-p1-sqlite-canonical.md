@@ -29,7 +29,7 @@
 | --- | --- | --- | --- |
 | R-DATA-42「acceptance 移植」要求以 production image 在沒有 PG 的環境跑正例 | 在沒有 PG 的 Node 環境跑正例與三種拒絕測試（任務 7） | production image（P2） | P2 的容器 E2E 任務以 production image 重跑同一組測試 |
 | R-DATA-42「乾淨 volume 驗收」 | 在新建的空目錄中，只以匯入產出（SQLite 檔與 `objects/`）跑 current snapshot（含來源與歷史結果）、媒體與 credits 驗收（任務 9 步驟 4 第 6 項） | named volume 與 production image（P2） | P2 的容器 E2E 任務在乾淨的 named volume 上以 production image 重跑同一組驗收 |
-| R-DATA-43 要求把轉換後的 gen-4 SQLite 存入私有備份集 | 經 `finalizeSingleFile` 後的轉換結果與 sha256 清單，存在維運者控制的私有位置（不進 repo、不進公開 artifact），並記錄路徑與 checksum（任務 8b） | 備份集（P3，§7.7） | P3 第一次 `backup create` 前，把該檔案納入私有備份集並驗證 checksum |
+| R-DATA-43 要求把轉換後的 gen-4 SQLite 存入私有備份集（僅在有可取得的來源時） | 有來源：經 `finalizeSingleFile` 後的轉換結果與 sha256 清單，存在維運者控制的私有位置（不進 repo、不進公開 artifact），並記錄路徑與 checksum（任務 8b）。沒有來源：只交付查證紀錄，沒有檔案可交接 | 備份集（P3，§7.7） | 有該檔案時，P3 第一次 `backup create` 前納入私有備份集並驗證 checksum。沒有時，P5 計畫沿用「未取得」紀錄；日後找到來源，先依任務 8b 步驟 1 驗收 |
 | R-DATA-41 寫入 SQLite lineage `lseq=1` | 匯入產出一個獨立、經 `integrity_check`／`foreign_key_check` 的單一 SQLite 檔與 `objects/` 目錄（任務 9） | lineage 與 `state.json`（P2）；`putImmutable` 的 fsync（P3，R-ARCH-03） | P2 以該檔案建立 `db/lineage/1.sqlite`；P3 補齊 fsync 後重跑匯入演練 |
 | R-DEP-24「提交前切回單一檔案」 | `finalizeSingleFile(db)` helper 與測試（任務 3），匯入結束時使用（任務 9） | lineage 提交（P2） | P2 的提交流程改用同一個 helper，並以提交測試驗證 |
 | R-DEP-20 writer lock 取代 `withSyncAdvisoryLock`（含 §7.2 advisory lock 列的「併發測試」） | SQLite 路徑的鎖由呼叫端注入（§5.3 `packages/sync`），P1 以行程內鎖實作並測試（任務 6） | `/data/locks/writer.lock` 的 `flock`（P3） | P3 的鎖與排程測試（§9.1「鎖與排程」） |
@@ -753,13 +753,14 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
 - **依賴**：任務 8a、9。本任務需要 token，由維運者在本機執行，不在 PR CI 執行。
 - **步驟**：
   1. **gen-4 archival**（R-DATA-43）：
-     1. 以任務 9 的 `riftversus-legacy-tools` image 執行 `fetch-checkpoint --id <gen-4 checkpoint tag>` 取得 gen-4 checkpoint（tag 由維運者對照 pinned snapshot 的 `datasetVersion` 確認），`RIFTVERSUS_DATA_TOKEN` 只在執行當下注入；以 `import-postgres` 轉成 SQLite 檔與 `objects/` 目錄。
+     0. **確認來源**：以 `fetch-checkpoint --id <sequence 1 的 checkpoint tag>` 取得 lineage 起點，執行 `import-postgres --gen-4`。若失敗原因是最新 dataset version 比 pinned snapshot 的 `datasetVersion` 新，而且維運者沒有提供其他以該版本為最新的備份，就屬於 R-DATA-43「沒有可取得的來源」：留存 checkpoint ID、database dump checksum、失敗輸出與 `import-report.json` 的 sha256，刪除該次的輸出目錄與 staging DB，略過下列 1～4；步驟 2 照常執行。維運者提供備份時，先以 `data checkpoint pack` 封存，步驟 1.1 改用 `import-postgres --source local`，產出只供本驗收。2026-12-01 的查證屬於這個情況（`checkpoint-1-bootstrap-20261003-retry-2` 的最新 generation 是 8）。
+     1. 有可取得的來源時，以任務 9 的 `riftversus-legacy-tools` image 執行 `fetch-checkpoint --id <gen-4 checkpoint tag>` 取得 gen-4 checkpoint（tag 由維運者對照 pinned snapshot 的 `datasetVersion` 確認），`RIFTVERSUS_DATA_TOKEN` 只在執行當下注入；以 `import-postgres` 轉成 SQLite 檔與 `objects/` 目錄。
      2. 以任務 8a 的 gen-4 模式執行 `node apps/data/dist/acceptance-cli.js --canonical <轉換後 SQLite> --objects <objects 目錄>`，並設定 `LEAGUEPEDIA_ENDPOINT=https://lol.fandom.com/api.php`。
      3. 留存證據：checkpoint ID、`input.canonicalSha256`（在 `finalizeSingleFile` 之後計算，作為 §0.1 交給 P3 重新驗證的 checksum）、`objects/` 的 sha256 清單、完整的驗收輸出（`input.kind` 必須為 `gen-4`）。轉換結果存放在維運者控制的私有位置（§0.1）。
      4. 交接：gen-4 的 checkpoint tag、`input.canonicalSha256` 與完整重跑指令寫入 ADR-0002 的「P1 交給後續 phase 的重新驗證」小節（§3 第 6 項），供 P3 納入備份集與 P5 之後重跑。
   2. **最新 checkpoint parity**（R-DATA-42）：以 `fetch-checkpoint` 取得最後一份 verified checkpoint，執行 `import-postgres` 與 `parity --source checkpoint`（`--reviewed` 用預設的 pinned reviewed snapshot）。parity 包含連結解析與乾淨目錄驗收；pinned 檔只交給第 6 項的 current-snapshot acceptance（`verifyHistoricalInvariant`），不執行 `acceptance:archival`（任務 9 步驟 4 第 6 項）。若有從私有 media Release 補取的物件，報告逐一列出物件 key 與 Release tag。真實 checkpoint 的雙向對帳若發現孤兒物件（例如 sync run 失敗前已由 `putImmutable` 存入的物件），經維運者確認後以 `{ key, checksum, reason }` 加入 `object-allowlist.json`，只記錄 key 與 checksum，不含私有內容，隨 P1 PR 審閱後重跑。
 - **驗收**：
-  - gen-4 驗收輸出為 `ready`，且 `input.kind` 為 `gen-4`。
+  - gen-4：有可取得的來源時，驗收輸出為 `ready`，且 `input.kind` 為 `gen-4`；沒有時，步驟 1.0 的查證紀錄齊全，並明寫「真實 gen-4 證據：未取得」。
   - 最新 checkpoint 的 parity 全部通過。
   - 兩項證據都記錄在 P1 PR 中：checkpoint ID、checksum、報告的 sha256 與結果，不貼私有資料。
 
@@ -820,10 +821,10 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
   - Status：P1 PR 核准後為 accepted。Decision 逐條寫明生效 phase：SQLite canonical 與 legacy 工具在 P1；`apps/server` 與 `/api/v1` 在 P2；worker、排程與備份在 P3；取代 Actions、Pages、private checkpoint Release 與 HTTPVFS 的條款在 P5 cutover 完成時。各條生效之前，ADR-0001（含 2026-10-03 amendment）仍是生產路徑的依據。
   - 逐條取代 §4 表中標為「取代」或「依本次需求變更，刻意重新引入」的 ADR-0001 條款，寫明新的相容契約、終止條件與退場時點（§4 結尾）。
   - 記錄 §13 Contract changes 列出的新增與行為變更。
-  - Retirement Impact：PG migrations 在 P5 後移到 `docs/archive/postgres-migrations/`；`legacy-tools` target、`legacy-import` profile 與 `site-download` 在 R-DEP-43 的期限屆滿時，由 ADR-0002 宣告終止並刪除；差異 oracle 改由 golden 取代；`acceptance:archival` 改以固定的 gen-4 轉換檔驗收。
+  - Retirement Impact：PG migrations 在 P5 後移到 `docs/archive/postgres-migrations/`；`legacy-tools` target、`legacy-import` profile 與 `site-download` 在 R-DEP-43 的期限屆滿時，由 ADR-0002 宣告終止並刪除；差異 oracle 改由 golden 取代；`acceptance:archival` 改以 SQLite 輸入驗收（CI 用 synthetic fixture；固定的 gen-4 轉換檔僅在可取得時，R-DATA-43）。
   - 整理草稿中已追加的 P1 定案與已知差異：任務 1 的驅動定案；任務 4a 的授權機制與信任邊界（引用任務 4a 第 7 點）；任務 3 的 `known-difference` 條目、控制字元集合與 locale；`recursive_triggers=ON` 作為 R-DEP-24 之外的補充；任務 6 的 FTS5 判定；任務 7 步驟 4 的 blocker 訊息差異。
   - Consequences 段落新增「P1 交給後續 phase 的重新驗證」小節，逐列對應 §0.1 的每一列（需求、P1 交付、承接 phase、重新驗證方式），作為後續 phase 計畫的引用來源（本計畫 §3 第 6 項）。
-  - Evidence References：任務 1 的驅動量測、任務 4b／6 的拒絕對照表、任務 6 的 FTS5 量測、任務 9 與 8b 的 parity 報告 checksum、任務 8b 的 gen-4 驗收證據摘要（checksum 與結果）。
+  - Evidence References：任務 1 的驅動量測、任務 4b／6 的拒絕對照表、任務 6 的 FTS5 量測、任務 9 與 8b 的 parity 報告 checksum、任務 8b 的 gen-4 驗收證據摘要（checksum 與結果），或步驟 1.0 的「未取得」查證紀錄。
   - ADR-0001 關於 facts provider、媒體權利與生成頭像的決策不變。
 - **驗收**：
   - `Status`、`Date` 與十個章節齊全。
@@ -866,7 +867,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
 
 1. 任務 1～12（含 4a、4b、8a、8b）的驗收全部通過，且每一項都在 PR 中附上 §0.2 證據指令的輸出（8b 附維運者留存的 checksum 與結果）。
 2. 舊發布路徑回歸：unit 證據、PG integration 證據與 `pnpm test:e2e` 照常通過；`publish.yml` 與 Pages 沒有任何變更。
-3. 任務 8b 的兩項真實 checkpoint 證據已記錄：gen-4 archival 為 `ready`；最新 checkpoint 的 `import-postgres` 與 `parity`（含雙向物件對帳、連結解析，以及以 current-snapshot acceptance 執行的乾淨目錄驗收；不含 `acceptance:archival`，R-DATA-43）全部通過，補取的物件逐一列出 key 與 Release tag。PR 只留存 checksum 與結果，不貼私有資料。
+3. 任務 8b 的兩項真實 checkpoint 證據已記錄：gen-4 archival 為 `ready`，或依 R-DATA-43 記為「未取得」並附查證紀錄；最新 checkpoint 的 `import-postgres` 與 `parity`（含雙向物件對帳、連結解析，以及以 current-snapshot acceptance 執行的乾淨目錄驗收；不含 `acceptance:archival`，R-DATA-43）全部通過，補取的物件逐一列出 key 與 Release tag。PR 只留存 checksum 與結果，不貼私有資料。
 4. 拒絕對照表沒有 `pending`（§0.3）；附錄 B 每一列都有通過的 SQLite 對應或排除理由。
 5. ADR-0002 已定稿並提交（任務 11）。
 6. §0.1 列出的每一項重新驗證，都已寫入 ADR-0002 Consequences 的「P1 交給後續 phase 的重新驗證」小節（任務 11），可在 P1 PR 內逐列核對；P2、P3、P5 的計畫必須引用這一節。
