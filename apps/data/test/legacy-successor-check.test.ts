@@ -448,7 +448,7 @@ describeSqlite("successor-check divergence: fact audit chain", () => {
     ["a payload with a duplicate key", () => { payload(moveSeries(2), "new_payload", "{", '{"best_of": 1, '); }, /duplicate/u],
     ["a null where the row has a value", () => { payload(moveSeries(2), "new_payload", `"side_a_era_id": "${ids.era}"`, '"side_a_era_id": null'); }, /the current row does not equal the last new_payload \(side_a_era_id\)/u],
     ["a number written as text", () => { payload(moveSeries(2), "new_payload", '"side_a_score": 1', '"side_a_score": "1"'); }, /side_a_score is not a nullable smallint/u],
-    ["a fractional number", () => { payload(moveSeries(2), "new_payload", '"best_of": 1', '"best_of": 1.0000000000000000001'); }, /./u],
+    ["a fractional number", () => { payload(moveSeries(2), "new_payload", '"best_of": 1', '"best_of": 1.0000000000000000001'); }, /new_payload contains a non-integer number and cannot be compared without loss/u],
     ["a boolean written as an integer", () => { payload(moveSeries(2), "new_payload", '"completed": true', '"completed": 1'); }, /completed is not a boolean/u],
     ["an intermediate payload of another fact", () => { const first = moveSeries(2); const second = moveSeries(3); payload(first, "new_payload", ids.series, uuid(61)); payload(second, "old_payload", ids.series, uuid(61)); }, /payload id .* is not the audited fact/u],
     ["an empty old_payload on an existing fact", () => { moveSeries(2).old_payload = "{}"; }, /an empty old_payload is only valid as the first audit of a new fact/u],
@@ -456,7 +456,7 @@ describeSqlite("successor-check divergence: fact audit chain", () => {
     ["a new fact whose first audit is not an insert", () => { publish(local); local.series_facts.push(newSeries()); correct(local, "series_facts", uuid(61), { side_a_score: 1 }); }, /the first audit of a new fact must have an empty old_payload/u],
     ["a second insert audit in the chain", () => { insertFact(local, "series_facts", newSeries()); local.fact_mutation_audits.push({ ...local.fact_mutation_audits.at(-1)!, audit_id: "100" }); }, /an empty old_payload is only valid as the first audit/u],
     ["an audit for a fact that does not exist", () => { insertFact(local, "game_facts", newGame()); local.game_facts.pop(); }, /references a fact that does not exist/u],
-    ["an audit filed under the other fact table", () => { moveSeries(2).fact_table = "game_facts"; }, /./u],
+    ["an audit filed under the other fact table", () => { moveSeries(2).fact_table = "game_facts"; }, /series_facts .*without any new audit \(played_at\)[\s\S]*game_facts .*references a fact that does not exist/u],
   ])("rejects %s", async (_name, tamper, message) => {
     tamper();
     const result = await check();
