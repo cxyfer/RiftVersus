@@ -167,3 +167,23 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - 連線 PRAGMA 在 R-DEP-24 之外，writer 另設 `recursive_triggers=ON`（封住 `REPLACE` 繞過 DELETE trigger），`trusted_schema` 維持預設 1（任務 4a 的 trigger 需呼叫連線本地函式）。
 - adapter 讀取一律 `readBigInts`：來源欄位為 `dataset_versions.generation` 或兩張 fact 表的 `publication_generation`／`retired_generation` 時保留 BigInt；運算式欄位（無來源欄位）以結果名稱是否以 `generation` 結尾判定；其他整數超出 safe range 即拋錯。
 - adapter 另拒絕多段 SQL（驅動只編譯第一段）、物件參數（驅動視為具名參數，位置參數錯位）與串流（`iterate()` 延遲執行）。
+
+### 事實修改授權機制（任務 4a，2026-12-01）
+
+依計畫任務 4a「授權機制定案」1～8 點實作，信任邊界見該處第 7 點，不另重述。程式在 `packages/database/src/sqlite/`：`db.ts`（authorizer、連線本地函式、單一執行入口與範圍狀態）、`write-transaction.ts`（`withWriteTransaction`／`withHistoricalImport`／`withSchemaTransaction`）、`authorize.ts`（`authorizeFactMutation`）、`triggers.ts`（併入 `001_baseline`，baseline 版本仍為 1）。測試在 `packages/database/test/sqlite-write-guarantees.test.ts`。未觸發第 8 點的停止條件：計畫列出的每個測試案例都以現有欄位通過。
+
+**補充的驅動實測**（`sqlite-driver.test.ts`）：交易內 trigger 呼叫的函式 throw 時只回滾該 statement、`isTransaction` 仍為 true；多列 statement 中後一列被拒時，前一列 trigger 本體對其他表的寫入一併回滾；BEFORE trigger 看到的 `NEW` 已是 STRICT 轉型後的值（JS number 綁定為 REAL，`typeof(NEW.n)` 為 `integer`），且 BEFORE INSERT trigger 先於 CHECK 與 UNIQUE；`REPLACE` 是刪除加插入，不觸發 UPDATE trigger，DELETE trigger 只在 `recursive_triggers=ON` 時觸發。
+
+**實作決定**：
+
+- 範圍狀態、交易序號與兩個 `AsyncLocalStorage`（範圍 token 與 handle 綁定）以連線為單位。handle 綁定放在 executor 層（`ScopedExecutor`），`trx.withPlugin()`、`trx.connection()`、`trx.transaction()` 衍生的 handle 與 builder 都帶著同一個 token。
+- 同一連線上已有範圍開著時，另一個 wrapper（不論巢狀或並行）一律拒絕，不排隊；呼叫端須自行序列化（任務 6 的行程內鎖）。
+- `txNow` 取自 `Date`，毫秒精度補 `000`。殘留的已 commit `active` 授權以 `process.emitWarning`（code `RIFTVERSUS_AUTHORIZATION_RESIDUE`）告警並中止，`withHistoricalImport` 同樣檢查。
+- trigger 稽核的 `old_payload`／`new_payload` 以 `json_object` 寫入整列的儲存形式（boolean 為 0/1、時間為 6 位小數 UTC 文字、generation 為整數），鍵依欄位名稱排序，與 `codec.ts` 的 JSON 鍵序相同。計畫未規定編碼；與 PG `to_jsonb` 的比較正規化屬於任務 8b。
+- 未經 `createSqliteDb` 的連線寫入授權表時，INSERT 的三個 trigger 在 prepare 時一起編譯，回報的是 `no such function: riftversus_assert_historical_import`；`trusted_schema=OFF` 時同理回報第一個 `unsafe use of riftversus_…()`。兩者都是 fail closed。
+- 約束案例「historical beside an active authorization」無法在單一交易內成立（historical 只能在 `withHistoricalImport`、active 只能在 `withWriteTransaction` 插入，兩者不可巢狀），改為等價的「已 commit 的 historical 旁插入 active」；已 commit 的 `active` 父列改為 `historical`。
+- 測試 hook 只有 `writeTransactionTestHooks.forgetIssuedAuthorizations`（只會讓檢查更嚴）與唯讀的 `isTransaction`，都不經 `sqlite/index.ts` 匯出。跨交易殘留以未經 `createSqliteDb`、自行註冊同名函式的連線製造（即第 7 點信任邊界外的情境），不在產品程式留後門。
+
+**自我檢查後新增的 SQLite 專用 trigger**：`series_facts_reject_delete`、`game_facts_reject_delete` 無條件拒絕 fact 的 DELETE。原因：只有 BEFORE UPDATE trigger 時，`INSERT OR REPLACE`／`REPLACE`、撞到他列唯一鍵的 `UPDATE OR REPLACE`，以及 DELETE 加 INSERT，都能在 writer 上（甚至範圍外）改寫或移除 fact 而不留授權與稽核（實測）。現行寫入路徑沒有刪除 fact（退役是授權後的 UPDATE），successor 規則也把 checkpoint 既有 fact 被刪除判為分岔，因此不影響後續任務。PG 行為不變（PG 本身沒有 DELETE trigger）。
+
+**殘餘風險（屬第 7 點信任邊界，未處理）**：writer 上任何程式碼都能執行 `PRAGMA recursive_triggers = OFF`，效果持續到連線關閉，之後 `REPLACE` 的刪除不再觸發 DELETE trigger，可繞過上述 fact 刪除拒絕與任務 4b 的 append-only 拒絕。authorizer 目前只攔交易控制；若要封住，可在 authorizer 拒絕寫入 `recursive_triggers`／`trusted_schema` 的 PRAGMA，需另行決定。`fact_mutation_audits` 在任務 4b 之前仍可被 UPDATE／DELETE。
