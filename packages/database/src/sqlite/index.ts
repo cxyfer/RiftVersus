@@ -20,3 +20,26 @@ export {
 } from "./codec.js";
 export { fold } from "./fold.js";
 export type * from "./types.js";
+// 任務 5、6：SQLite repositories、CanonicalRepository adapter 與 legacy 欄位映射
+export { createSqliteCanonicalRepository } from "./canonical-repository.js";
+export type { SqliteCanonicalReaderOptions, SqliteCanonicalWriterOptions } from "./canonical-repository.js";
+export {
+  derivedColumns as legacyDerivedColumns, insertLegacyRows, legacySourceColumns, legacyTables, loadLegacyRows, mapLegacyRow,
+  sourceOnlyColumns as legacySourceOnlyColumns, sqliteOnlyTables,
+} from "./legacy-row-map.js";
+export type { LegacyLoadReport, LegacyRow, LegacyRows, LegacyTable } from "./legacy-row-map.js";
+export { compareHeadToHead } from "./repositories/comparison.js";
+export { getDatasetStatus } from "./repositories/dataset.js";
+export { searchEntities } from "./repositories/entities.js";
+export { listAvailableFilters } from "./repositories/filters.js";
+export { getMediaByKey } from "./repositories/media.js";
+export { getAvatarIdentity } from "./repositories/presentation.js";
+export { checkPublicIdBindings, ensurePublicIds, loadPublicIdBindings, PublicIdConflictError } from "./repositories/public-ids.js";
+export type { PublicIdBinding, PublicIdBindingCheck, PublicIdConflict, PublicIdSources, PublicIdSubject } from "./repositories/public-ids.js";
+export { exportSnapshotFacts, findMissingPublicIds, PublicIdMissingError } from "./repositories/snapshot.js";
+export { getSyncStatus } from "./repositories/sync-status.js";
+export {
+  beginSyncRun, completeUnchangedSyncRun, createInProcessLock, failSyncRun, findAcceptanceDatasetEvidence, findDatasetVersion,
+  findMediaObjectMetadataByKey, findSourceObjectMetadataByKey, publishDataset, recordSourceObject, recordSourceObjectWithId,
+} from "./repositories/sync.js";
+export type { WithLock } from "./repositories/sync.js";
