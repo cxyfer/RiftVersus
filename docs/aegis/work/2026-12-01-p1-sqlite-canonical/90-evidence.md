@@ -18,6 +18,7 @@
 | 同上（Node 24.22.2 容器） | `166f82d` | install、build、lint 通過 | 通過；canonical SQLite suite 依 gate skipped | 未跑 | netprofile 通過 |
 | 審查修正之後 | `3181110` | 通過 | 1746 passed、0 skipped | 116 passed、0 skipped | netprofile 2、legacy 28、static E2E 6 passed；synthetic archival 與 legacy-tools image 建置成功 |
 | 同上（Node 24.22.2 容器） | `3181110` | install、build、lint 通過 | 通過；canonical SQLite suite 依 gate skipped | 未跑 | netprofile 通過 |
+| PR 審查與 CI 修正之後 | `c22a78d` | 通過 | 1747 passed、0 skipped | 116 passed、0 skipped | netprofile 2、legacy 28、static E2E 6 passed；synthetic archival 與 legacy-tools image 建置成功；Node 24.22.2 容器未重跑 |
 
 ## 任務 8b（2026-12-01；gen-4 查證用 `352b98a` 的 legacy image，parity 於審查修正後以 `65ee47d` 重跑）
 
@@ -49,3 +50,9 @@ codex（`auto/gpt-6.2-sol`）與 agy（`gemini-4-neon`）都是 CHANGES_REQUIRED
 | fact 主鍵 `id` 可被更新 | MINOR | `81bacf4` |
 | image 內 `/work` 擁有者依 builder 而定 | MINOR | `d58454c` |
 | `publishMedia` 比對 `rightsBasis` 受鍵序影響 | MINOR | 未改：PG 行為相同，只改 SQLite 會造成引擎差異 |
+
+## PR #20 的 CI 與 Codex auto review
+
+- `legacy` job 在 `8f992ab` 失敗：建置 image 時下載 PGDG 金鑰中斷（`curl` exit 18），沒有執行到測試。`c22a78d` 加上下載重試。
+- Codex P2「無法解析的 reviewed-media manifest 不會擋下補取」：成立，`5e5711d` 修正，回歸測試在 `legacy-media-fallback.test.ts`。只影響需要補取的路徑；任務 8b 的真實匯入沒有缺漏物件，結果不受影響。
+
