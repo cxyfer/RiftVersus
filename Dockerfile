@@ -56,6 +56,9 @@ COPY data/fixtures/archival-gen4-synthetic data/fixtures/archival-gen4-synthetic
 RUN printf '#!/bin/sh\nexec node --disable-warning=ExperimentalWarning /app/apps/data/dist/legacy/cli.js "$@"\n' > /usr/local/bin/riftversus-legacy \
   && chmod 0755 /usr/local/bin/riftversus-legacy
 
+# 不掛 volume 時 /work 也要可寫；classic builder 的 WORKDIR 不隨 USER 設定擁有者，因此明確建立
+RUN install -d -o node -g node /work
+
 ENV NODE_ENV=production
 USER node
 WORKDIR /work

@@ -1,4 +1,4 @@
-// Dockerfile 與 .dockerignore 的靜態守門：本機秘密不得進入 build context 或 image。
+// Dockerfile 與 .dockerignore 的靜態守門：本機秘密不得進入 build context 或 image，非 root 的工作目錄必須可寫。
 // 實際 build 的驗證不在 unit 測試範圍。
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -53,4 +53,10 @@ describe("container build inputs", () => {
     expect(sources).toContain("apps/data/src");
   });
 
+  it("creates a node-owned /work before dropping root", async () => {
+    const dockerfile = await read("Dockerfile");
+    const created = dockerfile.indexOf("install -d -o node -g node /work");
+    expect(created).toBeGreaterThan(-1);
+    expect(created).toBeLessThan(dockerfile.indexOf("\nUSER node"));
+  });
 });
