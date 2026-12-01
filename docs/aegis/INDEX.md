@@ -5,6 +5,8 @@ Entries are workspace records, not authoritative runtime decisions.
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/10-intent.md | P1 SQLite canonical execution intent |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/20-checkpoint.md | P1 SQLite canonical execution checkpoint |
 | 2026-11-29 | plan | docs/aegis/plans/2026-11-29-p1-sqlite-canonical.md | Proposed P1 SQLite canonical implementation plan |
 | 2026-11-22 | spec | docs/aegis/specs/2026-11-22-docker-sqlite-ui-refactor.md | Proposed Docker image deployment, SQLite data store and UI redesign |
 | 2026-10-04 | work | docs/aegis/work/2026-10-04-sqlite-performance/20-checkpoint.md | SQLite performance execution checkpoint |
