@@ -8,9 +8,9 @@
 | 2 PG golden oracle | 完成 | `25b77d0`、`22113c3`、`31d2805` |
 | 3 `001_baseline` 與連線設定 | 完成 | `49fd60a`..`31ccb2c` |
 | 4a 事實修改授權 | 完成 | `29c6a8c`..`3bcc311` |
-| 4b trigger 與 DB 層拒絕對照 | 未開始 | |
-| 5 public ID reservation | 未開始 | |
-| 6 repositories、gate、canonical 選擇 | 未開始 | |
+| 4b trigger 與 DB 層拒絕對照 | 完成 | `c79b68d` |
+| 5 public ID reservation | 完成 | `ab9e8ce` |
+| 6 repositories、gate、canonical 選擇 | 完成 | `290c1b0`..`31bc700` |
 | 7 current-snapshot acceptance | 未開始 | |
 | 8a archival acceptance（synthetic） | 未開始 | |
 | 9 legacy 工具、匯入與 parity | 未開始 | |
@@ -27,4 +27,6 @@
 - 任務 1 量到公開可見性查詢需要 `series_facts` 四個 side 欄位索引：非唯一索引不改變約束語意，由任務 3 納入 baseline，登記為 SQLite 專用差異。
 - 任務 4a：新增計畫外的 `series_facts_reject_delete`／`game_facts_reject_delete`。只有 BEFORE UPDATE trigger 時，REPLACE 與 DELETE 加 INSERT 能不經授權與稽核改寫 fact（R-DATA-10）。現行程式沒有刪除 fact 的路徑（grep 確認）。這比 PG 嚴格，PR 需列為行為差異。
 - 任務 4a：writer 上的旗標類 PRAGMA（如 `recursive_triggers=OFF`）屬計畫第 7 點信任邊界，P1 不加攔截，已記入 ADR-0002。
-- 待任務 6：稽核 payload 的形狀須與 4a trigger（儲存形式的整列）一致；payload 內的 generation 是 JSON number，sentinel 經 `JSON.parse` 會失真，比對與匯入一律以文字處理。
+- 任務 4b：依附錄末句修改計畫附錄 A 的 P04 列（`assertions` 為標題層級）。
+- 任務 6：稽核 payload 一律使用與 trigger 相同的儲存形式編碼；generation 以文字精確處理（ADR-0002）。
+- 任務 6：18 個 golden 案例逐位元組一致；不實作 FTS5 trigram（量測見 ADR-0002）。

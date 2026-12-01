@@ -8,3 +8,5 @@
 | 任務 1、2 整合後 | `0cf3c37` | 通過 | 604 passed、0 skipped | 96 passed、0 skipped | netprofile 通過 |
 | 任務 4a 之後 | `3bcc311` | 通過 | 1151 passed、0 skipped | 104 passed、0 skipped | netprofile、static E2E 通過 |
 | 任務 4a 之後（Node 24.22.2 容器，照 `publish.yml` 順序） | `3bcc311` | install、build、lint 通過 | 通過；canonical SQLite 560 項整組 skipped | 未跑 | netprofile 通過 |
+| 任務 4b、5 之後 | `ab9e8ce` | 通過 | 1284 passed、0 skipped | 104 passed、0 skipped | netprofile、static E2E 通過 |
+| 任務 6 之後 | `31bc700` | 通過 | 1413 passed、0 skipped | 104 passed、0 skipped | netprofile、static E2E 通過 |
