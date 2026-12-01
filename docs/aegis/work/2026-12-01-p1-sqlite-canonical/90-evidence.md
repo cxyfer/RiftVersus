@@ -10,3 +10,6 @@
 | 任務 4a 之後（Node 24.22.2 容器，照 `publish.yml` 順序） | `3bcc311` | install、build、lint 通過 | 通過；canonical SQLite 560 項整組 skipped | 未跑 | netprofile 通過 |
 | 任務 4b、5 之後 | `ab9e8ce` | 通過 | 1284 passed、0 skipped | 104 passed、0 skipped | netprofile、static E2E 通過 |
 | 任務 6 之後 | `31bc700` | 通過 | 1413 passed、0 skipped | 104 passed、0 skipped | netprofile、static E2E 通過 |
+| 任務 7、8a 之後 | `7d32e79` | 通過 | 1444 passed、0 skipped | 104 passed、0 skipped | netprofile、static E2E 通過 |
+| 舊路徑對照與 gate 修正之後 | `d97022a` | 通過 | 通過、0 skipped | 115 passed、0 skipped | netprofile、static E2E 通過 |
+| 同上（Node 24.22.2 容器） | `d97022a` | install、build、lint 通過 | 通過；canonical SQLite suite 依 gate skipped | 未跑 | netprofile 通過 |

@@ -11,8 +11,8 @@
 | 4b trigger 與 DB 層拒絕對照 | 完成 | `c79b68d` |
 | 5 public ID reservation | 完成 | `ab9e8ce` |
 | 6 repositories、gate、canonical 選擇 | 完成 | `290c1b0`..`31bc700` |
-| 7 current-snapshot acceptance | 未開始 | |
-| 8a archival acceptance（synthetic） | 未開始 | |
+| 7 current-snapshot acceptance | 完成 | `eaf7fdd` |
+| 8a archival acceptance（synthetic） | 完成 | `7d32e79` |
 | 9 legacy 工具、匯入與 parity | 未開始 | |
 | 8b 真實 checkpoint 證據 | 未開始（需私有資料） | |
 | 10 R-DATA-46 輸入清單 | 未開始 | |
@@ -30,3 +30,5 @@
 - 任務 4b：依附錄末句修改計畫附錄 A 的 P04 列（`assertions` 為標題層級）。
 - 任務 6：稽核 payload 一律使用與 trigger 相同的儲存形式編碼；generation 以文字精確處理（ADR-0002）。
 - 任務 6：18 個 golden 案例逐位元組一致；不實作 FTS5 trigram（量測見 ADR-0002）。
+- 任務 8a：`acceptance:archival` 改讀 SQLite canonical，舊的 PG 參數與環境變數依計畫移除（操作指令的破壞性變更，PR 列明）。
+- 舊發布路徑對照（base `b2033ce` 對 `d97022a`）：除 `gameDetailsComplete` 修正外，PG 的匯出成品、acceptance、freshness、sync 結果一致；全空白 `DATABASE_URL` 的訊息差異已修（`34f7d42`）。需網路的 live sync 與未改動的 checkpoint／archive／site／publish／attempt 指令未對照。
