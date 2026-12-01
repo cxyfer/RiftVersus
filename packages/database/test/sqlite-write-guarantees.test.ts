@@ -634,6 +634,57 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
     expect(await rows(`select * from fact_mutation_authorizations where id in ('${consumed}', '${historical}') order by rowid`)).toEqual(before);
   });
 
+  it.each([
+    ["CHECK", { best_of: 4 }, "CHECK constraint failed: series_facts_best_of_check"],
+    ["UNIQUE", { source_key: "incomplete" }, "UNIQUE constraint failed: series_facts.provider, series_facts.source_key"],
+  ] as const)("poisons the scope when the authorized UPDATE fails on %s, so the leftover authorization cannot be consumed", async (_kind, values, message) => {
+    const before = await snapshot();
+    const mutate = (trx: Kysely<SqliteSchema>) => authorizeFactMutation(trx, {
+      factTable: "series_facts", factId: seedIds.t1Series, provenanceKind: "source_object", provenanceId: seedIds.sourceObject, values,
+    });
+    // fn 沒有捕捉：原始錯誤照常拋出
+    await expect(withWriteTransaction(db, mutate)).rejects.toThrow(message);
+    const caught: Record<string, unknown> = {};
+    await expect(withWriteTransaction(db, async (trx) => {
+      await mutate(trx).catch((error: unknown) => { caught.update = error; });
+      // 未授權的直接 UPDATE 不得消費殘留的授權；以合法值重試也被拒
+      await trx.updateTable("series_facts").set({ provider: "unauthorized" }).where("id", "=", seedIds.t1Series).execute().catch((error: unknown) => { caught.direct = error; });
+      await changePlayedAt(trx, "2024-11-03T12:00:00.000000Z").catch((error: unknown) => { caught.retry = error; });
+      return "returned normally";
+    })).rejects.toThrow("SQLite write scope was poisoned and has been rolled back.");
+    expect((caught.update as Error).message).toBe(message);
+    expect(caught.direct).toBeInstanceOf(SqliteScopeError);
+    expect(caught.retry).toBeInstanceOf(SqliteScopeError);
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("poisons the scope when authorizeFactMutation fails while inserting the authorization or before it", async () => {
+    const before = await snapshot();
+    const missing = randomUUID();
+    const attempts: ReadonlyArray<readonly [string, (trx: Kysely<SqliteSchema>) => Promise<unknown>, string]> = [
+      // 授權列 INSERT 本身失敗：同一 fact 已有交易內的 active 授權
+      ["authorization insert", async (trx) => {
+        await insertActiveAuthorization(trx, activeRow());
+        await changePlayedAt(trx, "2024-11-03T12:00:00.000000Z");
+      }, "UNIQUE constraint failed: fact_mutation_authorizations.fact_table, fact_mutation_authorizations.fact_id"],
+      ["missing provenance", (trx) => authorizeFactMutation(trx, {
+        factTable: "series_facts", factId: seedIds.t1Series, provenanceKind: "source_object", provenanceId: missing, values: { provider: "x" },
+      }), `Fact update provenance does not exist: source_object ${missing}`],
+      ["missing fact", (trx) => changePlayedAt(trx, "2024-11-03T12:00:00.000000Z", missing), `Fact does not exist: series_facts.${missing}`],
+    ];
+    for (const [name, attempt, message] of attempts) {
+      let caught: unknown;
+      let later: unknown;
+      await expect(withWriteTransaction(db, async (trx) => {
+        await attempt(trx).catch((error: unknown) => { caught = error; });
+        await trx.insertInto("source_objects").values(newSource()).execute().catch((error: unknown) => { later = error; });
+      }), name).rejects.toThrow("SQLite write scope was poisoned and has been rolled back.");
+      expect((caught as Error).message, name).toBe(message);
+      expect(later, name).toBeInstanceOf(SqliteScopeError);
+    }
+    expect(await snapshot()).toEqual(before);
+  });
+
   it("leaves two consumed authorizations and two audits when one transaction changes a fact twice", async () => {
     const results = await withWriteTransaction(db, async (trx) => [
       await changePlayedAt(trx, "2024-11-03T12:00:00.000000Z"),

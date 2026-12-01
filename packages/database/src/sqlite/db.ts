@@ -378,6 +378,11 @@ export class SqliteSession {
     return owners[0];
   }
 
+  /** 污染呼叫端的範圍；只有它就是當前範圍時才生效（已結束的範圍不受影響）。 */
+  poisonScope(token: ScopeToken, reason: unknown): void {
+    if (token === this.#current) this.#poison(token, reason);
+  }
+
   issueTicket(token: ScopeToken, ticket: AuthorizationTicket): void {
     if (token !== this.#current || token.kind !== "write" || token.status !== "open" || this.#handle?.isTransaction !== true) {
       throw new SqliteScopeError("Authorization tickets can only be issued inside the open withWriteTransaction scope.");

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { sql, type Kysely, type Updateable } from "kysely";
 
 import type { SqliteSchema } from "./types.js";
-import { issueAuthorizationTicket, requireWriteScope } from "./write-transaction.js";
+import { issueAuthorizationTicket, poisonWriteScope, requireWriteScope } from "./write-transaction.js";
 
 export type FactTable = "series_facts" | "game_facts";
 export type ProvenanceKind = "source_object" | "override_application";
@@ -30,9 +30,20 @@ const provenanceTables: Record<ProvenanceKind, "source_objects" | "override_appl
  * 只能在 withWriteTransaction 內呼叫。內容與既有列相同時不授權、不 UPDATE（no-op）；
  * 不同時插入一筆 active 授權並執行 UPDATE，由 fact trigger 消費並寫入稽核。
  * 每一次 UPDATE 都要重新授權，同一交易內改同一 fact 兩次就呼叫兩次。
+ * 範圍檢查之後的任何失敗（比對、授權列 INSERT、UPDATE、消費檢查）都污染當前範圍。
  */
 export async function authorizeFactMutation<T extends FactTable>(trx: Kysely<SqliteSchema>, mutation: FactMutation<T>): Promise<FactMutationResult> {
   const { txNow } = requireWriteScope(trx);
+  try {
+    return await mutate(trx, mutation, txNow);
+  } catch (error) {
+    // 與 PG 敘述失敗後整個交易中止相同：任何一步失敗都污染範圍，殘留的 active 授權不會被之後的 UPDATE 消費
+    poisonWriteScope(trx, error);
+    throw error;
+  }
+}
+
+async function mutate<T extends FactTable>(trx: Kysely<SqliteSchema>, mutation: FactMutation<T>, txNow: string): Promise<FactMutationResult> {
   const { factTable, factId, provenanceKind, provenanceId } = mutation;
   if (!factTables.has(factTable)) throw new Error(`Only canonical fact tables may be authorized: ${String(factTable)}`);
   const provenanceTable = provenanceTables[provenanceKind];

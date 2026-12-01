@@ -87,6 +87,16 @@ export function issueAuthorizationTicket(trx: Kysely<SqliteSchema>, ticket: Auth
   session.issueTicket(token, ticket);
 }
 
+/**
+ * 污染呼叫端所在的寫入範圍：之後 fn 端的 statement 一律被拒，結束時整筆回滾。
+ * 內部 API：只由 authorize.ts 使用，不經 sqlite/index.ts 匯出。
+ */
+export function poisonWriteScope(trx: Kysely<SqliteSchema>, reason: unknown): void {
+  const { session, binding } = sqliteSessionOf(trx);
+  const token = session.callerScope(binding);
+  if (token !== undefined) session.poisonScope(token, reason);
+}
+
 /** 測試 hook：只會讓檢查更嚴，不略過任何檢查。不經 sqlite/index.ts 匯出。 */
 export const writeTransactionTestHooks = {
   /** 清空本交易的已發出集合，模擬 active 授權不屬於當前交易。 */
