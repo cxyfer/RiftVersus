@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import { createDb, createMigrator, migrateToLatest } from "@riftversus/database";
 import { createSqliteDb, finalizeSingleFile, loadLegacyRows, migrateSqliteToLatest } from "@riftversus/database/sqlite";
@@ -84,8 +84,22 @@ function mediaRecords(rows: { media_assets: readonly Record<string, unknown>[]; 
   });
 }
 
+/**
+ * 以非 recursive 的 mkdir 原子取得 --out 的所有權。沒有取得時直接拋錯：目錄屬於別的執行，
+ * 不得清理或寫入任何東西。
+ */
+async function claimOutput(out: string): Promise<void> {
+  await mkdir(dirname(out), { recursive: true });
+  try {
+    await mkdir(out);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new ImportFailure(`Import output directory already exists: ${out}`);
+    throw error;
+  }
+}
+
+/** 只能寫入已由 claimOutput 取得的目錄。 */
 async function writeReport(out: string, report: ImportReport): Promise<void> {
-  await mkdir(out, { recursive: true });
   await writeFile(join(out, IMPORT_REPORT_FILE), `${JSON.stringify(report, null, 2)}\n`);
 }
 
@@ -104,6 +118,7 @@ export async function importPostgres(options: ImportOptions): Promise<ImportRepo
   };
   const canonicalPath = join(out, CANONICAL_FILE);
   let writer: Kysely<SqliteSchema> | undefined;
+  await claimOutput(out);
   const db = createDb({ databaseUrl: options.databaseUrl });
   try {
     // 第 1 小步：空的 PG 17 還原 dump，再 migrate 到最終狀態
@@ -125,7 +140,6 @@ export async function importPostgres(options: ImportOptions): Promise<ImportRepo
     }
 
     // 第 3 小步：單一 historical 交易複製 21 張表（defer_foreign_keys 與 foreign_key_check 由 loadLegacyRows 執行）
-    await mkdir(out);
     writer = createSqliteDb({ path: canonicalPath, mode: "writer" });
     await migrateSqliteToLatest(writer);
     await loadLegacyRows(writer, postgres.rows);

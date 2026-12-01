@@ -13,7 +13,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { loadGoldenRows, syntheticRows } from "../../../packages/database/test/golden/fixture.js";
 import { exportPublicSnapshot } from "../src/export-snapshot.js";
-import type { ImportReport } from "../src/legacy/import-postgres.js";
+import { importPostgres, type ImportReport } from "../src/legacy/import-postgres.js";
 import type { ParityReport } from "../src/legacy/parity.js";
 import { readPostgresCanonical } from "../src/legacy/postgres-rows.js";
 import { tableDigests } from "../src/legacy/normalize.js";
@@ -21,6 +21,7 @@ import { readSqliteCanonical } from "../src/legacy/sqlite-rows.js";
 import {
   approvedEndpoint, goldenObjects, goldenReviewed, insertCanonicalRows, packCheckpoint, repositoryRoot, resetDatabase, runLegacy, runNode, syntheticFixture, writeCanonical, type CliResult,
 } from "./support/legacy-postgres.js";
+import { holdImportAtAllowlist } from "./support/import-gate.js";
 
 const sourceUrl = process.env.CHECKPOINT_TEST_SOURCE_DATABASE_URL!;
 const targetUrl = process.env.CHECKPOINT_TEST_TARGET_DATABASE_URL!;
@@ -208,6 +209,30 @@ describe("legacy import-postgres and parity", () => {
     const different = await parityWith("different", stored.replace("1.000000000000000000001", "1.000000000000000000002"));
     expect(Object.keys(failedItems(different))).toEqual(["tables"]);
     expect(different.items.tables.differences.join("\n")).toContain("new_payload differ");
+  });
+
+  it("keeps the finished output when a second import targets the same --out", async () => {
+    await withSource(async (db) => { await migrateToLatest(db); await insertCanonicalRows(db, syntheticRowsFile); });
+    const input = join(root, "checkpoint");
+    await packCheckpoint({ databaseUrl: sourceUrl, objects: join(syntheticFixture, "objects"), directory: input, id: "checkpoint-legacy-race" });
+    // 兩個匯入各用一個空的 staging DB
+    await resetDatabase(sourceUrl);
+    const out = join(root, "imported");
+    const gate = await holdImportAtAllowlist(join(root, "allowlist.fifo"), (allowlistPath) => importPostgres({
+      source: "local", input, out, allowlistPath, databaseUrl: sourceUrl, releaseStore: () => { throw new Error("no release access"); },
+    }));
+    const first = await importCheckpoint("local", input, out);
+    expect(first.stderr).toBe("");
+    const second = await gate.release();
+    const report = JSON.parse(await readFile(join(out, "import-report.json"), "utf8")) as ImportReport;
+    expect(report).toEqual(first.json);
+    expect(report.status).toBe("imported");
+    expect(sha256(join(out, "canonical.sqlite"))).toBe(report.sqlite!.sha256);
+    expect(second).toMatchObject({ error: { message: `Import output directory already exists: ${out}` } });
+    // 失敗方沒有還原任何東西到它的 staging DB
+    await withSource(async (db) => {
+      await expect(readPostgresCanonical(db)).rejects.toThrow(/does not exist/u);
+    });
   });
 
   it("stops on a missing entity public ID without writing to PostgreSQL", async () => {
