@@ -352,6 +352,7 @@ export const sqliteOnly: {
       reason: "任務 1 量測：公開實體可見性改為逐欄 EXISTS 時需要各欄索引（ADR-0002 pg_trgm 結論）。",
     },
   ])),
-  // 任務 4a：取代 *_require_provenance_before_update（fact 表沿用 PG 名稱）與授權表的狀態 trigger
+  // 任務 4a：取代 *_require_provenance_before_update（fact 表沿用 PG 名稱）與授權表的狀態 trigger；
+  // *_reject_delete 是 PG 沒有的 fact 刪除拒絕（封住 REPLACE／DELETE 加 INSERT 繞過稽核，ADR-0002）
   triggers: [...authorizationTriggerNames],
 };

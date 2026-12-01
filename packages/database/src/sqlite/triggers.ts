@@ -13,6 +13,7 @@ export const authorizationMessages = {
   consumedInsert: "Consumed fact mutation authorizations cannot be inserted",
   invalidTransition: "Fact mutation authorizations may only change from active to consumed",
   deleted: "Fact mutation authorizations cannot be deleted",
+  factDeleted: "Canonical facts cannot be deleted; retire them with an authorized update",
 } as const;
 
 /** 依 kind 在對應的表中查找 provenance（source_object → source_objects，override_application → override_applications）。 */
@@ -72,12 +73,24 @@ function factUpdateTrigger(table: (typeof factTables)[number], columns: readonly
 END`;
 }
 
+/**
+ * SQLite 專用：fact 不可刪除。REPLACE（writer 的 recursive_triggers=ON 會觸發 DELETE trigger）、
+ * UPDATE OR REPLACE 撞到他列的唯一鍵，以及 DELETE 加 INSERT，都能在不觸發 BEFORE UPDATE 的情況下改寫 fact、不留稽核。
+ * 現行寫入路徑只以 UPDATE 修改與退役 fact（retired_generation），沒有刪除。
+ */
+function factDeleteTrigger(table: (typeof factTables)[number]): string {
+  return `CREATE TRIGGER ${table}_reject_delete BEFORE DELETE ON ${table} FOR EACH ROW BEGIN
+  SELECT RAISE(ABORT, '${authorizationMessages.factDeleted}');
+END`;
+}
+
 /** 授權表與兩張 fact 表的 trigger；欄位清單取自 baseline 的欄位定義，不手寫。 */
 export function authorizationTriggers(tables: Readonly<Record<string, BaselineTable>>): string[] {
   const columnsOf = (table: string) => tables[table]!.columns.map((column) => column.name);
   return [
     ...authorizationTableTriggers(columnsOf("fact_mutation_authorizations")),
     ...factTables.map((table) => factUpdateTrigger(table, columnsOf(table))),
+    ...factTables.map((table) => factDeleteTrigger(table)),
   ];
 }
 
@@ -89,4 +102,5 @@ export const authorizationTriggerNames = [
   "fact_mutation_authorizations_before_update",
   "fact_mutation_authorizations_before_delete",
   ...factTables.map((table) => `${table}_require_provenance_before_update`),
+  ...factTables.map((table) => `${table}_reject_delete`),
 ] as const;

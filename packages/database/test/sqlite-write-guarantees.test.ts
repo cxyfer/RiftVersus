@@ -651,6 +651,37 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
     expect((await sql`select count(*) as n from fact_mutation_audits`.execute(probed)).rows).toEqual([{ n: 1 }]);
   });
 
+  // ---- 自我檢查：不經 UPDATE 改寫 fact 的路徑（SQLite 專用的 *_reject_delete） ----
+
+  const replaceSeries = (verb: string, provider: string) => sql`${sql.raw(verb)} into series_facts select id, ${provider}, source_key, tournament_id, played_at, best_of, completed,
+    side_a_team_id, side_a_era_id, side_a_region_id, side_b_team_id, side_b_era_id, side_b_region_id, side_a_score, side_b_score, winner_team_id,
+    publication_generation, retired_generation from series_facts where id = ${seedIds.incompleteSeries}`;
+
+  it("rejects REPLACE, DELETE and DELETE plus INSERT on facts, which would bypass the update trigger and its audit", async () => {
+    const before = await snapshot();
+    for (const verb of ["insert or replace", "replace"]) {
+      await expect(replaceSeries(verb, "replaced").execute(db), verb).rejects.toThrow(authorizationMessages.factDeleted);
+      await expect(withWriteTransaction(db, (trx) => replaceSeries(verb, "replaced").execute(trx)), verb).rejects.toThrow(authorizationMessages.factDeleted);
+    }
+    for (const table of ["series_facts", "game_facts"] as const) {
+      const id = table === "series_facts" ? seedIds.incompleteSeries : seedIds.t1Game;
+      await expect(db.deleteFrom(table).where("id", "=", id).execute(), table).rejects.toThrow(authorizationMessages.factDeleted);
+    }
+    await expect(withWriteTransaction(db, async (trx) => {
+      const row = await trx.selectFrom("series_facts").selectAll().where("id", "=", seedIds.incompleteSeries).executeTakeFirstOrThrow();
+      await trx.deleteFrom("series_facts").where("id", "=", seedIds.incompleteSeries).execute();
+      await trx.insertInto("series_facts").values({ ...row, provider: "reinserted" }).execute();
+    })).rejects.toThrow(authorizationMessages.factDeleted);
+    // 有授權的 UPDATE OR REPLACE 撞到他列的唯一鍵時，會刪除那一列
+    await expect(withWriteTransaction(db, async (trx) => {
+      await insertActiveAuthorization(trx, activeRow());
+      await sql`update or replace series_facts set source_key = 'incomplete' where id = ${seedIds.t1Series}`.execute(trx);
+    })).rejects.toThrow(authorizationMessages.factDeleted);
+    // 衝突時忽略不刪除，照常放行
+    await replaceSeries("insert or ignore", "ignored").execute(db);
+    expect(await snapshot()).toEqual(before);
+  });
+
   // ---- WHEN 子句涵蓋 ----
 
   const changedValues: Record<"series_facts" | "game_facts", Record<string, string | number | bigint | null>> = {
@@ -763,8 +794,8 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
     expect(triggers.map((trigger) => trigger.name)).toEqual([...authorizationTriggerNames].sort());
     const events = (table: string) => triggers.filter((trigger) => trigger.tbl_name === table).map((trigger) => /BEFORE (INSERT|UPDATE|DELETE) ON/u.exec(String(trigger.sql))![1]);
     expect(new Set(events("fact_mutation_authorizations"))).toEqual(new Set(["INSERT", "UPDATE", "DELETE"]));
-    expect(events("series_facts")).toEqual(["UPDATE"]);
-    expect(events("game_facts")).toEqual(["UPDATE"]);
+    expect(events("series_facts").sort()).toEqual(["DELETE", "UPDATE"]);
+    expect(events("game_facts").sort()).toEqual(["DELETE", "UPDATE"]);
   });
 
   it("imports only modules below the database layer", () => {
