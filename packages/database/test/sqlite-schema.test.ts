@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { sql } from "kysely";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { encodeGeneration, encodeTimestamp, maxGeneration } from "../src/sqlite/codec.js";
 import { createSqliteDb } from "../src/sqlite/db.js";
@@ -46,8 +46,8 @@ function typedColumns(): Array<{ table: string; column: string; type: string; su
 
 describeSqlite("sqlite baseline schema", () => {
   let sqlite: TemporarySqlite;
-  beforeAll(async () => { sqlite = await createTemporarySqlite({ parents: true }); });
-  afterAll(async () => { await sqlite.destroy(); });
+  beforeEach(async () => { sqlite = await createTemporarySqlite({ parents: true }); });
+  afterEach(async () => { await sqlite.destroy(); });
 
   it("creates the 21 canonical tables and 2 reservation tables, all STRICT", async () => {
     const tables = await sql<{ name: string; strict: number }>`select name, strict from pragma_table_list where schema = 'main' and type = 'table' and name not like 'sqlite\\_%' escape '\\' order by name`.execute(sqlite.db);
@@ -143,8 +143,8 @@ describeSqlite("sqlite baseline schema", () => {
 
 describeSqlite("sqlite baseline migration", () => {
   let sqlite: TemporarySqlite;
-  beforeAll(async () => { sqlite = await createTemporarySqlite(); });
-  afterAll(async () => { await sqlite.destroy(); });
+  beforeEach(async () => { sqlite = await createTemporarySqlite(); });
+  afterEach(async () => { await sqlite.destroy(); });
 
   it("leaves an empty database that passes integrity and foreign key checks without custom functions", () => {
     const raw = new DatabaseSync(sqlite.path, { readOnly: true });

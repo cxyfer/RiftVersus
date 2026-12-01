@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
 import {
   decodeJson, encodeBoolean, encodeDate, encodeGeneration, encodeInteger, encodeJson, encodeTimestamp, encodeUuid, maxGeneration,
@@ -10,8 +10,8 @@ import { describeSqlite } from "./support/sqlite-suite.js";
 
 describeSqlite("sqlite write codec", () => {
   let sqlite: TemporarySqlite;
-  beforeAll(async () => { sqlite = await createTemporarySqlite({ parents: true }); });
-  afterAll(async () => { await sqlite.destroy(); });
+  beforeEach(async () => { sqlite = await createTemporarySqlite({ parents: true }); });
+  afterEach(async () => { await sqlite.destroy(); });
 
   // 日期邊界沿用 test/database-date-parser.test.ts
   it("accepts canonical calendar dates and rejects everything DateSchema rejects", () => {
@@ -28,7 +28,7 @@ describeSqlite("sqlite write codec", () => {
       start_date: encodeDate(value),
     }).execute();
     await expect(insert("2023-02-29")).rejects.toThrow("Expected a valid calendar date.");
-    expect(await sqlite.db.selectFrom("tournaments").selectAll().where("provider", "=", "codec").execute()).toEqual([]);
+    expect(await sqlite.db.selectFrom("tournaments").select("provider").where("provider", "=", "codec").execute()).toEqual([]);
   });
 
   it.each([

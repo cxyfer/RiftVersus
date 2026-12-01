@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { checkNullPass, constraintCases, kindGuardedForeignKeys, unreachableViolations } from "./fixtures/constraint-cases.js";
 import { createTemporarySqlite, readInventory, runSqliteCase, type TemporarySqlite } from "./fixtures/sqlite-cases.js";
@@ -11,8 +11,8 @@ const portedOfType = (...types: string[]) => inventory.constraints.filter((item)
 
 describeSqlite("sqlite constraint cases", () => {
   let sqlite: TemporarySqlite;
-  beforeAll(async () => { sqlite = await createTemporarySqlite({ parents: true }); });
-  afterAll(async () => { await sqlite.destroy(); });
+  beforeEach(async () => { sqlite = await createTemporarySqlite({ parents: true }); });
+  afterEach(async () => { await sqlite.destroy(); });
 
   it.each(constraintCases.map((entry) => [entry.name, entry] as const))("%s", async (_name, entry) => {
     const outcome = await runSqliteCase(sqlite.db, entry.table, entry.row);
