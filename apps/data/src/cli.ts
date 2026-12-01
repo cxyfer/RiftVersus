@@ -1,6 +1,6 @@
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
-import { createDb, migrateToLatest } from "@riftversus/database";
+import { createDb, createPostgresCanonicalRepository, migrateToLatest } from "@riftversus/database";
 import { createFilesystemObjectStore, LeaguepediaEndpointSchema, loadSyncConfig, validateSyncRequest, type SyncRequest } from "@riftversus/sync";
 import { openCanonicalRepository } from "./canonical.js";
 import { executeLeaguepediaSync } from "./sync-service.js";
@@ -161,15 +161,17 @@ export async function runDataCli(argv: readonly string[], environment: Record<st
 }
 
 async function runAcceptanceCommand(environment: Record<string, string | undefined>): Promise<void> {
-  // 選 SQLite 時不呼叫 loadSyncConfig（它要求 DATABASE_URL），只驗證本指令用到的值；PG 路徑的檢查不變
-  const approvedLeaguepediaEndpoint = environment.CANONICAL_SQLITE_PATH?.trim()
-    ? LeaguepediaEndpointSchema.parse(environment.LEAGUEPEDIA_ENDPOINT)
-    : loadSyncConfig(environment).leaguepedia.endpoint;
+  // 選 SQLite 時不呼叫 loadSyncConfig（它要求 DATABASE_URL），只驗證本指令用到的值
+  const config = environment.CANONICAL_SQLITE_PATH?.trim() ? null : loadSyncConfig(environment);
+  const approvedLeaguepediaEndpoint = config?.leaguepedia.endpoint ?? LeaguepediaEndpointSchema.parse(environment.LEAGUEPEDIA_ENDPOINT);
   if (!environment.OBJECT_STORE_DIR?.trim() || !environment.PUBLIC_SNAPSHOT_DIR?.trim()) throw new Error("SQLite acceptance requires OBJECT_STORE_DIR and PUBLIC_SNAPSHOT_DIR.");
   const directory = resolve(environment.PUBLIC_SNAPSHOT_DIR);
   const store = createFilesystemObjectStore(resolve(environment.OBJECT_STORE_DIR));
   const reviewedPath = environment.REVIEWED_ACCEPTANCE_PATH ?? fileURLToPath(new URL("../../../data/acceptance/leaguepedia-t1-lpl-worlds-bo5.json", import.meta.url));
-  const canonical = await openCanonicalRepository(environment);
+  // PG 路徑直接使用 loadSyncConfig 接受的連線字串，不經選擇器（選擇器把全空白值視為未設定）
+  const canonical = config === null
+    ? await openCanonicalRepository(environment)
+    : createPostgresCanonicalRepository(createDb({ databaseUrl: config.databaseUrl }));
   let result;
   try {
     result = await verifyCurrentSnapshot({ canonical, directory, store, approvedLeaguepediaEndpoint, reviewedPath });

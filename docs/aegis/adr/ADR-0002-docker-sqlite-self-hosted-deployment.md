@@ -279,6 +279,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - `verifyCurrentSnapshot` 改為接收呼叫端擁有的 `CanonicalReader`，不再接收 `databaseUrl`。`CanonicalReader` 新增 `findLatestDatasetVersion`、`findAcceptanceFacts`、`listFactAudits`、`findSourceObjectsByIds`、`listCurrentMediaOwners`；PG 版沿用原查詢，驗收規則與呼叫順序不變，兩個引擎的判定與 golden 逐位元組一致。
 - SQLite 版把 id 清單去重後分批，稽核列跨批合併後依 `audit_id` 排序；查詢另加 `fact_table IN (…)` 以使用 `fact_mutation_audits_fact_lookup`（CHECK 保證只有這兩個值）。
 - `data acceptance` 設定 `CANONICAL_SQLITE_PATH` 時不呼叫 `loadSyncConfig`，只驗證 `LEAGUEPEDIA_ENDPOINT`、`OBJECT_STORE_DIR`、`PUBLIC_SNAPSHOT_DIR`（`REVIEWED_ACCEPTANCE_PATH` 預設值不變）。public ID 缺漏不是 blocker，而是 `public ID missing` 錯誤，指令以非 0 結束且不寫入 canonical。
+- 沒有設定 `CANONICAL_SQLITE_PATH` 時，`data acceptance` 直接以 `loadSyncConfig` 回傳的 `databaseUrl` 建立 PG adapter，不經選擇器。base `b2033ce` 對照發現：全空白的 `DATABASE_URL` 通過 `loadSyncConfig`，原本回報連線錯誤，經選擇器後變成 `No canonical database is configured`；本項恢復原行為。
 
 **known-difference（`acceptance-blocker-engine-name`）**：兩個引擎共用驗收函式，`current-snapshot-acceptance.ts` 與 `acceptance.ts` 中含「PostgreSQL」的 blocker 文字維持原樣，SQLite 路徑也顯示「PostgreSQL」。改成引擎中立文字會改變 PG 路徑輸出（§5.3 凍結），也會迫使任務 2 的 golden 重新產生，因此接受這項訊息差異；P5 移除 PG 後再改。
 
