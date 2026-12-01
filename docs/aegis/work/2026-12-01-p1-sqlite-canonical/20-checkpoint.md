@@ -14,10 +14,10 @@
 | 7 current-snapshot acceptance | 完成 | `eaf7fdd` |
 | 8a archival acceptance（synthetic） | 完成 | `7d32e79` |
 | 9 legacy 工具、匯入與 parity | 完成 | `292951e`..`6659ff1` |
-| 8b 真實 checkpoint 證據 | 未開始（需私有資料） | |
+| 8b 真實 checkpoint 證據 | 最新 checkpoint parity 通過；真實 gen-4 證據未取得（合併條件待規格 PR #19） | 紀錄見 ADR-0002 |
 | 10 R-DATA-46 輸入清單 | 完成 | `31ce8ea`..`cb41283` 與後續斷言、文件修正 |
-| 11 ADR-0002 定稿 | 未開始 | |
-| 12 CI 與文件 | 未開始 | |
+| 11 ADR-0002 定稿 | 完成（`proposed`，P1 PR 核准後轉 `accepted`） | `e267ba8` 起 |
+| 12 CI 與文件 | 完成（新 job 尚未在真實 runner 執行；本機無 `actionlint`） | `a567adc`..`9180ac3` |
 
 ## 執行中的決定
 
@@ -34,3 +34,6 @@
 - 舊發布路徑對照（base `b2033ce` 對 `d97022a`）：除 `gameDetailsComplete` 修正外，PG 的匯出成品、acceptance、freshness、sync 結果一致；全空白 `DATABASE_URL` 的訊息差異已修（`34f7d42`）。需網路的 live sync 與未改動的 checkpoint／archive／site／publish／attempt 指令未對照。
 - 任務 9：`parity --source checkpoint` 強制 `--pages-manifest` 並比對 checkpoint 與 snapshot（計畫未要求，fail closed）；`--source local` 的輸入沿用 checkpoint 格式。細節見 ADR-0002。
 - 任務 10：`successor-check` 的清單版本 1 與嚴於規格的項目（授權列只認新增列、新增 audit 欄位須齊全等）記於 ADR-0002；P5 使用前以該節的限制為準。
+- 任務 8b（2026-12-01）：使用者授權以本機 `gh` 登入唯讀讀取資料 repo 的 Releases。lineage 起點的最新版本是 generation 8，沒有 gen-4 來源；使用者決定另開規格 PR（[#19](https://github.com/cxyfer/RiftVersus/pull/19)），P1 PR 如實列出未取得。
+- 任務 8b：本地雙審指出不能由單一 checkpoint 推論整條 lineage，已逐份查完 45 份 published checkpoint。條件 2（維運者盤點本機與離線備份）待使用者確認；本機舊 Docker volume 未讀取。
+- 任務 8b：私有目錄 `~/.local/share/riftversus-p1/` 保留 checkpoint、轉換結果、site 與報告；本次建立的 compose project、volume 與暫時 `.env` 已移除。

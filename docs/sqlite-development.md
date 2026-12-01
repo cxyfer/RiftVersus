@@ -201,7 +201,7 @@ read -rsp 'RIFTVERSUS_DATA_TOKEN: ' RIFTVERSUS_DATA_TOKEN && export RIFTVERSUS_D
 
 ### gen-4 archival 驗收
 
-目前 published lineage 沒有可取得的來源（見
+2026-12-01 查證：45 份 published checkpoint 沒有任何一份是可取得的來源（見
 [ADR-0002](aegis/adr/ADR-0002-docker-sqlite-self-hosted-deployment.md#p1-交給後續-phase-的重新驗證) 的重新驗證小節）。
 以下指令僅在取得來源時適用。
 

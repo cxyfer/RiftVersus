@@ -142,8 +142,10 @@ D11（已分岔本機資料的政策選擇與差異紀錄核准）尚待 P5 前�
 
 - **真實 gen-4 證據：未取得**（任務 8b，2026-12-01，查證紀錄見 Evidence References）。沒有 gen-4 轉換檔，也沒有它的 `canonicalSha256`；synthetic fixture 與最新 checkpoint 的結果都不是 gen-4 證據。
 - 現行規格 R-DATA-43 與計畫（任務 8b 驗收、§3 第 3 項）要求 gen-4 archival 為 `ready`，目前**未達成**。
-- 使用者決定另開規格 PR（分支 `docs/spec-gen4-evidence`，尚未合併、尚無 PR 編號）修正 R-DATA-43：沒有可取得的來源時，以 CI synthetic fixture 加最新 checkpoint parity 為證據。涵蓋缺口是不驗證 generation 4 的 dataset 狀態與當時的原始來源證據。
-- 該 PR 合併前，現行規格與計畫的合併條件仍未達成。本 ADR 不改寫需求。
+- 使用者決定另開規格 PR [#19](https://github.com/cxyfer/RiftVersus/pull/19)（尚未合併）修正 R-DATA-43：沒有可取得的來源時，以 CI synthetic fixture 加最新 checkpoint parity 為證據。涵蓋缺口是不驗證 generation 4 的 dataset 狀態與當時的原始來源證據。
+- #19 要求兩項成立條件才能記為「未取得」。條件 1（逐份檢查 published checkpoint）已核實，見 Evidence References；條件 2（維運者盤點本機與離線備份）**尚待維運者確認**。本機仍有未讀取過的舊 Docker volume。
+- #19 另要求 P5 進入第 5a 步前重新查證，不得沿用本紀錄。
+- #19 合併前，現行規格與計畫的合併條件仍未達成。本 ADR 不改寫需求。
 - 最新 checkpoint parity 已全部通過。
 
 ### P1 交給後續 phase 的重新驗證
@@ -154,7 +156,7 @@ D11（已分岔本機資料的政策選擇與差異紀錄核准）尚待 P5 前�
 | --- | --- | --- | --- |
 | R-DATA-42「acceptance 移植」要求以 production image 在沒有 PG 的環境跑正例 | 在沒有 PG 的 Node 環境跑正例與三種拒絕測試（任務 7） | P2（production image） | P2 的容器 E2E 任務以 production image 重跑同一組測試 |
 | R-DATA-42「乾淨 volume 驗收」 | 在新建的空目錄中，只以匯入產出（SQLite 檔與 `objects/`）跑 current snapshot（含來源與歷史結果）、媒體與 credits 驗收（任務 9 步驟 4 第 6 項） | P2（named volume 與 production image） | P2 的容器 E2E 任務在乾淨的 named volume 上以 production image 重跑同一組驗收 |
-| R-DATA-43 要求把轉換後的 gen-4 SQLite 存入私有備份集 | **真實 gen-4 證據：未取得**。只交付查證紀錄；沒有轉換檔、`canonicalSha256` 或私有位置可交接，本列的現行要求未達成 | P3（備份集，§7.7） | 現行要求是 P3 第一次 `backup create` 前把該檔案納入私有備份集並驗證 checksum，目前沒有檔案可納入。取得來源後，先依任務 8b 步驟 1 匯入（`import-postgres --gen-4`），再以 `LEAGUEPEDIA_ENDPOINT=https://lol.fandom.com/api.php node apps/data/dist/acceptance-cli.js --canonical <轉換後 SQLite> --objects <objects 目錄>` 驗收，把來源 ID、`input.canonicalSha256` 與完整重跑指令補入本列，之後才交給 P3 納入備份集（P5 之後仍可重跑）。現行 R-DATA-43 也要求 cutover 時驗收，因此 P5 承接同一個缺口，P5 計畫必須引用本列 |
+| R-DATA-43 要求把轉換後的 gen-4 SQLite 存入私有備份集 | **真實 gen-4 證據：未取得**。只交付查證紀錄；沒有轉換檔、`canonicalSha256` 或私有位置可交接，本列的現行要求未達成 | P3（備份集，§7.7） | 現行要求是 P3 第一次 `backup create` 前把該檔案納入私有備份集並驗證 checksum，目前沒有檔案可納入。取得來源後，先依任務 8b 步驟 1 匯入（`import-postgres --gen-4`），再以 `LEAGUEPEDIA_ENDPOINT=https://lol.fandom.com/api.php node apps/data/dist/acceptance-cli.js --canonical <轉換後 SQLite> --objects <objects 目錄>` 驗收，把來源 ID、`input.canonicalSha256` 與完整重跑指令補入本列，之後才交給 P3 納入備份集（P5 之後仍可重跑）。現行 R-DATA-43 也要求 cutover 時驗收，因此 P5 承接同一個缺口，P5 計畫必須引用本列；#19 合併後，P5 進入第 5a 步前依修正後的 R-DATA-43 重新查證 |
 | R-DATA-41 寫入 SQLite lineage `lseq=1` | 匯入產出一個獨立、經 `integrity_check`／`foreign_key_check` 的單一 SQLite 檔與 `objects/` 目錄（任務 9） | P2（lineage 與 `state.json`）；P3（`putImmutable` 的 fsync，R-ARCH-03） | P2 以該檔案建立 `db/lineage/1.sqlite`；P3 補齊 fsync 後重跑匯入演練 |
 | R-DEP-24「提交前切回單一檔案」 | `finalizeSingleFile(db)` helper 與測試（任務 3），匯入結束時使用（任務 9） | P2（lineage 提交） | P2 的提交流程改用同一個 helper，並以提交測試驗證 |
 | R-DEP-20 writer lock 取代 `withSyncAdvisoryLock`（含 §7.2 advisory lock 列的「併發測試」） | SQLite 路徑的鎖由呼叫端注入（§5.3 `packages/sync`），P1 以行程內鎖 `createInProcessLock` 實作並測試（任務 6） | P3（`/data/locks/writer.lock` 的 `flock`） | P3 的鎖與排程測試（§9.1「鎖與排程」） |
@@ -258,6 +260,18 @@ R-DEP-43 期限屆滿：刪除 `Dockerfile` 的 `legacy-tools` target、compose 
 | dataset_versions 清單 sha256 | `98646160a4656df834698387d3127688959b3b34e6638712057f1c71f0b1cdc9` |
 
 草稿 release `checkpoint-1-bootstrap-20261003` 的 database dump checksum 與上述相同。沒有 `canonicalSha256`、沒有 gen-4 轉換檔，本項不是 `ready`。
+
+同日另逐份還原所有 published checkpoint 的 database dump 到拋棄式 PG 17 查證（唯讀讀取 Release）：
+
+| 項目 | 結果 |
+| --- | --- |
+| 檢查的 published checkpoint（sequence 1～45） | 45 |
+| dump checksum 與 manifest 相符 | 45／45 |
+| `dataset_versions` 延續 parent | 45／45 |
+| pinned dataset version 的 generation | 每份都是 4 |
+| 最新 generation 範圍 | 8～81 |
+| 最新 dataset version 等於 pinned 的份數 | 0 |
+| 逐份清單 sha256 | `50ec580054ac8302bdd86b6e62ed8326188a1f29c998a0af3ef1a71aa1199060` |
 
 #### B. 最新 checkpoint parity：全部通過
 

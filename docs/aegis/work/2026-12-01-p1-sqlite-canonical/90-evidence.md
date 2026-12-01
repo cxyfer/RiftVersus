@@ -13,3 +13,16 @@
 | 任務 7、8a 之後 | `7d32e79` | 通過 | 1444 passed、0 skipped | 104 passed、0 skipped | netprofile、static E2E 通過 |
 | 舊路徑對照與 gate 修正之後 | `d97022a` | 通過 | 通過、0 skipped | 115 passed、0 skipped | netprofile、static E2E 通過 |
 | 同上（Node 24.22.2 容器） | `d97022a` | install、build、lint 通過 | 通過；canonical SQLite suite 依 gate skipped | 未跑 | netprofile 通過 |
+| 任務 9、10、12 之後 | `9180ac3` | 通過 | 1718 passed、0 skipped | 115 passed、0 skipped | netprofile 2、legacy 18、static E2E 6 passed；legacy-tools image 建置成功 |
+
+## 任務 8b（2026-12-01，legacy image 建置自 `352b98a`）
+
+checkpoint ID、checksum 與逐項結果見 [ADR-0002](../../adr/ADR-0002-docker-sqlite-self-hosted-deployment.md) 的 Evidence References。
+
+| 項目 | 結果 |
+| --- | --- |
+| `fetch-checkpoint`（最新）、`site-download`、`import-postgres`、`parity --source checkpoint` | 皆 exit 0；parity `passed` |
+| `import-postgres --gen-4`（sequence 1） | exit 1：最新 dataset version 不等於 pinned 版本 |
+| 45 份 published checkpoint 逐份還原查證 | dump checksum 全部相符、`dataset_versions` 全部延續 parent、無任何一份的最新版本是 pinned gen-4 |
+| token | 只在執行當下注入；私有目錄、log 與暫時 `.env` 掃描未找到 |
+
