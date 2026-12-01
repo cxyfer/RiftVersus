@@ -404,6 +404,13 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
         await expect(late).rejects.toThrow(SqliteScopeError);
         await trx.insertInto("source_objects").values(newSource()).execute();
       });
+      // 在下一個範圍的 fn 內直接使用：不得寫進新交易；被拒並污染該範圍，整筆回滾
+      let direct: unknown;
+      await expect(wrapper(db, async (trx) => {
+        await trx.insertInto("source_objects").values(newSource()).execute();
+        try { leaked[0]!.exec(insertSourceExec()); } catch (error) { direct = error; }
+      })).rejects.toThrow("SQLite write scope was poisoned and has been rolled back.");
+      expect(direct).toBeInstanceOf(SqliteScopeError);
       expect(await count("source_objects")).toBe(before + 1);
     },
   );
