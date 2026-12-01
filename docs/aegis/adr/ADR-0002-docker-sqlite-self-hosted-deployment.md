@@ -484,7 +484,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - `exportSnapshotFacts` 只在唯讀連線以讀取交易執行，不配置 public ID；缺少時拋 `PublicIdMissingError`（`public ID missing`）。writer adapter 呼叫時另開一條暫時的唯讀連線。
 - adapter 把同一連線上的所有操作串成單一佇列（範圍開著時其他 statement 會被拒，不排隊）。provider 鎖由呼叫端注入，P1 預設 `createInProcessLock()`（以 key 區分、不排隊，已持有回傳 `locked`），P3 換成 flock。adapter 不負責 migrate；唯讀模式要求檔案已存在。
 - legacy 匯入：21 張表在單一 `withHistoricalImport` 內依序寫入（`entities` 最先，kind trigger 不受 `defer_foreign_keys` 影響），`defer_foreign_keys=ON`，commit 前 `foreign_key_check` 有違反即整筆回滾。來源列欄位必須與預期完全相同；時間必須是文字（`Date` 只有毫秒，會丟微秒），任何 offset 正規化為 UTC 6 位小數；fold 欄位由來源欄位推導，來源不得自帶；reservation 表不匯入、不配置 public ID。
-- roster：PG 以單一 `INSERT … ON CONFLICT DO UPDATE` 寫入整份 `game_players`，同一 `(game_id, player_entity_id)` 出現兩次時（含完全相同的兩列、只差大小寫的 UUID）以 21000 拒絕並回滾。SQLite 分批 upsert，後一列會覆寫前一列，因此在 game ID 重映射與 side 檢查之後、upsert 之前整份檢查，訊息不同（`sqlite-rejection-map.ts` S22）。重映射後才撞在一起的 game ID 兩邊都先在 roster provenance 檢查失敗。
+- roster：PG 以單一 `INSERT … ON CONFLICT DO UPDATE` 寫入整份 `game_players`，同一 `(game_id, player_entity_id)` 出現兩次時（含完全相同的兩列、player UUID 只差大小寫）以 21000 拒絕並回滾。SQLite 分批 upsert，後一列會覆寫前一列，因此在 game ID 重映射與 side 檢查之後、upsert 之前整份檢查，訊息不同（`sqlite-rejection-map.ts` S22）。重映射後才撞在一起的 game ID，兩邊都先在 roster provenance 檢查失敗（PG 實測）。game UUID 只差大小寫時兩邊都拒絕但原因不同：PG 的 `rosterGameIds` 以原字串去重，先在 roster provenance 檢查失敗；SQLite 先正規化為小寫，由本檢查拒絕。
 - 授權列：`state` 一律 `historical`，`transaction_id`／`backend_pid` 寫入 `legacy_*`；SQLite 專用的 `id` 由 PG 複合主鍵的 sha256 決定性產生（UUIDv8 形式），同一份輸入重複匯入結果相同。
 
 ### 搜尋延遲與 FTS5 判定（任務 6 第二部分，2026-12-01）
