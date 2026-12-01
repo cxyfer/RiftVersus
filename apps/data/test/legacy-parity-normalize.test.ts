@@ -21,6 +21,46 @@ describeSqlite("legacy parity normalization", () => {
     expect(() => canonicalJson('{"a": 1} x')).toThrow(/trailing/u);
   });
 
+  it("keeps decimals that differ beyond double precision distinct", () => {
+    for (const [left, right] of [
+      ["1.000000000000000000001", "1.000000000000000000002"],
+      ["12345678901234567890.5", "12345678901234567890.25"],
+      ["9007199254740993.0", "9007199254740992.0"],
+      ["0.1000000000000000000000001", "0.1"],
+      ["1e-400", "0"],
+      ["1.0000000000000000000001e-7", "1e-7"],
+    ] as const) {
+      expect(canonicalJson(`{"v": [${left}]}`), `${left} and ${right}`).not.toBe(canonicalJson(`{"v": [${right}]}`));
+    }
+    const types = legacySourceColumnTypes("fact_mutation_audits");
+    const audit = (ratio: string) => ({ audit_id: "1", fact_table: "series_facts", fact_id: "11111111-1111-4111-8111-111111111111", source_object_id: null, override_application_id: null, changed_at: "2026-07-13T01:02:04.000000Z", old_payload: "{}", new_payload: `{"ratio": ${ratio}}` });
+    expect(diffTables(
+      normalizeTable("fact_mutation_audits", types, [audit("1.000000000000000000001")]),
+      normalizeTable("fact_mutation_audits", types, [audit("1.000000000000000000002")]),
+    )).toEqual(['fact_mutation_audits {"audit_id":"1"}: new_payload differ']);
+  });
+
+  it("writes one canonical form for every notation of the same number", () => {
+    // PG jsonb 輸出不含指數並保留小數尾零；SQLite 端可能是任何合法寫法
+    for (const [expected, ...texts] of [
+      ["1.5", "1.50", "1.5", "15e-1", "0.15E1", "150e-2", "1.5000000000000000000000"],
+      ["100", "100", "1e2", "1.00e+2", "100.000"],
+      ["0", "0", "-0", "0.000", "-0.0", "0e5"],
+      ["10000000000000000000000", "10000000000000000000000", "1e22", "10000000000000000000000.00"],
+      ["9223372036854775807", "9223372036854775807", "9223372036854775807.0", "9.223372036854775807e18"],
+      ["-1.5e-7", "-0.00000015", "-1.5e-7", "-15E-8"],
+      ["1.000000000000000000001", "1.000000000000000000001", "1000000000000000000001e-21"],
+    ]) {
+      for (const text of texts) expect(canonicalJson(text!), text).toBe(expected);
+    }
+    // double 能精確表示的非整數寫法與 encodeJson 相同
+    for (const text of ["0.000001", "1e-7", "1.25e-7", "123.456", "-2.5", "5e-324", "0.1", "1234567.875"]) {
+      expect(canonicalJson(text), text).toBe(JSON.stringify(JSON.parse(text)));
+    }
+    expect(() => canonicalJson("1e400")).toThrow(/out of range/u);
+    expect(() => canonicalJson("-1.5E999999999999999999")).toThrow(/out of range/u);
+  });
+
   it("compares times as UTC text with six fractional digits and never at millisecond precision", () => {
     expect(normalizeValue("timestamp", "2026-07-01T00:00:00.123456Z", "t")).toBe("2026-07-01T00:00:00.123456Z");
     for (const value of ["2026-07-01T00:00:00.123Z", "2026-07-01T00:00:00Z", "2026-07-01T08:00:00.123456+08:00", "2026-07-01 00:00:00.123456Z"]) {

@@ -87,7 +87,7 @@ type Tables = Readonly<Record<LegacyTable, TableState>>;
 
 const categoryChecks = { A: "append-only", B: "insert-only", C: "mutable-columns", D: "fact-audit-chain", E: "game-players" } as const;
 
-// 浮點數在正規化時會經過 double，兩個不同的值可能折疊成相同；canonical 的 JSON 欄位沒有浮點數，出現就拒絕
+// canonical 的 JSON 欄位沒有浮點數，出現就拒絕（加嚴規則；正規化本身以十進位無損比較）
 const jsonStrings = /"(?:[^"\\]|\\.)*"/gu;
 const inexactNumber = /\d[.eE]/u;
 

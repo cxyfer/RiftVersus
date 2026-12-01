@@ -1,6 +1,6 @@
 // R-DATA-42 逐表比對的正規化（P1 計畫任務 9 步驟 4 第 2 項）。純函式，不連任何資料庫；
 // PG 端與 SQLite 端都經同一組函式，雜湊相等才代表內容相等。
-// - JSON：穩定鍵序重新序列化（鍵序同 encodeJson：整數索引鍵在前，其餘依字典序）；整數不經 Number，保留超出 double 的值。
+// - JSON：穩定鍵序重新序列化（鍵序同 encodeJson：整數索引鍵在前，其餘依字典序）；數字不經 Number，以十進位無損正規化。
 // - 時間：UTC、6 位小數的文字逐字比對，不轉成毫秒；格式不符直接列為差異。
 // - 整數（含 BigInt）一律十進位字串；boolean 一律 1/0。
 import { createHash } from "node:crypto";
@@ -65,7 +65,7 @@ export class NormalizationError extends Error {
 const timestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/u;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/u;
 const integerPattern = /^-?\d+$/u;
-const numberPattern = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/uy;
+const numberPattern = /(-?)(0|[1-9]\d*)(?:\.(\d+))?(?:[eE]([+-]?\d+))?/uy;
 const arrayIndex = /^(?:0|[1-9]\d*)$/u;
 
 /** JS 物件列舉順序：陣列索引鍵依數值遞增，其餘依插入順序（此處為字典序）。與 encodeJson 一致。 */
@@ -76,7 +76,29 @@ function jsKeyOrder(keys: readonly string[]): string[] {
   return [...indexes, ...names];
 }
 
-/** JSON 文字的穩定序列化；整數保留原值（十進位正規形），非整數依 double 表示，與 encodeJson(JSON.parse(x)) 相同。 */
+/**
+ * 帶小數點或指數的數字字面值的無損正規形，只由數值決定（1.50、1.5、15e-1 相同）。整數值寫成完整位數
+ * （與整數字面值相同）；非整數的寫法與 JSON.stringify 一致，但保留全部有效位數。呼叫端已確認數值落在
+ * double 的有限範圍內，因此整數值的展開長度有上限。
+ */
+function canonicalDecimal(sign: string, integer: string, fraction: string, exponent: string): string {
+  const digits = integer + fraction;
+  let start = 0;
+  while (digits[start] === "0") start += 1;
+  let end = digits.length;
+  while (end > start && digits[end - 1] === "0") end -= 1;
+  if (start === end) return "0";
+  const significant = digits.slice(start, end);
+  // 數值 = 0.<significant> × 10^point
+  const point = BigInt(exponent) + BigInt(integer.length - start);
+  if (point >= BigInt(significant.length)) return `${sign}${significant}${"0".repeat(Number(point) - significant.length)}`;
+  if (point > 0n) return `${sign}${significant.slice(0, Number(point))}.${significant.slice(Number(point))}`;
+  if (point > -6n) return `${sign}0.${"0".repeat(Number(-point))}${significant}`;
+  const rest = significant.length > 1 ? `.${significant.slice(1)}` : "";
+  return `${sign}${significant[0]!}${rest}e${(point - 1n).toString()}`;
+}
+
+/** JSON 文字的穩定序列化；數字保留原值（十進位正規形）。安全整數與 double 可精確表示的非整數，結果同 encodeJson(JSON.parse(x))。 */
 export function canonicalJson(text: string): string {
   let index = 0;
   const fail = (message: string): never => { throw new NormalizationError(`Invalid JSON at offset ${index}: ${message}`); };
@@ -138,9 +160,10 @@ export function canonicalJson(text: string): string {
     if (match === null) return fail("unexpected token");
     index += match[0].length;
     if (integerPattern.test(match[0])) return BigInt(match[0]).toString();
-    const number = Number(match[0]);
-    if (!Number.isFinite(number)) fail("number out of range");
-    return JSON.stringify(number);
+    // Number 只用來維持原有的範圍限制，不參與比較
+    if (!Number.isFinite(Number(match[0]))) fail("number out of range");
+    const [, sign = "", integer = "", fraction = "", exponent = "0"] = match;
+    return canonicalDecimal(sign, integer, fraction, exponent);
   };
   const result = value();
   whitespace();

@@ -2,7 +2,7 @@
 // 兩個 CHECKPOINT_TEST_* DB 與 postgres-checkpoint integration 共用：每個案例先重建 schema，不依賴外部 reset。
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -19,7 +19,7 @@ import { readPostgresCanonical } from "../src/legacy/postgres-rows.js";
 import { tableDigests } from "../src/legacy/normalize.js";
 import { readSqliteCanonical } from "../src/legacy/sqlite-rows.js";
 import {
-  approvedEndpoint, goldenObjects, goldenReviewed, insertCanonicalRows, packCheckpoint, repositoryRoot, resetDatabase, runLegacy, runNode, syntheticFixture, type CliResult,
+  approvedEndpoint, goldenObjects, goldenReviewed, insertCanonicalRows, packCheckpoint, repositoryRoot, resetDatabase, runLegacy, runNode, syntheticFixture, writeCanonical, type CliResult,
 } from "./support/legacy-postgres.js";
 
 const sourceUrl = process.env.CHECKPOINT_TEST_SOURCE_DATABASE_URL!;
@@ -166,6 +166,48 @@ describe("legacy import-postgres and parity", () => {
     expect(result.code).toBe(0);
     expect(report.items.export.reference).toEqual({ kind: "legacy-export", snapshotId: report.items.export.postgresSnapshotId });
     expect(report.items.export.sqliteSnapshotId).toBe(report.items.export.postgresSnapshotId);
+  });
+
+  it("carries audit decimals beyond double precision byte for byte and compares them without loss", async () => {
+    const audit = syntheticRowsFile.fact_mutation_audits![0]!;
+    const payload = '{"ratio": 1.000000000000000000001, "scaled": 1.50, "tiny": 0.00000015, "generation": 9223372036854775807}';
+    await withSource(async (db) => {
+      await migrateToLatest(db);
+      await insertCanonicalRows(db, syntheticRowsFile, {
+        transform: (table, row) => (table === "fact_mutation_audits" && row.audit_id === audit.audit_id ? { ...row, new_payload: payload } : row),
+      });
+    });
+    const input = join(root, "checkpoint");
+    await packCheckpoint({ databaseUrl: sourceUrl, objects: join(syntheticFixture, "objects"), directory: input, id: "checkpoint-legacy-decimal" });
+    const out = join(root, "imported");
+    expect((await importCheckpoint("local", input, out)).stderr).toBe("");
+
+    const target = createDb({ databaseUrl: targetUrl });
+    let rows;
+    try { rows = (await readPostgresCanonical(target)).rows; } finally { await target.destroy(); }
+    const stored = String(rows.fact_mutation_audits.find((row) => String(row.audit_id) === String(audit.audit_id))!.new_payload);
+    for (const text of ["1.000000000000000000001", "1.50", "0.00000015", "9223372036854775807"]) expect(stored).toContain(text);
+    const sqlite = await readSqliteCanonical(join(out, "canonical.sqlite"));
+    // 匯入原樣保存 PG 的 jsonb 文字，不經 JS number
+    expect(sqlite.raw.fact_mutation_audits.find((row) => String(row.audit_id) === String(audit.audit_id))!.new_payload).toBe(stored);
+
+    /** 以改過的 payload 重建匯入產出（報告 checksum 同步更新），回傳 parity 的逐表結果。 */
+    const parityWith = async (name: string, newPayload: string) => {
+      const directory = join(root, name);
+      await cp(out, directory, { recursive: true });
+      const canonical = join(directory, "canonical.sqlite");
+      await rm(canonical);
+      await writeCanonical(canonical, { ...rows, fact_mutation_audits: rows.fact_mutation_audits.map((row) => (String(row.audit_id) === String(audit.audit_id) ? { ...row, new_payload: newPayload } : row)) });
+      const importReport = JSON.parse(await readFile(join(directory, "import-report.json"), "utf8")) as ImportReport;
+      importReport.sqlite = { ...importReport.sqlite!, sha256: sha256(canonical) };
+      await writeFile(join(directory, "import-report.json"), JSON.stringify(importReport));
+      return (await parity(["--source", "local", "--imported", directory, "--reviewed", syntheticReviewed])).report;
+    };
+    const equivalent = await parityWith("equivalent", stored.replace("1.50", "15e-1").replace("0.00000015", "1.5E-7"));
+    expect(failedItems(equivalent)).toEqual({});
+    const different = await parityWith("different", stored.replace("1.000000000000000000001", "1.000000000000000000002"));
+    expect(Object.keys(failedItems(different))).toEqual(["tables"]);
+    expect(different.items.tables.differences.join("\n")).toContain("new_payload differ");
   });
 
   it("stops on a missing entity public ID without writing to PostgreSQL", async () => {
