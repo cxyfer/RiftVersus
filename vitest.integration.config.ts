@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
@@ -7,5 +7,7 @@ export default defineConfig({
     // cannot cross Vitest timeouts into schema teardown.
     fileParallelism: false,
     include: ["test/**/*.integration.test.ts", "apps/*/test/**/*.integration.test.ts", "packages/*/test/**/*.integration.test.ts"],
+    // legacy 匯入與 parity 只由 vitest.legacy.config.ts 執行（P1 計畫任務 9）
+    exclude: [...configDefaults.exclude, "apps/data/test/legacy-*.integration.test.ts"],
   },
 });
