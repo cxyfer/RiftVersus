@@ -241,3 +241,27 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - adapter 把同一連線上的所有操作串成單一佇列（範圍開著時其他 statement 會被拒，不排隊）。provider 鎖由呼叫端注入，P1 預設 `createInProcessLock()`（以 key 區分、不排隊，已持有回傳 `locked`），P3 換成 flock。adapter 不負責 migrate；唯讀模式要求檔案已存在。
 - legacy 匯入：21 張表在單一 `withHistoricalImport` 內依序寫入（`entities` 最先，kind trigger 不受 `defer_foreign_keys` 影響），`defer_foreign_keys=ON`，commit 前 `foreign_key_check` 有違反即整筆回滾。來源列欄位必須與預期完全相同；時間必須是文字（`Date` 只有毫秒，會丟微秒），任何 offset 正規化為 UTC 6 位小數；fold 欄位由來源欄位推導，來源不得自帶；reservation 表不匯入、不配置 public ID。
 - 授權列：`state` 一律 `historical`，`transaction_id`／`backend_pid` 寫入 `legacy_*`；SQLite 專用的 `id` 由 PG 複合主鍵的 sha256 決定性產生（UUIDv8 形式），同一份輸入重複匯入結果相同。
+
+### 搜尋延遲與 FTS5 判定（任務 6 第二部分，2026-12-01）
+
+**判定：不實作 FTS5 `trigram`。** `searchEntities` 的 canonical name、slug、alias、player ID 四種查詢都遠低於 500 ms。
+
+量測方式（`packages/database/test/sqlite-query-plan.test.ts`）：規模同 `query-plan.integration.test.ts`（100,000 筆干擾 entities 加 100,000 筆 alias、5,000 場干擾 series／game、10,000 筆 game players，另含 comparison fixture）；唯讀連線、不執行 `ANALYZE`；暖機 1 次後取 10 次。環境：Node 24.12.0（SQLite 3.50.4）、WSL2、8 vCPU。
+
+| 查詢 | 中位數 | 最大值 | 預算 |
+| --- | --- | --- | --- |
+| 搜尋 canonical name | 51.8 ms | 57.6 ms | 500 ms |
+| 搜尋 slug | 53.9 ms | 56.3 ms | 500 ms |
+| 搜尋 alias | 55.8 ms | 58.9 ms | 500 ms |
+| 搜尋 player ID | 50.1 ms | 51.2 ms | 500 ms |
+| avatar identity | 0.3 ms | 0.4 ms | 250 ms |
+| 比較（candidate／summary） | 0.8／0.4 ms | 0.9／0.4 ms | 500 ms |
+| 比較（direct games） | 0.4 ms | 0.5 ms | 750 ms |
+
+**query plan**：
+
+- 子字串 `LIKE` 無法以索引定位，`entities`（三個 fold 欄位）與 `entity_aliases` 的候選查詢是整表掃描，屬預期；候選以主鍵回查 `entities`。因此不沿用 PG「不得 Seq Scan」的斷言。
+- 可見性子查詢使用四個 `series_facts_side_*_lookup` 索引與 `game_players_player_game_lookup`；avatar identity 走 `entities` 主鍵。
+- 比較查詢的修正：`matched_series` 在 direct games 查詢中被 planner 改成整表掃描 `game_facts`（5,000 場時 10.8 ms，隨比賽數線性成長）。改以 `CROSS JOIN` 固定由 `participant_games` 驅動後為 0.4 ms；輸出不變（golden 與 repository 測試通過）。
+
+**未量測**：`media_assets` 的 current 媒體以 SQLite 自動索引（只含 `is_current`）連接，成本隨「可見匹配實體數 × current 媒體數」成長；上述四種查詢各只匹配一個實體，沒有涵蓋大量匹配的寬鬆查詢詞。
