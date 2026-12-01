@@ -3,45 +3,132 @@
 Status: `proposed`
 Date: `2026-12-01`
 
-> 草稿。由 P1 任務 1 建立，任務 3、6 等任務往「P1 執行紀錄」追加，任務 11 定稿。定稿前本文件不構成已生效的決策。
-
 ## Source Evidence
 
-- 已合併的規格 `docs/aegis/specs/2026-11-22-docker-sqlite-ui-refactor.md`（`main` 的 `08c2f88`）：§3 決策點 D1～D11、§4 Baseline 與 ADR 對照、§7 資料需求。
+- 已合併的規格 `docs/aegis/specs/2026-11-22-docker-sqlite-ui-refactor.md`（`main` 的 `08c2f88`）：§3 決策點 D1～D11、§4 Baseline 與 ADR 對照、§7 資料需求、§10 退場清單、§11 分階段計畫、§13 Contract changes。
 - P1 實作計畫 `docs/aegis/plans/2026-11-29-p1-sqlite-canonical.md`。
+- P1 分支 `feat/p1-sqlite-canonical` 的實作與測試；各任務的定案、量測與已知差異記在本文件末尾的「P1 執行紀錄」。
 - 任務 1 驅動 spike（2026-12-01，Node 24.12.0）：結論固定為 `packages/database/test/sqlite-driver.test.ts`；spike 腳本已依計畫刪除，數據記在下方「R-DATA-03 驅動定案」。
+- 任務 8b 的真實 checkpoint 驗收（2026-12-01，legacy image 建置自 commit `352b98a`）：gen-4 archival 證據未取得，最新 checkpoint parity 全部通過，見 Evidence References。
 
 ## Context
 
 現行架構以 GitHub Actions `publish.yml` 為唯一排程寫入者，PostgreSQL 只是暫時性的 ingestion／restore 工具，持久資料靠私有 checkpoint Release，瀏覽器以 `sql.js-httpvfs` 查詢 Pages 上的 SQLite（ADR-0001 2026-10-03 amendment）。使用者要求改為單一 Docker image 部署、SQLite 成為唯一資料庫、移除 Actions 發布方式並重新設計前端（規格 §1）。ingestion 與 serving 使用兩種引擎、每次 sync 還原完整 PG dump，是目前主要的維運成本。
 
+遷移分成 P1～P5（規格 §11）。P1 只讓 SQLite canonical 與 PG 實作並存，生產環境在 P5 cutover 之前仍由 `publish.yml` 與 Pages 提供。
+
 ## Decision
 
-（草稿，任務 11 依 P1～P5 的實際結果定稿。）
+本 ADR 目前是 `proposed`。**P1 PR 核准後才改為 `accepted`**；在此之前不構成已生效的決策。P1 PR 的合併條件由計畫 §3 決定，其中 gen-4 archival 一項在現行規格下未達成（見 Consequences 的「P1 合併條件現況」）；其餘條件以 P1 PR 的證據為準，本 ADR 不代為判定。
 
-依規格 §4 的對照表，逐條取代 ADR-0001 中標為「取代」或「重新引入」的條款：
+### 目標決策與生效 phase
 
-- 持久資料改由 volume 上的 SQLite canonical lineage 與備份集擁有；既有 Releases 改為遷移來源與歷史證據。
-- `apps/data` 的儲存改為 SQLite；PostgreSQL 只留在 legacy 工具 image，P5 後移除。
-- 公開查詢改由 `apps/server` 以 `node:sqlite` 唯讀開啟已發布的 release，移除 HTTPVFS（D5）。
-- 單一 production image 的 `worker` 擁有排程與 writer lock，取代 `publish.yml`（D2、D3）。
-- ADR-0001 關於 facts provider、媒體權利與生成頭像的決策不變。
+持久資料由 volume 上的 SQLite canonical lineage 與備份集擁有，SQLite 是唯一的資料庫；單一 production image 的 `web` 提供網站與 `/api/v1`，`worker` 擁有排程與寫入。各部分依下表生效：
 
-P1 範圍內已定案的子決策：
+| 生效時點 | 內容 |
+| --- | --- |
+| P1 | SQLite canonical（驅動、baseline、寫入保證、repositories、golden oracle、archival acceptance 移植）與 legacy 工具 image；與 PG 並存，不改變生產發布路徑 |
+| P2 | `apps/server` 與 `/api/v1`、release／lineage／state 機制、production Dockerfile 與 compose、runtime base path |
+| P3 | `worker`、排程、writer lock、attempt、備份集、`run media --pack` |
+| P5 cutover 完成時 | 取代 GitHub Actions 發布、GitHub Pages、私有 checkpoint Release 與 HTTPVFS 的條款 |
 
-- **R-DATA-03 驅動**：採用 Node 內建 `node:sqlite`，搭配自寫的 Kysely adapter（`SqliteDialect` 的 `SqliteDatabase` 介面）。Node 鎖定 `24.12.x`（`.node-version` 為 `24.12.0`），每次升級都要跑完整測試。理由與證據見下方「R-DATA-03 驅動定案」。
+**各條生效之前，ADR-0001（含 2026-10-03 amendment）仍是生產路徑的依據。** P2、P3 完成的元件在 cutover 之前只用於開發、CI 與 shadow run，不取代生產 owner。
+
+### 取代與重新引入的 ADR-0001 條款
+
+以下逐列對應規格 §4 中標為「取代」或「依本次需求變更，刻意重新引入」的條目；另列「取代傳輸方式，保留 gate」的審閱媒體一列。
+
+#### 1. 持久化資料的 owner（取代）
+
+- 原條款：私有 immutable checkpoint Release 擁有持久化資料（ADR-0001 Compatibility Boundary）。
+- 新相容契約：volume 上的 canonical lineage 與備份集擁有持久化資料（§5.2、§7.7）。備份集可在沒有 `/data` 的情況下還原當時的 head 與 serving（R-DATA-50～R-DATA-53）；異地保存由維運者同步整個 `backups/`（D4）。既有 Releases 改為遷移來源與歷史證據。
+- 生效 phase：canonical 格式在 P1；lineage／state 在 P2；備份集在 P3；取代舊 owner 在 P5 cutover 完成時。
+- 終止條件與退場時點：P5 依 R-DATA-46 凍結舊 writer、鎖定 checkpoint 並重新遷移。第 5b 步之前可把 `PUBLISH_ENABLED` 改回 `true` 退回舊路徑；之後不回到 Actions。Release 版的寫入模組在 P5 刪除（§10），既有 Releases 永久保留、不刪除。
+
+#### 2. `apps/data` 的儲存與 PostgreSQL（取代）
+
+- 原條款：`apps/data` 擁有一次性的 import／acceptance／export；PostgreSQL 只是暫時性工具。
+- 新相容契約：`apps/data` 的指令保留，儲存改為 SQLite；PostgreSQL 只出現在 legacy 工具 image（R-DATA-40）。
+- 生效 phase：P1 提供 SQLite repositories，`snapshot export` 與 `acceptance` 可唯讀讀取 SQLite；`sync`、`backfill`、`media`、`freshness` 在 P1 仍只走 PG，SQLite 寫入入口在 P3 的 `run`。取代生產路徑在 P5 cutover 完成時。
+- 終止條件與退場時點：P5 刪除 `packages/database` 的 PG 實作與 `pg` 依賴（§10）；legacy 工具 image 在 R-DEP-43 期限屆滿後刪除。
+
+#### 3. PostgreSQL migrations、archival acceptance 與差異 oracle（取代）
+
+- 原條款：ADR-0001 Retirement Impact「Retain PostgreSQL migrations, archival acceptance and differential test oracle」。
+- 新相容契約：migrations 在 P5 之前保留原位；archival acceptance 移植到 SQLite（R-DATA-43）；差異 oracle 改為凍結的 golden fixture，SQLite 路徑必須持續產生相同輸出，P5 之後仍可重跑。
+- 生效 phase：archival acceptance 移植與 golden 在 P1；migrations 封存與 PG 差異測試移除在 P5。
+- 終止條件與退場時點：P5 把 migrations 移到 `docs/archive/postgres-migrations/`，以 golden 取代 PG 差異測試後刪除後者。規格要求 archival acceptance 以固定的歷史 checkpoint（gen-4）驗收；P1 沒有取得真實 gen-4 證據，目前只有 synthetic fixture 的驗收（見 Consequences）。
+
+#### 4. 瀏覽器查詢與 HTTP API（取代，D5）
+
+- 原條款：ADR-0001「Browser queries execute … sql.js-httpvfs … No HTTP API … survives」。
+- 新相容契約：`apps/server` 以 `node:sqlite` 唯讀開啟已發布的 release，經 `/api/v1` 提供查詢並重用 `@riftversus/domain`。回應綁定 release（R-API-01、R-API-02）；URL 參數、schema v3 與快照內的媒體 URL 格式不變。
+- 生效 phase：server 與 API 在 P2；取代生產查詢路徑在 P5 cutover 完成時。
+- 終止條件與退場時點：P2～P4 期間 `apps/web` 保留 `build:pages`（HTTPVFS）供 `publish.yml` 使用（R-WEB-01）；P5 移除 `build:pages`、`static-runtime`、`snapshot-client`、`sql.js-httpvfs` 與 static E2E。
+
+#### 5. server、application Docker carriers 與 resident scheduler（重新引入）
+
+- 原條款：ADR-0001 Retirement Impact「Delete Fastify/server workspace, application Docker carriers, resident cron scheduler」。
+- 新相容契約：依本次需求變更刻意重新引入新的 `apps/server`、Dockerfile 與 worker 排程。只有一個 production image，`web` 與 `worker` 使用同一個 image ID（G1），由部署主機從已審核的 git revision 建置（D2）。**不恢復 PostgreSQL、S3 或 MinIO 依賴**；HTTP 框架與排程函式庫在 P2／P3 選定，不要求沿用 Fastify。
+- 生效 phase：`apps/server` 與 production Dockerfile 在 P2；worker 排程在 P3；用於生產在 P5 cutover。P1 只加入暫時性的 `legacy-tools` target 與 `legacy-import` profile，不是 application carrier。
+- 終止條件與退場時點：重新引入的元件是新的長期 owner，沒有到期日；原刪除條款對各元件自其生效 phase 起不再適用。
+
+#### 6. 排程發布者（取代，D3）
+
+- 原條款：`publish.yml` 是單一的排程 publisher。
+- 新相容契約：`worker` 加 writer lock（§6.3、R-DEP-20）是唯一的寫入者。預設內建排程（UTC `17 19 * * *` current、`47 20 * * 6` history），可改用主機 timer 呼叫 `schedule tick`；每種 run kind 各保留一筆 pending（D10）。`ci.yml` 只做驗證，不持有生產 secret，也不部署（D1）。
+- 生效 phase：worker 在 P3（shadow volume，`publish.yml` 仍是唯一生產寫入者）；取代在 P5 cutover 完成時。
+- 終止條件與退場時點：R-DATA-46 第 2 步停用 `publish.yml`（`PUBLISH_ENABLED=false`）。新 writer 的第一次提交通過 R-OPS-07 後，另開 PR 刪除 `publish.yml`（§9.3）。
+
+#### 7. 公開網站（取代，D6）
+
+- 原條款：GitHub Pages 提供公開網站。
+- 新相容契約：`web` 容器提供網站，base path 由 `PUBLIC_BASE_PATH` 決定（預設 `/`），TLS 與網域由維運者的 reverse proxy 負責（D7）。舊 origin 的 Pages 改由 `gh-pages` 分支發布遷移頁，保留分享連結、保存比較轉移與 JSON 下載（§8.6）。
+- 生效 phase：容器在 P2 建置；取代在 P5 cutover 完成時。
+- 終止條件與退場時點：遷移頁至少保留 12 個月（R-WEB-10）。緊急復原舊靜態 site 的能力依 R-DEP-43，cutover 後 30 天終止（見 Compatibility Boundary）。
+
+#### 8. 審閱媒體的傳輸方式（取代傳輸方式，保留 gate，D9）
+
+- 原條款：審閱過的圖片存放在私有 immutable media Release，publication 時校驗。
+- 新相容契約：`riftversus run media --pack <zip>` 匯入受審 ZIP 到本機 object store；受信任的 checksum 只來自 repo 中已審閱的 `data/overrides/media.json`（R-DATA-31）。發布資格 gate 不變（R-DATA-30）；執行期不需要 GitHub token。
+- 生效 phase：`run media --pack` 在 P3；取代在 P5 cutover 完成時。
+- 終止條件與退場時點：P5 刪除 Release 版的 `media-archive` writer。legacy 匯入仍可依遷移輸入自身的 manifest 與權利紀錄，從私有 media Release 補取缺少的審閱媒體（R-DATA-41），該能力隨 legacy 工具 image 刪除。既有 media Releases 保留。
+
+### 不變的決策
+
+ADR-0001 關於 facts provider、媒體權利與生成頭像的決策（含各 amendment）不變：Leaguepedia 是唯一的自動 facts provider；只發布有授權或有結構化 editorial rights basis 的媒體，其他一律 fail closed；生成頭像只是呈現輸出，不構成 provenance。規格 §4 標為「保留」的條目（reviewed mapping 的 fail closed、competition map、失敗 attempt 不得作為還原基礎、正規化 SQLite 擁有公開查詢、public ID 的持久擁有權、分享／保存／匯出為 client 功能）一併沿用。
+
+### P1 定案的子決策
+
+量測、理由與限制見「P1 執行紀錄」。
+
+- **R-DATA-03 驅動**：Node 內建 `node:sqlite` 加自寫的 Kysely adapter（`SqliteDialect` 的 `SqliteDatabase` 介面）。Node 鎖定 `24.12.x`（`.node-version` 為 `24.12.0`），每次升級都要跑完整測試。
+- **事實修改授權**（R-DATA-10）：依計畫任務 4a「授權機制定案」實作；防護範圍與信任邊界以該處第 7 點為準，不另重述。
+- **R-DEP-24 的補充**：writer 另設 `recursive_triggers=ON`，使 `REPLACE` 造成的刪除也觸發 DELETE trigger。
+- **搜尋**（§7.2、§14）：不實作 FTS5 `trigram`，使用 fold 欄位的 `LIKE`。
+- **已知差異**：PG 與 SQLite 的值域差異登記在 `sqlite-constraint-map.ts`；兩個引擎共用的 acceptance blocker 文字維持含「PostgreSQL」。
+- **比規格或 PG 更嚴的行為**：fact 不可刪除；repository 與 legacy 匯入拒絕 U+0000。
 
 ## Alternatives Considered
 
-- `better-sqlite3` 12.11.1 加 Kysely 官方 `SqliteDialect`：拒絕。決定性原因是它沒有 authorizer API，無法提供任務 4a 定案第 2 點要求的「交易控制由 wrapper 獨占」。另外它預設讀取超出 safe range 的整數時靜默失真（sentinel 讀成 `9223372036854776000`），開啟 `safeIntegers(true)` 才能精確讀回，預設不是 fail closed。其餘項目與 `node:sqlite` 等價，延遲同一量級。
+- `better-sqlite3` 12.11.1 加 Kysely 官方 `SqliteDialect`：拒絕。決定性原因是它沒有 authorizer API，無法提供任務 4a 定案第 2 點要求的「交易控制由 wrapper 獨占」。另外它預設讀取超出 safe range 的整數時靜默失真（sentinel 讀成 `9223372036854776000`），開啟 `safeIntegers(true)` 才能精確讀回，預設不是 fail closed。其餘第 1～12 項與 `node:sqlite` 等價，延遲同一量級。
 - 保留 PostgreSQL 作為 canonical、只把 serving 改成 SQLite：拒絕，與規格 G2 衝突。
+- FTS5 `trigram`：P1 不採用；量測的四種查詢都遠低於預算。
+- 保留 HTTPVFS，容器只提供靜態檔與 Range（D5 替代方案）：不採用。有 server 後查詢放在 server 端更簡單、也更容易觀測。
+- 保留 `release-store` 作為異地備份 adapter（D4 替代方案）：不採用，避免長期保存 `RIFTVERSUS_DATA_TOKEN`。
+- worker 直接讀取私有 media Release（D9 替代方案）：不採用，執行期不持有 GitHub token。
+- 直接停用 Pages（D6 替代方案）：不採用，會讓分享連結與使用者的 localStorage 失效。
+- 主機 cron／systemd timer 排程（D3 替代方案）：不是預設，但保留支援（`WORKER_SCHEDULE=off` 加 `schedule tick`）。
+
+D11（已分岔本機資料的政策選擇與差異紀錄核准）尚待 P5 前由使用者決定（計畫 §4），本 ADR 不代為核准。
 
 ## Consequences
 
 - `node:sqlite` 仍是 experimental：執行時輸出 `ExperimentalWarning: SQLite is an experimental feature`，測試中預期出現、不視為失敗，也不隱藏其他警告（`sqlite-driver.test.ts` 第一個測試斷言只有這一則警告）。
 - Node 小版本與內建 SQLite 版本（24.12.0／3.50.4）綁定。`publish.yml` 在 P1 仍為 `24.x`，pnpm 10.28.0 對根 `engines.node` 不符只輸出 `WARN Unsupported engine`、exit 0（2026-12-01 實測；`--config.engine-strict=true` 時 exit 1）。P1 不啟用 `engine-strict`。
 - `publish.yml`（`:84`）在存取生產封存前以浮動的 `24.x`（2026-12-01 npm 上最新為 24.23.0）執行 `pnpm test`。基線的靜態匯出路徑（`apps/data/src/export-snapshot.ts`）與其測試原本就使用 `node:sqlite`；P1 新增的 canonical SQLite suite 另外依賴 authorizer、連線本地函式與 `isTransaction` 等行為，因此一律以 `packages/database/test/support/sqlite-suite.ts` 的 `describeSqlite` 在非鎖定的 Node 小版本上整組 skip，避免舊發布路徑因此失敗。`test/sqlite-gate.test.ts` 檢查到得了 canonical 開檔模組的測試都使用這個 gate（規則見下），`test/scripts.test.ts` 檢查 `ci.yml` 使用鎖定版本；CI 與本機證據要求 skipped 為 0。不修改 `publish.yml`。
-- 驅動行為的限制與任務 3／4a／6 必須處理的事項，見「P1 執行紀錄」。
+- P5 之前 PG 與 SQLite 兩套實作並存，修改 canonical 行為時兩邊與 golden 都要維持一致。
+- 驅動行為的限制與各任務的處理結果，見「P1 執行紀錄」。
 
 **gate 守門規則**（`test/sqlite-gate-guard.ts`，2026-12-01 取代只看直接匯入的檢查）：
 
@@ -49,13 +136,90 @@ P1 範圍內已定案的子決策：
 - 到得了的測試，頂層 suite 與 test 必須在 `describeSqlite` 內，且不得有頂層 hook；刻意不 gate 的 suite 逐一列在 `sqliteGateExemptions`（含理由），過期項目讓測試失敗。consumer 檢查無法 gate，只能匯入、不得呼叫 canonical SQLite 函式。
 - 限制：看不到子行程與非字面值的 `import()`；例外清單內「不開啟資料庫」是人工聲明；`describeSqlite` 的 callback 在 skip 時仍會執行，直接寫在 callback 或模組頂層的開檔程式不會被發現；放在 `src/` 旁的測試（`apps/web`）與以別名宣告的 suite 不在檢查範圍。
 
+### P1 合併條件現況
+
+本節只記錄 gen-4 archival 一項與同屬任務 8b 的最新 checkpoint parity，其他合併條件不在此判定。
+
+- **真實 gen-4 證據：未取得**（任務 8b，2026-12-01，查證紀錄見 Evidence References）。沒有 gen-4 轉換檔，也沒有它的 `canonicalSha256`；synthetic fixture 與最新 checkpoint 的結果都不是 gen-4 證據。
+- 現行規格 R-DATA-43 與計畫（任務 8b 驗收、§3 第 3 項）要求 gen-4 archival 為 `ready`，目前**未達成**。
+- 使用者決定另開規格 PR（分支 `docs/spec-gen4-evidence`，尚未合併、尚無 PR 編號）修正 R-DATA-43：沒有可取得的來源時，以 CI synthetic fixture 加最新 checkpoint parity 為證據。涵蓋缺口是不驗證 generation 4 的 dataset 狀態與當時的原始來源證據。
+- 該 PR 合併前，現行規格與計畫的合併條件仍未達成。本 ADR 不改寫需求。
+- 最新 checkpoint parity 已全部通過。
+
+### P1 交給後續 phase 的重新驗證
+
+逐列對應計畫 §0.1；P2、P3、P5 的計畫必須引用本節（計畫 §3 第 6 項）。
+
+| 需求 | P1 交付 | 承接 phase（依賴） | 重新驗證方式 |
+| --- | --- | --- | --- |
+| R-DATA-42「acceptance 移植」要求以 production image 在沒有 PG 的環境跑正例 | 在沒有 PG 的 Node 環境跑正例與三種拒絕測試（任務 7） | P2（production image） | P2 的容器 E2E 任務以 production image 重跑同一組測試 |
+| R-DATA-42「乾淨 volume 驗收」 | 在新建的空目錄中，只以匯入產出（SQLite 檔與 `objects/`）跑 current snapshot（含來源與歷史結果）、媒體與 credits 驗收（任務 9 步驟 4 第 6 項） | P2（named volume 與 production image） | P2 的容器 E2E 任務在乾淨的 named volume 上以 production image 重跑同一組驗收 |
+| R-DATA-43 要求把轉換後的 gen-4 SQLite 存入私有備份集 | **真實 gen-4 證據：未取得**。只交付查證紀錄；沒有轉換檔、`canonicalSha256` 或私有位置可交接，本列的現行要求未達成 | P3（備份集，§7.7） | 現行要求是 P3 第一次 `backup create` 前把該檔案納入私有備份集並驗證 checksum，目前沒有檔案可納入。取得來源後，先依任務 8b 步驟 1 匯入（`import-postgres --gen-4`），再以 `LEAGUEPEDIA_ENDPOINT=https://lol.fandom.com/api.php node apps/data/dist/acceptance-cli.js --canonical <轉換後 SQLite> --objects <objects 目錄>` 驗收，把來源 ID、`input.canonicalSha256` 與完整重跑指令補入本列，之後才交給 P3 納入備份集（P5 之後仍可重跑）。現行 R-DATA-43 也要求 cutover 時驗收，因此 P5 承接同一個缺口，P5 計畫必須引用本列 |
+| R-DATA-41 寫入 SQLite lineage `lseq=1` | 匯入產出一個獨立、經 `integrity_check`／`foreign_key_check` 的單一 SQLite 檔與 `objects/` 目錄（任務 9） | P2（lineage 與 `state.json`）；P3（`putImmutable` 的 fsync，R-ARCH-03） | P2 以該檔案建立 `db/lineage/1.sqlite`；P3 補齊 fsync 後重跑匯入演練 |
+| R-DEP-24「提交前切回單一檔案」 | `finalizeSingleFile(db)` helper 與測試（任務 3），匯入結束時使用（任務 9） | P2（lineage 提交） | P2 的提交流程改用同一個 helper，並以提交測試驗證 |
+| R-DEP-20 writer lock 取代 `withSyncAdvisoryLock`（含 §7.2 advisory lock 列的「併發測試」） | SQLite 路徑的鎖由呼叫端注入（§5.3 `packages/sync`），P1 以行程內鎖 `createInProcessLock` 實作並測試（任務 6） | P3（`/data/locks/writer.lock` 的 `flock`） | P3 的鎖與排程測試（§9.1「鎖與排程」） |
+| R-DATA-16／R-DATA-52 第 3 步：還原時合併 reservation | 配置器 `ensurePublicIds` 與雙向唯一檢查函式 `checkPublicIdBindings`（任務 5） | P3（備份還原） | P3 的還原測試沿用同一個檢查函式 |
+| R-DEP-12 環境變數 | `CANONICAL_SQLITE_PATH` 只是 P1 開發、測試與 legacy 工具用的名稱，不寫入 `.env.example` 的正式區（任務 6） | P2（正式設定與 `DATA_DIR`） | P2 定案正式變數時取代或移除這個名稱 |
+| R-DATA-46 第 1 步 | 兩份清單、`successor-check` 工具與其輸出的輸入綁定資訊（任務 10） | P5（cutover） | P5 執行實際比對、核准與綁定檢查（計畫 §4 D11） |
+| R-DEP-43 `site-download` 與封存驗證 | legacy 工具 image 提供 `site-download` 與封存 site 驗證（任務 9）；`apps/data/src/legacy/site-archive.ts` 目前直接包裝 `apps/data` 的 `site-bundle` 與 `release-store` 模組 | P5 之前（`gh-pages` 分支的復原演練）；P5（§10 從 `apps/data` 刪除這些模組） | P5 之前以該能力演練一次完整復原流程。P5 刪除時，`site-download` 與封存驗證實際用到的模組（含間接匯入者）必須先移入 `apps/data/src/legacy/`（或由 legacy image 鎖定的 revision 保留），並重跑任務 9 的 `site-download` 測試，保留到 R-DEP-43 的期限屆滿 |
+| `apps/data` 的 freshness（§5.3） | P1 仍只走 PG（計畫 §0「P1 範圍外」）；任務 6 只把 `sync-health.ts` 改為接收介面，PG 輸出不變 | P3（worker healthcheck 與 R-OPS-04 通知） | P3 以 SQLite 實作跑 freshness 的健康與不健康案例 |
+
 ## Compatibility Boundary
 
-（草稿。）P1 期間生產路徑完全不變：`publish.yml`、Pages、PG migrations 與 PG integration suite 照常運作；SQLite 與 PG 實作並存，`packages/database` 的主入口不 re-export 任何 SQLite 模組。新的相容契約、終止條件與退場時點由任務 11 定稿。
+### P1 期間
+
+生產發布路徑不改變：`publish.yml` 與 Pages 沒有變更，PG migrations 與 PG integration suite 照常運作；SQLite 與 PG 實作並存，`packages/database` 的主入口不 re-export 任何 SQLite 模組。P1 內可觀察的變更：
+
+- PG 路徑行為修正：比較結果的 `rows[].gameDetailsComplete` 原本恆為 `false`（`count(*)` 以字串回傳），改為 `count(*)::int` 後單局明細齊全的系列回報 `true`，golden 在修正後重新產生。
+- `acceptance:archival` 是破壞性變更：只讀 SQLite canonical，不再接受舊的位置參數，也不讀 `DATABASE_URL`、`OBJECT_STORE_DIR` 與 sync 設定。
+- `snapshot export` 與 `acceptance` 另外接受 `CANONICAL_SQLITE_PATH`（與 `DATABASE_URL` 擇一）。
+- 根 `engines.node` 與 `ci.yml` 鎖定 Node 24.12。
+
+### Contract changes（規格 §13）
+
+phase 欄是實作的位置；對生產使用者一律在 P5 cutover 完成後生效。
+
+| 類型 | 項目 | phase |
+| --- | --- | --- |
+| 新增 | `/api/v1` | P2 |
+| 新增 | release identity 與 API cursor | P2 |
+| 新增 | `410 release_expired`（release 超過保留範圍）與 `400 invalid_cursor`（cursor 無效） | P2 |
+| 新增 | 單局明細與 breakdown | P2（查詢與 API）、P4（UI） |
+| 新增 | 保存比較的匯入 | P4（舊 origin 的遷移頁在 P5 部署） |
+| 行為變更 | 篩選改為立即套用 | P4 |
+| 行為變更 | base path 預設 `/`，runtime 由 `PUBLIC_BASE_PATH` 設定 | P2 |
+| 行為變更 | rollback 拆成三條路徑：serving rollback（R-DEP-40）、image rollback（R-DEP-41）、舊靜態 site 的緊急復原（R-DEP-43） | P2（release 模型）、P3（備份還原）、P5（緊急復原） |
+| 行為變更 | pending 改為每種 run kind 各一筆（D10） | P3 |
+| 行為變更 | 保存已滿時要求明確選擇替換或取消 | P4 |
+| 不變 | URL 參數 | — |
+| 不變 | schema v3 | — |
+| 不變 | 快照內的媒體 URL 格式 | — |
+
+升級到 schema v4 與否在 P2 決定，並遵守 R-DEP-42 的相容矩陣。
+
+### 舊靜態 site 封存的終止條款（R-DEP-43）
+
+- P5 後，私有 Release 中 schema 2／3 的 immutable site 轉為歷史證據。
+- cutover 後 30 天內保留可執行的緊急復原能力：legacy 工具 image 的 `site-download` 與封存驗證；入口是 `gh-pages` 分支，不依賴 `publish.yml`。P5 之前必須沿這條路徑演練取件、驗證、發布封存 site、以真實舊 origin 驗證並切回遷移頁，不得以舊 workflow 代替。
+- **本 ADR 宣告：cutover 後 30 天期滿，這項相容契約終止，`legacy-tools` target、`legacy-import` profile 與 `site-download` 隨即刪除。** 起算日由 P5 的 cutover 紀錄決定。
 
 ## Retirement Impact
 
-（草稿。）規格 §10 的退場清單在 P5 執行；P1 不刪除任何 PG 程式碼、Release、volume 或備份。
+P1 不刪除任何 PG 程式碼、Release、volume 或備份；唯一移除的是 `acceptance:archival` 原本讀 PostgreSQL 的參數與環境變數。
+
+P5（規格 §10）：
+
+- 刪除 `publish.yml`（`PUBLISH_ENABLED` 維持 `false`），以及 `ci.yml` 的 PostgreSQL service、PG client、checkpoint DB 與 legacy job。
+- 刪除 `apps/data` 的 Actions／Release／Pages 發布模組（清單見 §10）。`site-download` 與封存驗證暫留到 R-DEP-43 期限屆滿。
+- PG migrations 移到 `docs/archive/postgres-migrations/`；刪除 `packages/database` 的 PG 實作、`pg` 與 `@types/pg`。
+- 差異 oracle 由 golden 取代後，刪除 PG 差異測試。
+- `acceptance:archival`：規格 §10 要求以固定的 gen-4 checkpoint 驗收，即固定的 gen-4 轉換檔。目前沒有這個檔案，只有 CI 的 synthetic fixture 可重跑；處置依上方「P1 合併條件現況」。
+- 刪除 `build:pages`、`static-runtime`、`snapshot-client`、`sql.js-httpvfs`、static E2E 與其專用腳本；改寫 `test/github-publish.test.ts`、`test/github-ci.test.ts`。
+- 刪除 compose 的 `postgres`、`minio` profile；舊發布與封存文件移到 `docs/archive/`。
+
+R-DEP-43 期限屆滿：刪除 `Dockerfile` 的 `legacy-tools` target、compose 的 `legacy-import` profile 與 `site-download`。
+
+保留且不實體刪除：私有 `RiftVersus-data` 的 Releases、舊 volume、保留容器與備份。任何未來刪除都要先取得確認。
 
 ## Baseline Sync
 
@@ -68,13 +232,67 @@ P1 範圍內已定案的子決策：
 
 - docs/aegis/specs/2026-11-22-docker-sqlite-ui-refactor.md
 - docs/aegis/plans/2026-11-29-p1-sqlite-canonical.md
-- packages/database/test/sqlite-driver.test.ts
+- docs/aegis/work/2026-12-01-p1-sqlite-canonical/90-evidence.md
+- 驅動量測（任務 1）：packages/database/test/sqlite-driver.test.ts；數據見「R-DATA-03 驅動定案」。
+- 拒絕對照表（任務 4b／6）：packages/database/test/sqlite-rejection-map.ts，守門測試 test/sqlite-rejection-map.test.ts（不允許 `pending`）。
+- FTS5 量測（任務 6）：packages/database/test/sqlite-query-plan.test.ts；數據見「搜尋延遲與 FTS5 判定」。
+- 同源後繼清單（任務 10）：docs/sqlite-successor-rules.md。
+- parity（任務 9）：apps/data/test/legacy-import.integration.test.ts、apps/data/test/legacy-parity.integration.test.ts（fixture 資料，由 `pnpm test:legacy` 執行）。沒有留存任務 9 的報告 checksum；留存 checksum 的是下列任務 8b 報告。
+
+### 任務 8b：真實 checkpoint 驗收（2026-12-01，legacy image 建置自 commit `352b98a`）
+
+這裡只記 checkpoint ID、checksum 與結果。轉換結果與報告保存在維運者本機的私有目錄 `~/.local/share/riftversus-p1/`，不進 repo。
+
+#### A. gen-4 archival：真實 gen-4 證據未取得
+
+| 項目 | 值 |
+| --- | --- |
+| 查證用 checkpoint（sequence 1） | `checkpoint-1-bootstrap-20261003-retry-2` |
+| manifestSha256 | `b9d78165a2492e6f0bcc6645feb54ef3989be0d1ac7cdbaec9334ccf1d6b40e0` |
+| databaseDumpSha256 | `63e8ff7cd17118eee80736c75e552bd25353d63824ac0014a4ce3f9088fe32ea` |
+| `import-postgres --gen-4` | 失敗 |
+| 最新 dataset version（generation 8） | `leaguepedia-02aa3a6766144f1a70d35a57ee0cb0f526e79428ebaa2e97c4295d9021d8a21b` |
+| pinned dataset version（generation 4，只剩歷史列） | `leaguepedia-a9277cebd9d2be1006b8e35d41d41af06d599507741c0770615a76489d33c7a2` |
+| 失敗輸出 sha256 | `3cd47cc8a0069bdf9dd28b9acc465fa5b901b9a0fddb2319682875798f2fe419` |
+| `import-report.json` sha256 | `1cee9f000c74b0b4c0f71e03b9eb1b4ead4f6ce4455127af9a318cd9ca26a4ce` |
+| dataset_versions 清單 sha256 | `98646160a4656df834698387d3127688959b3b34e6638712057f1c71f0b1cdc9` |
+
+草稿 release `checkpoint-1-bootstrap-20261003` 的 database dump checksum 與上述相同。沒有 `canonicalSha256`、沒有 gen-4 轉換檔，本項不是 `ready`。
+
+#### B. 最新 checkpoint parity：全部通過
+
+| 項目 | 值 |
+| --- | --- |
+| checkpoint（sequence 45） | `checkpoint-45-45926716343-1` |
+| manifestSha256 | `871e67299b5339209cf898bcec3d04624f927fe669f71e44b75e1f33341297e6` |
+| databaseDumpSha256 | `d3e8df2fd42097d3eb61a4bbaa74342d80deda23101c88190ebaa766a86977cd` |
+| Pages site | `site-46184132851-1` |
+| snapshotId | `sha256:d9a92a3a5bc1f23daf7fd274fbd84b7801640ae1d9ea934b16bc8d0e30ad8f7b` |
+| `site-manifest.json` sha256 | `f6358a8101a53cb1e74a0bbfe8574b511e8cfc7235ffb73e666ee5992a3f854b` |
+| `canonical.sqlite` sha256 | `fb268932dba85c40e2e670c678108913d85655073d06f2ded959169582f174c1` |
+| `import-report.json` sha256 | `44d4740dbadfa971f7d837b2c286de162eb14bd8cd151793736d899e7712df46` |
+| `parity-report.json` sha256 | `f9be6995c56d719723dea66812c40ca6f8a9b8aa198cfa66fac2a26b5ff20cef` |
+| reviewed 檔 sha256 | `0c4efd87e3286c9abe8e77e8e1d84808eda1a5adb324efb2b6dedd30fdb47bbf` |
+| 物件清單檔 sha256 | `3a69c03b03c143df539a4fddee3b85f2efefba61ff32aee84b6e72cf40ebe969` |
+
+| parity 項目 | 結果 |
+| --- | --- |
+| `export` | passed |
+| `tables` | passed |
+| `columnMapping` | passed |
+| `publicIds` | passed |
+| `objects` | passed |
+| `cleanDirectory`（export／verify／acceptance `ready`） | passed |
+
+孤兒物件 0，allowlist 維持空陣列；沒有任何物件需要從私有 media Release 補取。
 
 ## Boundary
 
 This ADR is an advisory Aegis Method Pack record. It does not grant completion authority or replace project-authoritative architecture sources.
 
 ## P1 執行紀錄
+
+本節是各任務完成時的紀錄；任務 11 已對照現行程式碼修訂。量測數據是當時的實測值。
 
 ### R-DATA-03 驅動定案（任務 1，2026-12-01）
 
@@ -126,13 +344,13 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 | compareHeadToHead player vs player（783 列） | — | 34.6／49.4 | 25.7／39.9 |
 
 - `sqlite-driver.test.ts` 在同一 fixture 上重跑（已建分欄索引，每列 15 個樣本，p95 即最大值）：fold LIKE p95 2.2～4.5，分欄搜尋 `한`／`ｆａ` p95 40～64，head-to-head team／player p95 約 23／34。測試只以 p50 對寬鬆上限（LIKE 250 ms、其他 2,000 ms）斷言，避免共用 runner 的雜訊。
-- **§7.2 `pg_trgm` 列的結論**：fold 欄位 LIKE 本身在 2,560 筆符合時 p95 仍低於 5 ms，不需要 FTS5 `trigram`。瓶頸在 `publishedEntityVisibility` 的 `entity.id in (side_a_team_id, side_b_team_id, side_a_region_id, side_b_region_id)`：SQLite 無法以索引回答，對每個候選實體掃描整張 `series_facts`（球員實體一定掃完全表才進入 `game_players` 分支）。改為四個分欄 `EXISTS` 並在 `series_facts` 的四個 side 欄位各建索引後，降到上表的數值。這些索引是 PG 沒有的 SQLite 專用索引，由任務 3／6 決定是否納入 baseline 及其在對照表中的處置。
+- **§7.2 `pg_trgm` 列的結論**：fold 欄位 LIKE 本身在 2,560 筆符合時 p95 仍低於 5 ms，不需要 FTS5 `trigram`。瓶頸在 `publishedEntityVisibility` 的 `entity.id in (side_a_team_id, side_b_team_id, side_a_region_id, side_b_region_id)`：SQLite 無法以索引回答，對每個候選實體掃描整張 `series_facts`（球員實體一定掃完全表才進入 `game_players` 分支）。改為四個分欄 `EXISTS` 並在 `series_facts` 的四個 side 欄位各建索引後，降到上表的數值。這些索引是 PG 沒有的 SQLite 專用索引，任務 3 已納入 baseline 並登記在對照表。
 
 **定案**：採用 `node:sqlite`。第 1～12 項全部滿足；第 2 項的寫入端限制由任務 3 的 `codec.ts` 處理（計畫已規劃），不影響驅動選擇。`better-sqlite3` 第 10 項（授權相關）無法滿足，單憑這一項就不採用；第 2 項預設失真、需逐 statement 開啟 `safeIntegers` 是次要理由。授權相關項目有一個驅動可以滿足，未觸發任務 4a 定案第 8 點的停止條件。
 
 **依賴變更**：`packages/database` 新增 `devDependencies` `@types/node` `24.10.0`（與 `apps/data`、`packages/sync` 相同，已宣告 `setAuthorizer`、`isTransaction`、`setReadBigInts`、`columns()`）。沒有新增執行期依賴，不需要 `onlyBuiltDependencies`。
 
-**給後續任務的實測注意事項**：
+**給後續任務的實測注意事項**（處理結果見任務 3、4a、6 的紀錄）：
 
 1. 任務 3（codec）：`node:sqlite` 的寫入端不會拒絕超出 safe range、但可精確表示為 double 的 JS number；非 generation 整數的 fail closed 必須由 codec 在寫入前檢查。讀取端預設對所有欄位 fail closed，generation 欄位需要 statement 層 `readBigInts` 加逐欄轉換；`latestPublicationGeneration` 這類運算式欄位沒有來源欄位，需以別名或查詢層級的宣告決定。
 2. 任務 4a（wrapper）：
@@ -155,7 +373,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 | `timestamp-canonical-text` | 所有 PG `timestamptz` 欄位 | PG 接受任意格式與 offset，`24:00:00` 正規化為隔天；SQLite 只接受 `YYYY-MM-DDTHH:MM:SS.ffffffZ`（0001–9999 年、00–23 時）。 |
 | `default-statement-time` | 9 個 PG `default now()` 欄位 | PG `now()` 是交易開始時間；SQLite DEFAULT 的 `'now'` 是各 statement 時間，只有毫秒精度（補 `000`）。DEFAULT 只是安全網，交易時間由任務 4a 的 `txNow` 處理。 |
 | `jsonb-text` | `media_assets.rights_basis`、`fact_mutation_audits.old_payload`／`new_payload` | PG jsonb 拒絕 `\u0000` 跳脫、移除重複鍵並自行排序；SQLite `json_valid` 接受 `\u0000` 與重複鍵，文字原樣保存。`json_valid` 兩邊同樣拒絕 JSON5 與 trailing comma。 |
-| `text-nul` | `entities.canonical_name` 以外的 PG `text` 欄位 | PG 在型別層拒絕 U+0000；SQLite 完整儲存，但 `length()` 與 `node:sqlite` 的讀取都在第一個 NUL 截斷（實測 `'ab\0cd'` 讀回 `'ab'`、`length` 為 2、`= 'ab'` 為 false；`'\0'` 通過 `public_id <> ''` 但讀回空字串）。PG 匯入資料不含 NUL；是否在寫入端拒絕由任務 6 決定。 |
+| `text-nul` | `entities.canonical_name` 以外的 PG `text` 欄位 | PG 在型別層拒絕 U+0000；SQLite 完整儲存，但 `length()` 與 `node:sqlite` 的讀取都在第一個 NUL 截斷（實測 `'ab\0cd'` 讀回 `'ab'`、`length` 為 2、`= 'ab'` 為 false；`'\0'` 通過 `public_id <> ''` 但讀回空字串）。PG 匯入資料不含 NUL；任務 6 定案由 repository 寫入入口與 legacy 匯入拒絕（見下方 U+0000）。 |
 | `audit-identity` | `fact_mutation_audits.audit_id` | PG `generated always as identity` 拒絕明確值；SQLite 是 `INTEGER PRIMARY KEY`，接受明確值，legacy 匯入保留原 `audit_id`。未用 `AUTOINCREMENT`：該表 append-only（任務 4b），最大值不會被刪除後重用。 |
 
 **取代**（`replaced`）：授權表主鍵改為 `id` 加部分唯一索引 `fact_mutation_authorizations_active_unique`（R-DATA-10）；`transaction_id`／`backend_pid` 改為可為 null 的 `legacy_transaction_id`／`legacy_backend_pid`（R-DATA-13）；兩個 `lower()` 索引改建在 fold 欄位；4 個 `*_trgm` GIN 索引不移植（§7.2）；15 個 PG trigger 由任務 4a（provenance）與 4b（entity kind、append-only、public ID）以 SQLite trigger 取代。
@@ -192,7 +410,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 
 **自我檢查後新增的 SQLite 專用 trigger**：`series_facts_reject_delete`、`game_facts_reject_delete` 無條件拒絕 fact 的 DELETE。原因：只有 BEFORE UPDATE trigger 時，`INSERT OR REPLACE`／`REPLACE`、撞到他列唯一鍵的 `UPDATE OR REPLACE`，以及 DELETE 加 INSERT，都能在 writer 上（甚至範圍外）改寫或移除 fact 而不留授權與稽核（實測）。現行寫入路徑沒有刪除 fact（退役是授權後的 UPDATE），successor 規則也把 checkpoint 既有 fact 被刪除判為分岔，因此不影響後續任務。PG 行為不變（PG 本身沒有 DELETE trigger）。
 
-**殘餘風險（屬第 7 點信任邊界，未處理）**：writer 上任何程式碼都能執行 `PRAGMA recursive_triggers = OFF`，效果持續到連線關閉，之後 `REPLACE` 的刪除不再觸發 DELETE trigger，可繞過上述 fact 刪除拒絕與任務 4b 的 append-only 拒絕。authorizer 目前只攔交易控制；若要封住，可在 authorizer 拒絕寫入 `recursive_triggers`／`trusted_schema` 的 PRAGMA，需另行決定。`fact_mutation_audits` 在任務 4b 之前仍可被 UPDATE／DELETE。
+**殘餘風險（屬第 7 點信任邊界，未處理）**：writer 上任何程式碼都能執行 `PRAGMA recursive_triggers = OFF`，效果持續到連線關閉，之後 `REPLACE` 的刪除不再觸發 DELETE trigger，可繞過上述 fact 刪除拒絕與任務 4b 的 append-only 拒絕。authorizer 目前只攔交易控制；若要封住，可在 authorizer 拒絕寫入 `recursive_triggers`／`trusted_schema` 的 PRAGMA，需另行決定。`fact_mutation_audits` 的 UPDATE／DELETE 由任務 4b 的 append-only trigger 拒絕。
 
 **殘餘風險（續）**：SQLite 在 prepare 時就套用旗標類 PRAGMA（`recursive_triggers`、`ignore_check_constraints` 等，`sqlite-driver.test.ts` 固定），而執行入口依計畫只在執行時做範圍判定。因此範圍開著時，範圍外的程式碼送出這類 PRAGMA 雖然得到 `SqliteScopeError`，旗標仍已改變（實測 `recursive_triggers` 變 0、`ignore_check_constraints` 變 1；`foreign_keys` 在交易內無效，`defer_foreign_keys` 在交易結束時重設）。不會讓 fact 不經授權被修改：fact UPDATE 仍需 trigger，交易控制仍由 authorizer 拒絕；影響與上一段相同（關掉 `recursive_triggers` 後 `REPLACE` 不觸發 DELETE trigger），屬同一條信任邊界，未改為 prepare 前判定。
 
@@ -204,7 +422,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 
 - SQLite 沒有 `UPDATE OR DELETE` 合併事件：10 張不可變表各有 `<table>_reject_update` 與 `<table>_reject_delete`；`riftversus_enforce_entity_kinds` 拆成 5 張表各自的 `<table>_require_entity_kinds_before_insert`／`_before_update`。RAISE 訊息與 PG 相同。
 - 兩張 reservation 表的 append-only 是 SQLite 專用（PG 沒有這兩張表，R-DATA-16）。
-- `REPLACE`／`INSERT OR REPLACE` 靠 writer 的 `recursive_triggers=ON` 觸發 DELETE trigger 而被拒；`INSERT OR IGNORE` 與 `ON CONFLICT DO NOTHING` 照常放行，`ON CONFLICT DO UPDATE` 由 UPDATE trigger 拒絕。任務 4a 記錄的「`fact_mutation_audits` 仍可被 UPDATE／DELETE」至此封住；`PRAGMA recursive_triggers = OFF` 與未經 `createSqliteDb` 的連線仍屬同一條信任邊界。
+- `REPLACE`／`INSERT OR REPLACE` 靠 writer 的 `recursive_triggers=ON` 觸發 DELETE trigger 而被拒；`INSERT OR IGNORE` 與 `ON CONFLICT DO NOTHING` 照常放行，`ON CONFLICT DO UPDATE` 由 UPDATE trigger 拒絕。任務 4a 當時尚未涵蓋的 `fact_mutation_audits` UPDATE／DELETE 至此被拒；`PRAGMA recursive_triggers = OFF` 與未經 `createSqliteDb` 的連線仍屬同一條信任邊界。
 - 這些 trigger 只用內建 SQL，不呼叫連線本地函式，任何連線寫入都會檢查。
 - BEFORE trigger 先於 NOT NULL、CHECK、UNIQUE 與 FK：受 kind 檢查的欄位寫入不合法文字、缺少父列時，回報的是 kind 訊息（`got missing`），該欄位的 uuid CHECK 與 FK 只在 trigger 之後作為結構保證。kind trigger 不受 `defer_foreign_keys` 影響，批次匯入必須先寫入 `entities`。
 - PG 依 trigger 名稱順序先檢查 kind、再檢查 provenance；SQLite 不保證同一事件多個 trigger 的順序，因此未授權且 kind 錯誤的 fact UPDATE 可能回報任一訊息。兩者都回滾整個 statement。
@@ -224,7 +442,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 
 程式：`packages/database/src/sqlite/repositories/`（PG `repositories/` 匯出函式逐一移植）、`src/port.ts`（`CanonicalReader`／`CanonicalWriter`／`CanonicalRepository`，只有型別）、`src/pg-adapter.ts`、`src/sqlite/canonical-repository.ts`、`src/sqlite/legacy-row-map.ts`。測試：`sqlite-golden.test.ts`、`sqlite-legacy-row-map.test.ts`、`sqlite-repository-writes.test.ts`。`src/index.ts` 只多匯出介面型別與 PG adapter，不匯出任何 SQLite 模組。
 
-**golden**：18 個案例在 SQLite 上（legacy 匯入 → `ensurePublicIds` → finalize → 唯讀重開）與已提交的 golden 逐位元組一致，golden 未修改。排序沿用原始 `canonical_name`；目前資料下沒有觀察到 PG 與 SQLite 的 collation 差異（已知差異見 golden README）。
+**golden**：18 個案例在 SQLite 上（legacy 匯入 → `ensurePublicIds` → finalize → 唯讀重開）與已提交的 golden 逐位元組一致，golden 未修改。排序沿用原始 `canonical_name`，但文字排序規則不同：PG 依 DB collation（golden 產生時為 libc `en_US.utf8`），SQLite 依預設的 binary 順序。golden 案例只涵蓋兩者順序相同的結果；一般資料上兩種排序可能不同（例如 `LPL` 與 `Lee Sang-hyeok`、小寫開頭的 `knight`，見 golden README）。
 
 **稽核 payload（裁決）**：
 
@@ -276,7 +494,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 
 - `openCanonicalRepository(env)`（`apps/data/src/canonical.ts`）只回傳 `CanonicalReader`：SQLite 一律唯讀開啟，P1 沒有任何指令經選擇器寫入；P3 需要寫入時另加入口。空字串視為未設定。只有選到 SQLite 時才動態載入 `@riftversus/database/sqlite`。
 - `snapshot export` 在沒有設定 `CANONICAL_SQLITE_PATH` 時保留原有的前置檢查與訊息；選了 SQLite 而缺 `OBJECT_STORE_DIR` 時為 `Snapshot export requires OBJECT_STORE_DIR.`；兩個 canonical 變數都設定時由選擇器拒絕。PG 路徑的匯出內容不變。
-- `exportPublicSnapshot` 改為接收呼叫端擁有的 `canonical`；`sync`、`media`、`freshness` 的核心流程接收 `CanonicalRepository`，指令入口仍只開啟 PG。
+- `exportPublicSnapshot` 改為接收呼叫端擁有的 `canonical`；`sync`、`media` 的核心流程接收 `CanonicalRepository`，`freshness` 的 `readCanonicalSyncHealth` 接收 `CanonicalReader`，三個指令入口仍只開啟 PG。
 - R-DATA-15 的 gate 都在 provider 與組合層，SQLite 路徑以 `apps/data/test/sync-gates.sqlite.test.ts` 驗證：相同 blocker、已發布內容不變，只留下 failed run（解析失敗時另保留原始證據）。
 - awarded score 沒有獨立的拒絕條件：賽程比分為準，比賽列少於比分時照常發布並標記 `gameDetailsComplete: false`，比賽結果超出比分時由 `game rows conflict with final score` 拒絕。
 
@@ -294,19 +512,20 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - `acceptance-cli.ts` 只讀 SQLite canonical（唯讀開啟），不呼叫 `loadSyncConfig` 或 `createDb`；參數由 `archival-acceptance-config.ts` 解析。驗收規則與 golden 不變，blocker 訊息沿用 `acceptance-blocker-engine-name`。
 - 不帶參數為 synthetic 模式（`data/fixtures/archival-gen4-synthetic/`，由 `scripts/build-archival-fixture.mjs` 產生）；帶 `--canonical` 為 gen-4 模式，必須同時帶 `--objects` 並設定 `LEAGUEPEDIA_ENDPOINT`。其他參數組合一律 blocked。
 - 輸出的 `input` 綁定判定依據。synthetic 模式的 `canonicalSha256` 是當次由 fixture 重建的暫存檔（實測同一 fixture 與 Node 24.12.0 連續執行得到相同值，但沒有測試保證），不能當作 checkpoint 識別；gen-4 模式是開啟前對指定檔案計算的值。設定或開檔失敗時沒有 `input`。
-- gen-4 模式的額外 fail-closed：canonical 旁有 `-wal` 檔（主檔 checksum 不代表實際內容）或物件目錄不存在（object store 讀取時會建立根目錄）時拒絕。
+- 開檔前的 fail-closed：canonical 旁有 `-wal` 檔（主檔 checksum 不代表實際內容）或物件目錄不存在（object store 讀取時會建立根目錄）時拒絕。兩個模式共用這段檢查，實際只會發生在指定檔案的 gen-4 模式。
+- `input.kind` 只反映參數：帶 `--canonical` 一律標為 `gen-4`，`--snapshot` 可覆寫 pinned 檔。作為真實 gen-4 證據時，必須使用 pinned 檔（核對 `input.snapshotSha256`），輸入來源也要符合 R-DATA-43。
 - `fixture.json` 的 sha256 清單由測試核對，執行時不比對，讓內容錯誤由驗收規則本身指出。`runDataAcceptanceCheck` 另有第三個選填參數指定 fixture 目錄，只供竄改測試使用。
 
 ### legacy 工具、匯入與 parity（任務 9，2026-12-01）
 
 - 工具在 `apps/data/src/legacy/`，以 `Dockerfile` 的 `legacy-tools` target（Node 24.12.0、PGDG `postgresql-client-17`、非 root）與 `compose.yaml` 的 `legacy-import` profile 提供；入口為 `riftversus-legacy`。image 與 compose 不含秘密，`RIFTVERSUS_DATA_TOKEN` 只以 `run -e` 在需要 Release 的那次執行注入。
-- `--source local` 的輸入也是 checkpoint 格式（由 `data checkpoint pack` 從已驗證的本機 DB 產生），與 `--source checkpoint` 共用驗證、還原到空的 PG 17 staging DB、migrate 的路徑；還原後仍有未套用 migration 以外的狀況一律拒絕，報告記錄套用前後的最新 migration。
-- 匯入在寫入 SQLite 前先以 R-DATA-42 正規化計算 PG 各表 digest，結束前再算一次並要求不變；缺 public ID 時列出實體並停止，不寫入任何東西。失敗時刪除 `canonical.sqlite*`，保留失敗報告與已還原物件供檢查。
+- `--source local` 的輸入也是 checkpoint 格式（由 `data checkpoint pack` 從已驗證的本機 DB 產生），與 `--source checkpoint` 共用驗證、還原到空的 PG 17 staging DB、migrate 的路徑；migrate 後仍有未套用的 migration 就失敗。報告記錄套用前後的最新 migration 與本次套用的清單。
+- 匯入在寫入 SQLite 前先以 R-DATA-42 正規化計算 PG 各表 digest，結束前再算一次並要求不變；缺 public ID 時列出缺漏的實體與 team era 並停止，importer 不補配。此時 SQLite 沒有任何寫入（`canonical.sqlite` 與 `objects/` 尚未建立），但 staging PG 已經還原並套用過 migration，輸出目錄中也會寫出失敗的 `import-report.json`。通過 checkpoint 驗證後的任何失敗都刪除 `canonical.sqlite*` 並保留失敗報告；已還原物件之後的失敗，`objects/` 一併保留供檢查。
 - R-DATA-42 正規化：時間以 PG `to_char(... 'US')` 與 SQLite 文字比對 6 位小數並驗證格式；JSON 以 `encodeJson` 相同鍵序重新序列化、整數以 BigInt 保留，非整數數字以 double 精度比較；列依 PG 主鍵排序後計算 sha256，因此實體列順序不影響結果。SQLite 專用欄位（`*_fold`、授權的 `id`／`state`、reservation 表）另以 `columnMapping` 項目核對，不進表 digest。
 - 物件對帳：缺漏、checksum 不符與孤兒物件都 fail；孤兒只能由 `apps/data/src/legacy/object-allowlist.json`（key、sha256、理由，預設空）放行，checksum 不符的 allowlist 項目無效。缺漏的 reviewed media 只從輸入內的 `reviewed-media:sha256:` manifest 與已發布、不可變的 Release 回補，權利與位元組先驗證；不需要回補時不建立 ReleaseStore、不需要 token。
-- 計畫外的決定：`parity --source checkpoint` 必須帶 `--pages-manifest`，manifest 的 `checkpointId` 與 `snapshotId` 必須和匯入來源及 PG 匯出一致，否則 fail closed；`--source local` 拒絕 `--pages-manifest`，參照為 PG 匯出本身（`legacy-export`）。`import-postgres --gen-4` 以 pinned reviewed snapshot 檢查 dataset version，不符時拒絕產生給 `acceptance:archival` 用的輸出。
+- 計畫外的決定：`parity --source checkpoint` 必須帶 `--pages-manifest`，manifest 的 `checkpointId` 必須等於匯入來源，`snapshotId` 必須等於 SQLite 匯出（SQLite 與 PG 匯出另須相等），否則 fail closed；`--source local` 拒絕 `--pages-manifest`，參照為 PG 匯出本身（`legacy-export`）。`import-postgres --gen-4` 以 pinned reviewed snapshot 檢查 dataset version，不符時拒絕產生給 `acceptance:archival` 用的輸出。
 - 008 狀態的 synthetic 封存測試：fixture 唯一帶 `rights_basis` 的媒體列需補 `license: "CC BY-SA 4.0"` 才能通過匯出的權利檢查，屬 fixture 調整，不放寬驗收。
-- 測試：legacy PG suite 由 `vitest.legacy.config.ts`（`pnpm test:legacy`）執行，缺 `CHECKPOINT_TEST_*` 時直接失敗；integration config 排除這些檔案。所有 Release 存取用 fake `ReleaseStore`。compose 本機演練（獨立 project、拋棄式 `.env`、port 55433）的 import、parity、gen-4 `acceptance-cli` 皆通過，結束後 `down -v`。
+- 測試：legacy PG suite 由 `vitest.legacy.config.ts`（`pnpm test:legacy`）執行，缺 `CHECKPOINT_TEST_*` 時直接失敗；integration config 排除這些檔案。所有 Release 存取用 fake `ReleaseStore`。compose 本機演練（獨立 project、拋棄式 `.env`、port 55433）的 import、parity、gen-4 模式的 `acceptance-cli` 皆通過，結束後 `down -v`。該演練只驗證操作流程，不是真實 gen-4 checkpoint 的證據（現況見 Evidence References）。
 
 ### R-DATA-46 輸入清單與 `successor-check`（任務 10，2026-12-01）
 
@@ -316,4 +535,9 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - 比 R-DATA-46 四個條件更嚴的項目以 `stricter` 標示：`checkpoint-history`、`unexpected-tables`、`audit-id-order`、`audit-authorization`（只認 checkpoint 之後新增的授權列）、`source-metadata`、`added-objects`、`added-override-inputs`。併入四個條件的嚴格規則：payload `id` 等於 `fact_id`、新增 audit 的來源須為 source object、JSON 欄位拒絕非整數數字、checkpoint 不得稽核它沒有的事實、generation 連續。
 - 計畫的清單未列、現行清單已納入的寫入點：`snapshot.ts` 的 `ensurePublicIds`、PG migration 002、005、007、010 的資料回填，以及 005、007 的 downgrade 寫入。`file:line` 以目前檔案為準。
 - 自訂介面：本機封存佈局為 `database/`（checkpoint pack）與 `reviewed-inputs/<快照>/`；封存 sha256 是依路徑位元組排序的 `<sha256>  <path>` 清單的 sha256；指令讀 `DATABASE_URL` 與 `SUCCESSOR_DATABASE_URL`。報告的 `binding.local.archive` 是絕對路徑，P5 比對時應以 sha256 欄位為準。
-- 判定的限制：`game_players` 沒有 provenance，兩狀態比較下第 4 個條件恆成立；成對抵銷的新增 audit 被移除時無法察覺；checkpoint 時期且沒有被新 audit 引用的物件不在此驗證（由第 2 步的匯入與 parity 處理）；在合法欄位內的一致手動修改無法與程式寫入區分。
+- 判定的限制（[SQLite successor rules](../../sqlite-successor-rules.md)；P5 使用前以此為準）：
+  - `game_players` 沒有 provenance，判定只是依 `publishDataset` 前置條件做的結構一致性檢查，符合條件的手動改動無法和正常發布區分。清單中「刪除只能以整份 roster 替換出現」一項在兩狀態比較下恆成立，沒有獨立判定。
+  - 整組抵銷的新增 audit（例如 B→C 與 C→B）被移除時，鏈仍連續，無法察覺。
+  - checkpoint 時期且沒有被新 audit 引用的物件不在此驗證。
+  - 在合法欄位內的一致手動修改無法與程式寫入區分。
+  - 判定不取代 R-DATA-46 第 1 步後續的 acceptance 與完整物件對帳（`import-postgres`、`parity --source local`）。
