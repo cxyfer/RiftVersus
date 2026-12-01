@@ -7,6 +7,7 @@ type Step = {
   name?: string;
   uses?: string;
   run?: string;
+  env?: Record<string, string>;
 };
 
 type Workflow = {
@@ -108,6 +109,31 @@ describe("GitHub CI workflow", () => {
     expect(stepIndex(workflow, "Install PostgreSQL 17 client tools")).toBeLessThan(
       stepIndex(workflow, "Run PostgreSQL 17 integration suites"),
     );
+  });
+
+  it("runs SQLite suites and synthetic archival acceptance without PostgreSQL", async () => {
+    const { workflow } = await loadWorkflow();
+    const job = workflow.jobs?.sqlite;
+    const jobSteps = job?.steps ?? [];
+    const environmentKeys = [job?.env, ...jobSteps.map((step) => step.env)].flatMap((env) => Object.keys(env ?? {}));
+    const commandLines = jobSteps.flatMap((step) => (step.run ?? "").split("\n"));
+
+    expect(job).toBeDefined();
+    expect(job?.services).toBeUndefined();
+    expect(environmentKeys).not.toContain("DATABASE_URL");
+    expect(environmentKeys).not.toContain("TEST_DATABASE_URL");
+    expect(commandLines).toContain("pnpm --filter @riftversus/database test && pnpm --filter @riftversus/data test");
+    expect(commandLines).toContain("pnpm acceptance:archival");
+  });
+
+  it("runs legacy parity in a dedicated PostgreSQL 17 job", async () => {
+    const { workflow } = await loadWorkflow();
+    const job = workflow.jobs?.legacy;
+    const commands = (job?.steps ?? []).map((step) => step.run ?? "").join("\n");
+
+    expect(job?.services?.postgres?.image).toBe("postgres:17");
+    expect(commands).toContain("docker build --target legacy-tools");
+    expect(commands).toContain("pnpm test:legacy");
   });
 
   it("runs production Playwright against the explicit synthetic SQLite fixture", async () => {
