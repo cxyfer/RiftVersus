@@ -14,6 +14,8 @@
 | 舊路徑對照與 gate 修正之後 | `d97022a` | 通過 | 通過、0 skipped | 115 passed、0 skipped | netprofile、static E2E 通過 |
 | 同上（Node 24.22.2 容器） | `d97022a` | install、build、lint 通過 | 通過；canonical SQLite suite 依 gate skipped | 未跑 | netprofile 通過 |
 | 任務 9、10、12 之後 | `9180ac3` | 通過 | 1718 passed、0 skipped | 115 passed、0 skipped | netprofile 2、legacy 18、static E2E 6 passed；legacy-tools image 建置成功 |
+| 任務 11 與紀錄之後 | `166f82d` | 通過 | 1718 passed、0 skipped | 115 passed、0 skipped | netprofile 2、legacy 18、static E2E 6 passed；synthetic archival 與 legacy-tools image 建置成功 |
+| 同上（Node 24.22.2 容器） | `166f82d` | install、build、lint 通過 | 通過；canonical SQLite suite 依 gate skipped | 未跑 | netprofile 通過 |
 
 ## 任務 8b（2026-12-01，legacy image 建置自 `352b98a`）
 
