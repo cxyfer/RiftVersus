@@ -34,15 +34,22 @@ COPY packages/domain/package.json packages/domain/package.json
 COPY packages/sync/package.json packages/sync/package.json
 RUN pnpm install --frozen-lockfile --filter "@riftversus/data..." --filter "riftversus"
 
-COPY packages/contracts packages/contracts
-COPY packages/database packages/database
-COPY packages/domain packages/domain
-COPY packages/sync packages/sync
-COPY apps/data apps/data
+# 只複製建置與執行需要的 tsconfig 與 src：workspace 目錄內的其他本機檔案（可能含秘密）不進 image
+COPY packages/contracts/tsconfig.json packages/contracts/tsconfig.json
+COPY packages/contracts/src packages/contracts/src
+COPY packages/database/tsconfig.json packages/database/tsconfig.json
+COPY packages/database/src packages/database/src
+COPY packages/domain/tsconfig.json packages/domain/tsconfig.json
+COPY packages/domain/src packages/domain/src
+COPY packages/sync/tsconfig.json packages/sync/tsconfig.json
+COPY packages/sync/src packages/sync/src
+COPY apps/data/tsconfig.json apps/data/tsconfig.json
+# src 內的 legacy/object-allowlist.json 於執行期讀取
+COPY apps/data/src apps/data/src
 RUN pnpm exec tsc -b apps/data
 
 # 執行期以 dist 相對位置解析的輸入：pinned reviewed snapshot 與 synthetic archival fixture
-COPY data/acceptance data/acceptance
+COPY data/acceptance/leaguepedia-t1-lpl-worlds-bo5.json data/acceptance/leaguepedia-t1-lpl-worlds-bo5.json
 COPY data/fixtures/archival-gen4-synthetic data/fixtures/archival-gen4-synthetic
 
 # 規格 §6 的指令名稱；與 repo 內的 node apps/data/dist/legacy/cli.js 是同一個入口

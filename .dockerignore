@@ -1,7 +1,8 @@
 .git
 .worktrees
-.env
-.env.*
+# 本機秘密可能出現在任何一層目錄；只放行根目錄的範例檔
+**/.env
+**/.env.*
 !.env.example
 node_modules
 **/node_modules
