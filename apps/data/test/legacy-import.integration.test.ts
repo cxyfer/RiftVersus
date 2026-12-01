@@ -65,6 +65,8 @@ async function importCheckpoint(source: "checkpoint" | "local", input: string, o
 
 async function parity(args: string[]): Promise<{ result: CliResult; report: ParityReport }> {
   const result = await runLegacy(["parity", ...args], { DATABASE_URL: targetUrl, LEAGUEPEDIA_ENDPOINT: approvedEndpoint });
+  // CI 的 legacy job 不上傳 artifact，parity 報告以 job log 留存（內容只來自 repo 內的 fixture）
+  if (result.json !== null) console.info(`legacy parity report: ${result.stdout.trim()}`);
   return { result, report: result.json as ParityReport };
 }
 
