@@ -345,6 +345,80 @@ describeSqlite("node:sqlite driver (task 1 spike)", () => {
     expect(raw.prepare("select riftversus_fn() as x").get()).toEqual({ x: 1 });
   });
 
+  // 以下五項是任務 4a 授權機制直接依賴、上面尚未固定的驅動與 SQLite 行為
+  it("keeps the transaction and earlier writes when a trigger function throws inside a transaction", () => {
+    const raw = openDb();
+    raw.exec("create table f(id integer primary key, v integer not null) strict; insert into f values (1, 1);");
+    raw.exec("create trigger f_check before update on f begin select riftversus_check(new.v); end;");
+    raw.function("riftversus_check", (v) => { if (v === 9) throw new Error("rejected 9"); return 1; });
+    raw.exec("begin immediate");
+    raw.prepare("insert into f values (2, 2)").run();
+    expect(() => raw.prepare("update f set v = 9 where id = 1").run()).toThrow("rejected 9");
+    // 只有該 statement 回滾；交易與先前的寫入都還在
+    expect(raw.isTransaction).toBe(true);
+    expect(raw.prepare("select id, v from f order by id").all().map((row) => ({ ...row }))).toEqual([{ id: 1, v: 1 }, { id: 2, v: 2 }]);
+    raw.exec("rollback");
+  });
+
+  it("rolls back DML done by trigger bodies for earlier rows when a later row of the same statement is rejected", () => {
+    const raw = openDb();
+    raw.exec(`create table f(id integer primary key, v integer not null) strict;
+      create table log(f_id integer not null) strict;
+      create table grant_(f_id integer primary key, used integer not null) strict;
+      insert into f values (1, 1), (2, 2); insert into grant_ values (1, 0);
+      create trigger f_guard before update on f begin
+        select raise(abort, 'no grant') where not exists (select 1 from grant_ where f_id = old.id and used = 0);
+        insert into log values (old.id);
+        update grant_ set used = 1 where f_id = old.id;
+      end;`);
+    raw.exec("begin immediate");
+    expect(() => raw.prepare("update f set v = v + 10").run()).toThrow("no grant");
+    expect(raw.isTransaction).toBe(true);
+    expect(raw.prepare("select count(*) as n from log").get()).toEqual({ n: 0 });
+    expect(raw.prepare("select used from grant_").get()).toEqual({ used: 0 });
+    expect(raw.prepare("select v from f order by id").all().map((row) => ({ ...row }))).toEqual([{ v: 1 }, { v: 2 }]);
+    raw.exec("rollback");
+  });
+
+  it("shows BEFORE triggers the converted STRICT value of a JS number and fires them before CHECK and UNIQUE", () => {
+    const raw = openDb();
+    raw.exec(`create table f(id integer primary key, k text not null unique, n integer not null constraint f_n_check check (n >= 0)) strict;
+      create table seen(kind text not null, value text not null) strict;
+      insert into f values (1, 'a', 3);
+      create trigger f_update before update on f begin insert into seen values (typeof(new.n), json_object('n', new.n)); end;
+      create trigger f_insert before insert on f begin insert into seen values ('insert', new.k); end;`);
+    // JS number 以 REAL 綁定（見上方 generation 測試）；BEFORE trigger 看到的 NEW 已轉成 INTEGER
+    raw.prepare("update f set n = ? where id = 1").run(4);
+    expect(raw.prepare("select kind, value from seen").all().map((row) => ({ ...row }))).toEqual([{ kind: "integer", value: "{\"n\":4}" }]);
+    raw.exec("delete from seen");
+    // OLD 與 NEW 數值相同但綁定型別不同時，IS NOT 為假
+    expect(raw.prepare("select (n is not ?) as changed from f where id = 1").get(4)).toEqual({ changed: 0 });
+    // BEFORE INSERT trigger 先於 CHECK 與 UNIQUE；trigger 的寫入隨 statement 一起回滾
+    const order: string[] = [];
+    raw.function("note", (step) => { order.push(String(step)); return 1; });
+    raw.exec("drop trigger f_insert; create trigger f_insert before insert on f begin select note(new.k); end;");
+    expect(() => raw.prepare("insert into f values (2, 'b', -1)").run()).toThrow(expect.objectContaining({ errcode: 275, message: "CHECK constraint failed: f_n_check" }));
+    expect(() => raw.prepare("insert into f values (3, 'a', 1)").run()).toThrow(expect.objectContaining({ errcode: 2067, message: "UNIQUE constraint failed: f.k" }));
+    expect(order).toEqual(["b", "a"]);
+  });
+
+  it("lets REPLACE overwrite a row guarded only by a BEFORE UPDATE trigger, and fires DELETE triggers only with recursive_triggers", () => {
+    const raw = openDb();
+    raw.exec(`create table f(id integer primary key, v integer not null) strict; insert into f values (1, 1);
+      create table deleted(id integer not null) strict;
+      create trigger f_update before update on f begin select raise(abort, 'update guarded'); end;`);
+    expect(() => raw.prepare("update f set v = 2").run()).toThrow("update guarded");
+    // REPLACE 是刪除加插入，不觸發 UPDATE trigger
+    raw.prepare("insert or replace into f values (1, 3)").run();
+    expect(raw.prepare("select v from f").get()).toEqual({ v: 3 });
+    raw.exec("create trigger f_delete before delete on f begin insert into deleted values (old.id); end;");
+    raw.prepare("replace into f values (1, 4)").run();
+    expect(raw.prepare("select count(*) as n from deleted").get()).toEqual({ n: 0 });
+    raw.exec("pragma recursive_triggers = on");
+    raw.prepare("replace into f values (1, 5)").run();
+    expect(raw.prepare("select id from deleted").all().map((row) => ({ ...row }))).toEqual([{ id: 1 }]);
+  });
+
   it("enforces a partial unique index on a STRICT table", () => {
     const raw = openDb();
     raw.exec("create table a(id text primary key, fact_id text not null, state text not null check (state in ('active','consumed','historical'))) strict; create unique index a_active on a(fact_id) where state = 'active';");
