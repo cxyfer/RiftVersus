@@ -2,6 +2,8 @@
 // 盤點中的每個條目恰好一筆處置；SQLite 端的表、欄位、約束與索引也都必須出現在這裡。
 // 由 sqlite-schema-equivalence.integration.test.ts 雙向比對；已知差異同步記在 ADR-0002。
 
+import { authorizationTriggerNames } from "../../src/sqlite/triggers.js";
+
 /** SQLite 接受值域與 PG 不同的項目；每個 key 都要出現在 ADR-0002。 */
 export const knownDifferences = {
   "uuid-canonical-text": "PG uuid 接受大寫、大括號等寫法並正規化；SQLite 只接受小寫 8-4-4-4-12。",
@@ -350,5 +352,6 @@ export const sqliteOnly: {
       reason: "任務 1 量測：公開實體可見性改為逐欄 EXISTS 時需要各欄索引（ADR-0002 pg_trgm 結論）。",
     },
   ])),
-  triggers: [],
+  // 任務 4a：取代 *_require_provenance_before_update（fact 表沿用 PG 名稱）與授權表的狀態 trigger
+  triggers: [...authorizationTriggerNames],
 };

@@ -1,0 +1,92 @@
+// 任務 4a：事實修改授權的 trigger（R-DATA-10、R-DATA-13），併入 001_baseline。
+// 取代 PG 001_initial.ts 的 riftversus_authorize_fact_update／riftversus_enforce_fact_update_provenance。
+// 交易綁定由 writer 連線本地函式（db.ts）檢查；函式不寫進 DB 檔，其他連線呼叫時 no such function。
+import type { BaselineTable } from "./migrations/001_baseline.js";
+
+export const factTables = ["series_facts", "game_facts"] as const;
+
+/** fact 與授權列的 RAISE 訊息；拒絕測試以訊息比對。 */
+export const authorizationMessages = {
+  unauthorizedFactUpdate: "Canonical fact update is not authorized by current transaction provenance",
+  missingFact: "Fact update authorization target does not exist",
+  missingProvenance: "Fact update provenance does not exist",
+  consumedInsert: "Consumed fact mutation authorizations cannot be inserted",
+  invalidTransition: "Fact mutation authorizations may only change from active to consumed",
+  deleted: "Fact mutation authorizations cannot be deleted",
+} as const;
+
+/** 依 kind 在對應的表中查找 provenance（source_object → source_objects，override_application → override_applications）。 */
+const provenanceExists = (row: string) => `((${row}.provenance_kind = 'source_object' AND EXISTS (SELECT 1 FROM source_objects WHERE id = ${row}.provenance_id))`
+  + ` OR (${row}.provenance_kind = 'override_application' AND EXISTS (SELECT 1 FROM override_applications WHERE id = ${row}.provenance_id)))`;
+
+const factExists = (row: string) => `(${factTables.map((table) => `(${row}.fact_table = '${table}' AND EXISTS (SELECT 1 FROM ${table} WHERE id = ${row}.fact_id))`).join(" OR ")})`;
+
+/** 欄位依名稱排序，payload 的鍵序與 codec.ts 的 JSON 相同；值為儲存形式。 */
+const payload = (row: "OLD" | "NEW", columns: readonly string[]) =>
+  `json_object(${[...columns].sort().map((name) => `'${name}', ${row}.${name}`).join(", ")})`;
+
+function authorizationTableTriggers(columns: readonly string[]): string[] {
+  const table = "fact_mutation_authorizations";
+  const unchanged = columns.filter((name) => name !== "state").map((name) => `NEW.${name} IS OLD.${name}`).join(" AND ");
+  return [
+    // 唯一建立途徑：active 只能由持有本交易 ticket 的 authorizeFactMutation 插入
+    `CREATE TRIGGER ${table}_active_before_insert BEFORE INSERT ON ${table} FOR EACH ROW WHEN NEW.state = 'active' BEGIN
+  SELECT riftversus_claim_authorization(NEW.id, NEW.fact_table, NEW.fact_id, NEW.provenance_kind, NEW.provenance_id);
+  SELECT RAISE(ABORT, '${authorizationMessages.missingFact}') WHERE NOT ${factExists("NEW")};
+  SELECT RAISE(ABORT, '${authorizationMessages.missingProvenance}') WHERE NOT ${provenanceExists("NEW")};
+END`,
+    `CREATE TRIGGER ${table}_consumed_before_insert BEFORE INSERT ON ${table} FOR EACH ROW WHEN NEW.state = 'consumed' BEGIN
+  SELECT RAISE(ABORT, '${authorizationMessages.consumedInsert}');
+END`,
+    // R-DATA-13：匯入的歷史列只能在 withHistoricalImport 內插入
+    `CREATE TRIGGER ${table}_historical_before_insert BEFORE INSERT ON ${table} FOR EACH ROW WHEN NEW.state = 'historical' BEGIN
+  SELECT riftversus_assert_historical_import();
+END`,
+    `CREATE TRIGGER ${table}_before_update BEFORE UPDATE ON ${table} FOR EACH ROW BEGIN
+  SELECT RAISE(ABORT, '${authorizationMessages.invalidTransition}') WHERE NOT (OLD.state = 'active' AND NEW.state = 'consumed' AND ${unchanged});
+END`,
+    // 放棄的授權由交易回滾移除，不靠 DELETE
+    `CREATE TRIGGER ${table}_before_delete BEFORE DELETE ON ${table} FOR EACH ROW BEGIN
+  SELECT RAISE(ABORT, '${authorizationMessages.deleted}');
+END`,
+  ];
+}
+
+/** fact 表的 BEFORE UPDATE：內容有變時，消費恰好一筆本交易發出的 active 授權並寫入稽核。 */
+function factUpdateTrigger(table: (typeof factTables)[number], columns: readonly string[]): string {
+  // 對應 PG row(new.*) is not distinct from row(old.*)：內容未變的 UPDATE 不觸發，不消費、不寫稽核
+  const changed = columns.map((name) => `OLD.${name} IS NOT NEW.${name}`).join(" OR ");
+  const active = `a.state = 'active' AND a.fact_table = '${table}' AND a.fact_id = OLD.id`;
+  return `CREATE TRIGGER ${table}_require_provenance_before_update BEFORE UPDATE ON ${table} FOR EACH ROW WHEN ${changed} BEGIN
+  SELECT riftversus_assert_write_transaction();
+  SELECT RAISE(ABORT, '${authorizationMessages.unauthorizedFactUpdate}')
+    WHERE (SELECT count(*) FROM fact_mutation_authorizations AS a WHERE ${active} AND ${provenanceExists("a")}) <> 1;
+  SELECT riftversus_assert_current_authorization(a.id) FROM fact_mutation_authorizations AS a WHERE ${active};
+  INSERT INTO fact_mutation_audits (fact_table, fact_id, source_object_id, override_application_id, changed_at, old_payload, new_payload)
+    SELECT '${table}', OLD.id,
+      CASE WHEN a.provenance_kind = 'source_object' THEN a.provenance_id END,
+      CASE WHEN a.provenance_kind = 'override_application' THEN a.provenance_id END,
+      a.created_at, ${payload("OLD", columns)}, ${payload("NEW", columns)}
+    FROM fact_mutation_authorizations AS a WHERE ${active};
+  UPDATE fact_mutation_authorizations SET state = 'consumed' WHERE state = 'active' AND fact_table = '${table}' AND fact_id = OLD.id;
+END`;
+}
+
+/** 授權表與兩張 fact 表的 trigger；欄位清單取自 baseline 的欄位定義，不手寫。 */
+export function authorizationTriggers(tables: Readonly<Record<string, BaselineTable>>): string[] {
+  const columnsOf = (table: string) => tables[table]!.columns.map((column) => column.name);
+  return [
+    ...authorizationTableTriggers(columnsOf("fact_mutation_authorizations")),
+    ...factTables.map((table) => factUpdateTrigger(table, columnsOf(table))),
+  ];
+}
+
+/** baseline 建立的 trigger 名稱（schema 對照表引用）。 */
+export const authorizationTriggerNames = [
+  "fact_mutation_authorizations_active_before_insert",
+  "fact_mutation_authorizations_consumed_before_insert",
+  "fact_mutation_authorizations_historical_before_insert",
+  "fact_mutation_authorizations_before_update",
+  "fact_mutation_authorizations_before_delete",
+  ...factTables.map((table) => `${table}_require_provenance_before_update`),
+] as const;

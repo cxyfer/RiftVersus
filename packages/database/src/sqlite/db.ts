@@ -389,6 +389,11 @@ export class SqliteSession {
     this.#issued.clear();
   }
 
+  /** 測試 hook（唯讀）：驅動回報的交易狀態。 */
+  get inTransaction(): boolean {
+    return this.#handle?.isOpen === true && this.#handle.isTransaction;
+  }
+
   /** 私有、一次性的交易控制：固定字串、exec 直接執行，不保留任何 statement。 */
   #control(action: ControlAction): void {
     this.#allow = action;

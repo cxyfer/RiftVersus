@@ -80,4 +80,8 @@ export const writeTransactionTestHooks = {
   forgetIssuedAuthorizations(db: Kysely<SqliteSchema>): void {
     sqliteSessionOf(db).session.forgetIssuedAuthorizations();
   },
+  /** 唯讀：連線是否仍在交易中。 */
+  isTransaction(db: Kysely<SqliteSchema>): boolean {
+    return sqliteSessionOf(db).session.inTransaction;
+  },
 };
