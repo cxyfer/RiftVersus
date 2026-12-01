@@ -26,6 +26,7 @@ import { seedIds, seedSqliteFacts } from "./fixtures/sqlite-seed.js";
 import { describeSqlite } from "./support/sqlite-suite.js";
 
 const time = "2024-01-01T00:00:00.000000Z";
+const publishedRun = "99999999-9999-4999-8999-999999999901";
 const notAuthorized = expect.objectContaining({ errcode: 23, message: "not authorized" });
 const unauthorizedUpdate = authorizationMessages.unauthorizedFactUpdate;
 
@@ -80,6 +81,9 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
     db = createSqliteDb({ path, mode: "writer" });
     await migrateSqliteToLatest(db);
     await seedSqliteFacts(db);
+    // 一列已發布的版本，讓「拒絕後 dataset_versions 不變」（§0.3）有東西可比對
+    await db.insertInto("sync_runs").values({ id: publishedRun, provider: "fixture", mode: "sync", status: "succeeded", parser_version: "1", started_at: time, finished_at: time }).execute();
+    await db.insertInto("dataset_versions").values({ id: randomUUID(), version: "seed-v1", published_at: time, sync_run_id: publishedRun, generation: 1n }).execute();
   });
 
   afterEach(async () => {
@@ -92,13 +96,14 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
   const rows = async (query: string) => (await sql.raw<Record<string, unknown>>(query).execute(db)).rows;
   const count = async (table: string) => Number((await rows(`select count(*) as n from ${table}`))[0]!.n);
   const series = async (id: string = seedIds.t1Series) => (await rows(`select * from series_facts where id = '${id}'`))[0];
-  /** fact、授權、稽核與 source_objects 的完整內容，用來斷言「沒有變更」。 */
+  /** fact、授權、稽核、source_objects 與 dataset_versions 的完整內容，用來斷言「沒有變更」。 */
   const snapshot = async () => ({
     series: await rows("select * from series_facts order by id"),
     games: await rows("select * from game_facts order by id"),
     authorizations: await rows("select * from fact_mutation_authorizations order by rowid"),
     audits: await rows("select * from fact_mutation_audits order by audit_id"),
     sources: await rows("select * from source_objects order by rowid"),
+    datasetVersions: await rows("select * from dataset_versions order by rowid"),
   });
 
   /** 以未經 createSqliteDb 的連線、自帶同名函式留下已 commit 的 active 授權（信任邊界外的殘留）。 */
@@ -207,14 +212,15 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
   it("does not let a committed authorization left by a previous transaction be used", async () => {
     leaveCommittedActiveAuthorization();
     vi.spyOn(process, "emitWarning").mockImplementation(() => undefined);
-    const before = await series();
+    const before = await snapshot();
+    expect(before.datasetVersions).toHaveLength(1);
     // 範圍外：trigger 先要求寫入範圍；範圍內：每個寫入交易開始時就中止
     await expect(db.updateTable("series_facts").set({ provider: "x" }).where("id", "=", seedIds.t1Series).execute())
       .rejects.toThrow("riftversus_assert_write_transaction: requires an open withWriteTransaction scope.");
     await expect(withWriteTransaction(db, (trx) => trx.updateTable("series_facts").set({ provider: "x" }).where("id", "=", seedIds.t1Series).execute()))
       .rejects.toThrow("Committed active fact mutation authorizations exist");
-    expect(await series()).toEqual(before);
-    expect(await count("fact_mutation_audits")).toBe(0);
+    expect(await snapshot()).toEqual(before);
+    expect(before.audits).toEqual([]);
   });
 
   it("does not let another transaction reuse an authorization even for the same fact, provenance and content", async () => {
