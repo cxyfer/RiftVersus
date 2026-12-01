@@ -299,6 +299,20 @@ describeSqlite("sqlite repository rejections", () => {
     await expectRejected(operation, "rosterGameIds");
   });
 
+  it("rejects a roster that lists the same player twice in one game", async () => {
+    const source = await sourceObject("duplicate-roster");
+    // 兩列各自通過隊伍與 side 檢查；完全相同的兩列與只差大小寫的 UUID 也一樣被拒（PG 為 21000）
+    const duplicates = [
+      [faker, { ...faker, side: "b" as const, teamEntityId: seedIds.weibo }],
+      [faker, faker],
+      [faker, { ...faker, playerEntityId: seedIds.faker.toUpperCase() }],
+    ];
+    for (const gamePlayers of duplicates) {
+      const operation = await publishing("fixture", { version: `duplicate-roster-${randomUUID()}`, sourceObjectId: source, coverage: [], facts: { gamePlayers } });
+      await expectRejected(operation, `Game player roster lists player ${seedIds.faker} more than once in game ${seedIds.t1Game}.`);
+    }
+  });
+
   it("rejects a source object from another provider", async () => {
     const source = await sourceObject("wrong", "wrong");
     const operation = await publishing("fixture", { version: "bad-source", sourceObjectId: source, coverage: [], facts: { series: [t1Series] } });

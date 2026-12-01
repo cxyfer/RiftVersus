@@ -242,6 +242,7 @@ export async function publishDataset(rawInput: PublishDatasetInput, db: Trx): Pr
         if (roster.length === 0) await trx.deleteFrom("game_players").where("game_id", "=", gameId).execute();
         else await trx.deleteFrom("game_players").where("game_id", "=", gameId).where("player_entity_id", "not in", roster.map((player) => player.playerEntityId)).execute();
       }
+      assertDistinctRosterPlayers(gamePlayers);
       for (const batch of chunks(gamePlayers, maxRowsPerStatement)) {
         await trx.insertInto("game_players").values(batch.map((item) => ({
           game_id: item.gameId, player_entity_id: item.playerEntityId, side: item.side, team_entity_id: item.teamEntityId,
@@ -261,6 +262,20 @@ export async function publishDataset(rawInput: PublishDatasetInput, db: Trx): Pr
     await trx.updateTable("sync_runs").set({ status: "succeeded", finished_at: finishedAt }).where("id", "=", input.syncRunId).execute();
     return { id: version.id, version: version.version, publishedAt: isoMillis(version.published_at), syncRunId: version.sync_run_id, generation: generationText(version.generation) };
   });
+}
+
+/**
+ * PG 以單一 INSERT … ON CONFLICT DO UPDATE 寫入整份 roster，同一 (game_id, player_entity_id) 出現兩次
+ * （含完全相同的兩列）時以 21000 拒絕整筆。SQLite 分批 upsert 會讓後一列覆寫前一列，因此在 upsert 前整份檢查。
+ * 輸入已正規化為小寫 UUID，且已完成 game ID 重映射。
+ */
+function assertDistinctRosterPlayers(gamePlayers: NonNullable<CanonicalFacts["gamePlayers"]>): void {
+  const seen = new Set<string>();
+  for (const player of gamePlayers) {
+    const key = `${player.gameId}:${player.playerEntityId}`;
+    if (seen.has(key)) throw new Error(`Game player roster lists player ${player.playerEntityId} more than once in game ${player.gameId}.`);
+    seen.add(key);
+  }
 }
 
 async function validateFactTeamEraOwnership(facts: CanonicalFacts | undefined, trx: Trx): Promise<void> {

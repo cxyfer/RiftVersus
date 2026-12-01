@@ -203,6 +203,8 @@ export const rejectionMap: readonly RejectionRow[] = [
     ["S16", repository("rejects a source object from another provider")],
     ["S17", repository("rolls the whole batch back when one game is invalid, keeping the generation and current media")],
   ]),
+  ...pgTest(publication, "rejects a roster that lists the same player twice in one game", 1, [["S22", repository("rejects a roster that lists the same player twice in one game",
+    "PG 由單一 INSERT … ON CONFLICT DO UPDATE 以 21000（cannot affect row a second time）拒絕；SQLite 分批 upsert，改在 upsert 前整份檢查，訊息不同。")]]),
   ...pgTest(publication, "reuses an existing game identity when an upstream source key replaces a reviewed row", 2, [["S18", repository("rejects an upstream game identity that conflicts with an existing game")]]),
   ...pgTest(publication, "does not publish a failed run and excludes concurrent provider work", 2, [
     ["S19", repository("does not publish a failed run")],
