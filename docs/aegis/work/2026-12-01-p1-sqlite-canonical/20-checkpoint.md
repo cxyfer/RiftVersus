@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | 1 驅動 spike、Node 鎖定、測試掛載、ADR-0002 草稿 | 完成 | `0fa8efc`..`880c6a4`、`0cf3c37` |
 | 2 PG golden oracle | 完成 | `25b77d0`、`22113c3`、`31d2805` |
-| 3 `001_baseline` 與連線設定 | 未開始 | |
-| 4a 事實修改授權 | 未開始 | |
+| 3 `001_baseline` 與連線設定 | 完成 | `49fd60a`..`31ccb2c` |
+| 4a 事實修改授權 | 完成 | `29c6a8c`..`3bcc311` |
 | 4b trigger 與 DB 層拒絕對照 | 未開始 | |
 | 5 public ID reservation | 未開始 | |
 | 6 repositories、gate、canonical 選擇 | 未開始 | |
@@ -25,3 +25,6 @@
 - PG `compareHeadToHead` 的 `gameDetailsComplete` 恆為 `false`（`count(*)` 以字串回傳）：修正 PG 後重新產生 golden（advisor 同意），PR 需列為行為修正。唯一呼叫端是 acceptance CLI，不讀這個欄位。
 - `publish.yml` 以浮動 24.x 跑 `pnpm test`（計畫未涵蓋的風險）：canonical SQLite suite 以 `describeSqlite` 限定鎖定的 Node 小版本，不修改 `publish.yml`。合併前需在較新的 24.x 驗證。
 - 任務 1 量到公開可見性查詢需要 `series_facts` 四個 side 欄位索引：非唯一索引不改變約束語意，由任務 3 納入 baseline，登記為 SQLite 專用差異。
+- 任務 4a：新增計畫外的 `series_facts_reject_delete`／`game_facts_reject_delete`。只有 BEFORE UPDATE trigger 時，REPLACE 與 DELETE 加 INSERT 能不經授權與稽核改寫 fact（R-DATA-10）。現行程式沒有刪除 fact 的路徑（grep 確認）。這比 PG 嚴格，PR 需列為行為差異。
+- 任務 4a：writer 上的旗標類 PRAGMA（如 `recursive_triggers=OFF`）屬計畫第 7 點信任邊界，P1 不加攔截，已記入 ADR-0002。
+- 待任務 6：稽核 payload 的形狀須與 4a trigger（儲存形式的整列）一致；payload 內的 generation 是 JSON number，sentinel 經 `JSON.parse` 會失真，比對與匯入一律以文字處理。
