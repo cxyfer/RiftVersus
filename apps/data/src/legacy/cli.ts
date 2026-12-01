@@ -1,4 +1,4 @@
-// legacy 工具的指令入口（R-DATA-40～42、R-DEP-43；P1 計畫任務 9）。image 內以 riftversus-legacy 包裝本檔。
+// legacy 工具的指令入口（R-DATA-40～42、R-DATA-46、R-DEP-43；P1 計畫任務 9、10）。image 內以 riftversus-legacy 包裝本檔。
 // token 只從執行當下的 env 讀取，且只在實際需要 Release 時讀取；不接受以參數傳入。
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -12,28 +12,35 @@ import { importPostgres, type LegacySource } from "./import-postgres.js";
 import { runParity } from "./parity.js";
 import { createLegacyReleaseStore, type LegacyEnvironment } from "./release-env.js";
 import { downloadArchivedSite, verifyArchivedSite } from "./site-archive.js";
+import { runSuccessorCheck } from "./successor-input.js";
+import { loadSuccessorDatabase } from "./successor-postgres.js";
 
 export const legacyUsage = `Usage:
   riftversus-legacy fetch-checkpoint --out DIR [--id CHECKPOINT_TAG]
   riftversus-legacy import-postgres --source checkpoint|local --input DIR --out DIR [--allowlist FILE] [--gen-4 | --archival-snapshot FILE]
   riftversus-legacy parity --source checkpoint|local --imported DIR [--reviewed FILE] [--pages-manifest FILE] [--allowlist FILE] [--report FILE]
+  riftversus-legacy successor-check --checkpoint DIR --archive DIR [--report FILE]
   riftversus-legacy site-download --id SITE_TAG --out DIR
   riftversus-legacy site-download --verify DIR
 
 Environment (read at run time only):
-  DATABASE_URL            empty PostgreSQL 17 staging DB (import-postgres, parity)
+  DATABASE_URL            empty PostgreSQL 17 staging DB (import-postgres, parity; checkpoint side of successor-check)
+  SUCCESSOR_DATABASE_URL  second empty PostgreSQL 17 staging DB (local side of successor-check)
   DATA_REPOSITORY         private archive repository (fetch-checkpoint, site-download, media recovery)
   RIFTVERSUS_DATA_TOKEN   inject only for the run that needs a Release; import-postgres reads it only to recover missing reviewed media
   LEAGUEPEDIA_ENDPOINT    approved endpoint for the clean-directory acceptance (parity)
 
 --input is a checkpoint directory (fetch-checkpoint output, or a verified local DB packed with "data checkpoint pack").
-parity --source checkpoint requires --pages-manifest: site-manifest.json of the Pages site built from the same checkpoint.`;
+parity --source checkpoint requires --pages-manifest: site-manifest.json of the Pages site built from the same checkpoint.
+successor-check --archive is backups/pre-cutover-local-<ts>/ (database/ in checkpoint format, reviewed-inputs/<snapshot>/<override file>);
+it exits 0 only when the local database is a same-origin successor of the checkpoint (docs/sqlite-successor-rules.md).`;
 
 export type LegacyCommand =
   | { kind: "help" }
   | { kind: "fetch-checkpoint"; out: string; id?: string }
   | { kind: "import-postgres"; source: LegacySource; input: string; out: string; allowlist?: string; archivalSnapshot?: string }
   | { kind: "parity"; source: LegacySource; imported: string; reviewed?: string; pagesManifest?: string; allowlist?: string; report?: string }
+  | { kind: "successor-check"; checkpoint: string; archive: string; report?: string }
   | { kind: "site-download"; id: string; out: string }
   | { kind: "site-verify"; directory: string };
 
@@ -93,6 +100,10 @@ export function parseLegacyCommand(argv: readonly string[]): LegacyCommand {
       ...optional("allowlist", values.get("--allowlist")), ...optional("report", values.get("--report")),
     };
   }
+  if (command === "successor-check") {
+    const values = parseFlags(args, ["--checkpoint", "--archive", "--report"]);
+    return { kind: "successor-check", checkpoint: required(values, "--checkpoint", command), archive: required(values, "--archive", command), ...optional("report", values.get("--report")) };
+  }
   if (command === "site-download") {
     const values = parseFlags(args, ["--id", "--out", "--verify"]);
     if (values.has("--verify")) {
@@ -138,6 +149,16 @@ export async function runLegacyCli(argv: readonly string[], env: LegacyEnvironme
       });
       if (command.report !== undefined) await writeFile(resolve(command.report), `${JSON.stringify(report, null, 2)}\n`, { flag: "wx" });
       return { output: report, ok: report.status === "passed" };
+    }
+    case "successor-check": {
+      const checkpointUrl = requiredEnv(env, "DATABASE_URL", "restore the checkpoint dump");
+      const localUrl = requiredEnv(env, "SUCCESSOR_DATABASE_URL", "restore the archived local dump");
+      const report = await runSuccessorCheck({
+        checkpoint: command.checkpoint, archive: command.archive,
+        loadDatabase: (side, pack) => loadSuccessorDatabase(side === "checkpoint" ? checkpointUrl : localUrl, pack),
+      });
+      if (command.report !== undefined) await writeFile(resolve(command.report), `${JSON.stringify(report, null, 2)}\n`, { flag: "wx" });
+      return { output: report, ok: report.verdict === "successor" };
     }
   }
 }

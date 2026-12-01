@@ -49,6 +49,16 @@ describeSqlite("legacy CLI arguments", () => {
     expect(parseLegacyCommand(["--help"])).toEqual({ kind: "help" });
   });
 
+  it("parses successor-check and requires two staging databases before reading any input", async () => {
+    expect(parseLegacyCommand(["successor-check", "--checkpoint", "c", "--archive", "a"])).toEqual({ kind: "successor-check", checkpoint: "c", archive: "a" });
+    expect(parseLegacyCommand(["successor-check", "--checkpoint", "c", "--archive", "a", "--report", "r"])).toEqual({ kind: "successor-check", checkpoint: "c", archive: "a", report: "r" });
+    expect(() => parseLegacyCommand(["successor-check", "--checkpoint", "c"])).toThrow(/requires --archive/u);
+    expect(() => parseLegacyCommand(["successor-check", "--archive", "a"])).toThrow(/requires --checkpoint/u);
+    const args = ["successor-check", "--checkpoint", join(root, "c"), "--archive", join(root, "a")];
+    await expect(runLegacyCli(args, {})).rejects.toThrow(/DATABASE_URL is required/u);
+    await expect(runLegacyCli(args, { DATABASE_URL: "postgresql://example.test/a" })).rejects.toThrow(/SUCCESSOR_DATABASE_URL is required/u);
+  });
+
   it("resolves the pinned reviewed snapshot from the built location", () => {
     expect(JSON.parse(readFileSync(pinnedReviewedSnapshot, "utf8"))).toMatchObject({ schemaVersion: 2, datasetVersion: expect.any(String) });
   });
