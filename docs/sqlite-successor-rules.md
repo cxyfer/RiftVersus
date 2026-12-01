@@ -115,7 +115,7 @@ checkpoint 沒有的 `audit_id` 是新增 audit。依 `(fact_table, fact_id)` �
 | `checkpoint-history` | stricter | checkpoint 至少要有一筆 `dataset_versions`，否則沒有可延續的歷史 |
 | `unexpected-tables` | stricter | 任何非系統 schema 出現 21 張表與 migration 紀錄以外的資料表 |
 | `audit-id-order` | stricter | 新增 `audit_id` 大於 checkpoint 最大值 |
-| `audit-authorization` | stricter | 修改 audit 要有同 fact、同來源的授權列（不要求一對一） |
+| `audit-authorization` | stricter | 修改 audit 要有同 fact、同來源、checkpoint 之後新增的授權列（授權與 audit 在同一交易寫入；不要求一對一） |
 | `source-metadata` | stricter | 要驗證的 `source_objects` 的 `byte_size`、`content_type` 不得為 null |
 | `added-objects` | stricter | 新增但未被新增 audit 引用的 `source_objects`、`media_objects` 也要有相符的物件 |
 | `added-override-inputs` | stricter | 新增但未被新增 audit 引用的 `override_applications` 也要有相符的審閱輸入 |
