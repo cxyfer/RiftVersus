@@ -5,6 +5,7 @@ Entries are workspace records, not authoritative runtime decisions.
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/90-evidence.md | P1 SQLite canonical execution evidence |
 | 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/10-intent.md | P1 SQLite canonical execution intent |
 | 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/20-checkpoint.md | P1 SQLite canonical execution checkpoint |
 | 2026-12-01 | adr | docs/aegis/adr/ADR-0002-docker-sqlite-self-hosted-deployment.md | ADR-0002 - Docker/SQLite self-hosted deployment (proposed draft) |
