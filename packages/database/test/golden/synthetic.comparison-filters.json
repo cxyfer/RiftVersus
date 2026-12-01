@@ -127,7 +127,7 @@
             "id": "55555555-5555-4555-8555-555555555551",
             "name": "World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666661",
           "leftName": "SK Telecom T1",
           "leftScore": 3,
@@ -506,7 +506,7 @@
             "id": "55555555-5555-4555-8555-555555555555",
             "name": "Esports World Cup"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666669",
           "leftName": "T1",
           "leftScore": 0,
@@ -618,7 +618,7 @@
             "id": "55555555-5555-4555-8555-555555555553",
             "name": "LCK Champions 2013 Spring"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666666",
           "leftName": "SK Telecom T1",
           "leftScore": 1,
@@ -634,7 +634,7 @@
             "id": "55555555-5555-4555-8555-555555555553",
             "name": "LCK Champions 2013 Spring"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666665",
           "leftName": "SK Telecom T1",
           "leftScore": 1,
@@ -714,7 +714,7 @@
             "id": "55555555-5555-4555-8555-555555555553",
             "name": "LCK Champions 2013 Spring"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666665",
           "leftName": "SK Telecom T1",
           "leftScore": 1,
@@ -795,7 +795,7 @@
             "id": "55555555-5555-4555-8555-555555555553",
             "name": "LCK Champions 2013 Spring"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666666",
           "leftName": "SK Telecom T1",
           "leftScore": 1,
@@ -811,7 +811,7 @@
             "id": "55555555-5555-4555-8555-555555555553",
             "name": "LCK Champions 2013 Spring"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666665",
           "leftName": "SK Telecom T1",
           "leftScore": 1,
@@ -954,7 +954,7 @@
             "id": "55555555-5555-4555-8555-555555555551",
             "name": "World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666662",
           "leftName": "T1",
           "leftScore": 3,
@@ -986,7 +986,7 @@
             "id": "55555555-5555-4555-8555-555555555551",
             "name": "World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666661",
           "leftName": "SK Telecom T1",
           "leftScore": 3,
@@ -1068,7 +1068,7 @@
             "id": "55555555-5555-4555-8555-555555555551",
             "name": "World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "66666666-6666-4666-8666-666666666662",
           "leftName": "T1",
           "leftScore": 3,

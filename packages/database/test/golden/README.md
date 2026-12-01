@@ -75,7 +75,7 @@ synthetic 資料集只預先配置部分 public ID，載入後呼叫一次 `ensu
 
 ## 凍結下來的 PG 既有行為
 
-- 比較回應的 `rows[].gameDetailsComplete` 在 PG 路徑恆為 `false`：`count(*)` 由 `pg` 以字串回傳，`comparison.ts` 以 `===` 與數字比較。靜態 SQLite 查詢（`@riftversus/domain`）則會正確計算。golden 如實記錄 PG 輸出；SQLite repository 比對前需先決定要修正 PG 或列為已知差異。
+- PG 路徑的 `rows[].gameDetailsComplete` 原本恆為 `false`（`pg` 以字串回傳 `count(*)`），已於凍結 SQLite 工作之前修正為 `count(*)::int` 並重新產生 golden；差異只有該欄位在單局明細齊全的系列由 `false` 變為 `true`。
 
 ## `snapshot.integration.test.ts` 案例對照
 

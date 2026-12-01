@@ -50,7 +50,7 @@
             "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
             "name": "2024 Season World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "968ae877-4d96-5887-8744-53173be80943",
           "leftName": "T1",
           "leftScore": 3,
@@ -132,7 +132,7 @@
             "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
             "name": "2024 Season World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "968ae877-4d96-5887-8744-53173be80943",
           "leftName": "Bilibili Gaming",
           "leftScore": 2,
@@ -216,7 +216,7 @@
             "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
             "name": "2024 Season World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "968ae877-4d96-5887-8744-53173be80943",
           "leftName": "T1",
           "leftScore": 3,
@@ -302,7 +302,7 @@
             "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
             "name": "2024 Season World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "968ae877-4d96-5887-8744-53173be80943",
           "leftName": "T1",
           "leftScore": 3,
@@ -385,7 +385,7 @@
             "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
             "name": "2024 Season World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "968ae877-4d96-5887-8744-53173be80943",
           "leftName": "Bilibili Gaming",
           "leftScore": 2,
@@ -467,7 +467,7 @@
             "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
             "name": "2024 Season World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "968ae877-4d96-5887-8744-53173be80943",
           "leftName": "T1",
           "leftScore": 3,
@@ -549,7 +549,7 @@
             "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
             "name": "2024 Season World Championship"
           },
-          "gameDetailsComplete": false,
+          "gameDetailsComplete": true,
           "id": "968ae877-4d96-5887-8744-53173be80943",
           "leftName": "Bilibili Gaming",
           "leftScore": 2,
