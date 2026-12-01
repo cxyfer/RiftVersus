@@ -17,14 +17,33 @@
 | 任務 11 與紀錄之後 | `166f82d` | 通過 | 1718 passed、0 skipped | 115 passed、0 skipped | netprofile 2、legacy 18、static E2E 6 passed；synthetic archival 與 legacy-tools image 建置成功 |
 | 同上（Node 24.22.2 容器） | `166f82d` | install、build、lint 通過 | 通過；canonical SQLite suite 依 gate skipped | 未跑 | netprofile 通過 |
 
-## 任務 8b（2026-12-01，legacy image 建置自 `352b98a`）
+## 任務 8b（2026-12-01；gen-4 查證用 `352b98a` 的 legacy image，parity 於審查修正後以 `65ee47d` 重跑）
 
 checkpoint ID、checksum 與逐項結果見 [ADR-0002](../../adr/ADR-0002-docker-sqlite-self-hosted-deployment.md) 的 Evidence References。
 
 | 項目 | 結果 |
 | --- | --- |
-| `fetch-checkpoint`（最新）、`site-download`、`import-postgres`、`parity --source checkpoint` | 皆 exit 0；parity `passed` |
+| `fetch-checkpoint`（最新）、`site-download`、`import-postgres`、`parity --source checkpoint`（`352b98a`） | 皆 exit 0；parity `passed` |
+| 同一份 checkpoint 與 site 的 `import-postgres`、`parity`（`65ee47d`，未注入 token） | 皆 exit 0；六項全部 `passed`，孤兒物件 0，764 個物件全部來自 checkpoint |
 | `import-postgres --gen-4`（sequence 1） | exit 1：最新 dataset version 不等於 pinned 版本 |
 | 45 份 published checkpoint 逐份還原查證 | dump checksum 全部相符、`dataset_versions` 全部延續 parent、無任何一份的最新版本是 pinned gen-4 |
 | token | 只在執行當下注入；私有目錄、log 與暫時 `.env` 掃描未找到 |
 
+## 本地雙審（一輪，對象 `05a8a20`）
+
+codex（`auto/gpt-6.2-sol`）與 agy（`gemini-4-neon`）都是 CHANGES_REQUIRED。修正後未重審。
+
+| 發現 | 嚴重度 | 修正 commit |
+| --- | --- | --- |
+| 寫入範圍結束後，遺留的 repository 呼叫與 raw handle 仍可寫入 | BLOCKING | `9668dac`、`386be35` |
+| parity 可對內容與主檔不同的 SQLite 回報 `passed`（WAL） | BLOCKING／MAJOR（兩者都提出） | `f2b33c1` |
+| 西元前日期正規化後與西元相同，分岔可判為同源 | BLOCKING | `d7433eb` |
+| 授權後的 UPDATE 失敗，殘留授權可被直接 UPDATE 消費 | MAJOR | `08e6403` |
+| 並行匯入共用 `--out` 時，失敗方刪掉成功方輸出 | MAJOR | `ff46316` |
+| SQLite 接受 PG 會拒絕的重複 roster | MAJOR | `fe4da36` |
+| parity 以 double 比較 JSON 小數 | MAJOR | `865a394` |
+| legacy image 可能帶入子目錄的本機秘密 | MAJOR | `0ff2d29` |
+| 連線在寫入範圍內關閉時蓋掉原始錯誤 | MINOR | `07e8c56` |
+| fact 主鍵 `id` 可被更新 | MINOR | `81bacf4` |
+| image 內 `/work` 擁有者依 builder 而定 | MINOR | `d58454c` |
+| `publishMedia` 比對 `rightsBasis` 受鍵序影響 | MINOR | 未改：PG 行為相同，只改 SQLite 會造成引擎差異 |

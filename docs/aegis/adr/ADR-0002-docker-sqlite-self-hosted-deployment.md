@@ -9,7 +9,7 @@ Date: `2026-12-01`
 - P1 實作計畫 `docs/aegis/plans/2026-11-29-p1-sqlite-canonical.md`。
 - P1 分支 `feat/p1-sqlite-canonical` 的實作與測試；各任務的定案、量測與已知差異記在本文件末尾的「P1 執行紀錄」。
 - 任務 1 驅動 spike（2026-12-01，Node 24.12.0）：結論固定為 `packages/database/test/sqlite-driver.test.ts`；spike 腳本已依計畫刪除，數據記在下方「R-DATA-03 驅動定案」。
-- 任務 8b 的真實 checkpoint 驗收（2026-12-01，legacy image 建置自 commit `352b98a`）：gen-4 archival 證據未取得，最新 checkpoint parity 全部通過，見 Evidence References。
+- 任務 8b 的真實 checkpoint 驗收（2026-12-01；gen-4 查證用 commit `352b98a` 的 legacy image，parity 用審查修正後的 `65ee47d`）：gen-4 archival 證據未取得，最新 checkpoint parity 全部通過，見 Evidence References。
 
 ## Context
 
@@ -241,11 +241,13 @@ R-DEP-43 期限屆滿：刪除 `Dockerfile` 的 `legacy-tools` target、compose 
 - 同源後繼清單（任務 10）：docs/sqlite-successor-rules.md。
 - parity（任務 9）：apps/data/test/legacy-import.integration.test.ts、apps/data/test/legacy-parity.integration.test.ts（fixture 資料，由 `pnpm test:legacy` 執行）。沒有留存任務 9 的報告 checksum；留存 checksum 的是下列任務 8b 報告。
 
-### 任務 8b：真實 checkpoint 驗收（2026-12-01，legacy image 建置自 commit `352b98a`）
+### 任務 8b：真實 checkpoint 驗收（2026-12-01）
 
 這裡只記 checkpoint ID、checksum 與結果。轉換結果與報告保存在維運者本機的私有目錄 `~/.local/share/riftversus-p1/`，不進 repo。
 
 #### A. gen-4 archival：真實 gen-4 證據未取得
+
+legacy image 建置自 commit `352b98a`。
 
 | 項目 | 值 |
 | --- | --- |
@@ -275,6 +277,8 @@ R-DEP-43 期限屆滿：刪除 `Dockerfile` 的 `legacy-tools` target、compose 
 
 #### B. 最新 checkpoint parity：全部通過
 
+legacy image 建置自 commit `65ee47d`（本地審查修正之後）。修正前以 `352b98a` 跑過一次，同樣全部通過；當時的比較對 WAL、西元前日期與超出 double 精度的小數有缺口，結果由本次取代。
+
 | 項目 | 值 |
 | --- | --- |
 | checkpoint（sequence 45） | `checkpoint-45-45926716343-1` |
@@ -283,9 +287,9 @@ R-DEP-43 期限屆滿：刪除 `Dockerfile` 的 `legacy-tools` target、compose 
 | Pages site | `site-46184132851-1` |
 | snapshotId | `sha256:d9a92a3a5bc1f23daf7fd274fbd84b7801640ae1d9ea934b16bc8d0e30ad8f7b` |
 | `site-manifest.json` sha256 | `f6358a8101a53cb1e74a0bbfe8574b511e8cfc7235ffb73e666ee5992a3f854b` |
-| `canonical.sqlite` sha256 | `fb268932dba85c40e2e670c678108913d85655073d06f2ded959169582f174c1` |
-| `import-report.json` sha256 | `44d4740dbadfa971f7d837b2c286de162eb14bd8cd151793736d899e7712df46` |
-| `parity-report.json` sha256 | `f9be6995c56d719723dea66812c40ca6f8a9b8aa198cfa66fac2a26b5ff20cef` |
+| `canonical.sqlite` sha256 | `8a567fc140a72ee2da606d28c65e8a26e4b7fdf4a7104ae1a4a8f23be62ed828` |
+| `import-report.json` sha256 | `b28dbad8dc391e084f1d7439458829b354f8d7b3a53406c95e70b1f9a9b63aa1` |
+| `parity-report.json` sha256 | `efc5f506b1d161a9901fc7b2ef9b244c2108503fc2c0cc5d934700d9ec199713` |
 | reviewed 檔 sha256 | `0c4efd87e3286c9abe8e77e8e1d84808eda1a5adb324efb2b6dedd30fdb47bbf` |
 | 物件清單檔 sha256 | `3a69c03b03c143df539a4fddee3b85f2efefba61ff32aee84b6e72cf40ebe969` |
 

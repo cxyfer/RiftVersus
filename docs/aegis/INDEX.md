@@ -5,6 +5,7 @@ Entries are workspace records, not authoritative runtime decisions.
 
 | Date | Kind | Path | Title |
 | --- | --- | --- | --- |
+| 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/99-reflection.md | P1 SQLite canonical execution reflection |
 | 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/90-evidence.md | P1 SQLite canonical execution evidence |
 | 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/10-intent.md | P1 SQLite canonical execution intent |
 | 2026-12-01 | work | docs/aegis/work/2026-12-01-p1-sqlite-canonical/20-checkpoint.md | P1 SQLite canonical execution checkpoint |

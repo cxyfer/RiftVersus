@@ -37,3 +37,4 @@
 - 任務 8b（2026-12-01）：使用者授權以本機 `gh` 登入唯讀讀取資料 repo 的 Releases。lineage 起點的最新版本是 generation 8，沒有 gen-4 來源；使用者決定另開規格 PR（[#19](https://github.com/cxyfer/RiftVersus/pull/19)），P1 PR 如實列出未取得。
 - 任務 8b：本地雙審指出不能由單一 checkpoint 推論整條 lineage，已逐份查完 45 份 published checkpoint。條件 2（維運者盤點本機與離線備份）待使用者確認；本機舊 Docker volume 未讀取。
 - 任務 8b：私有目錄 `~/.local/share/riftversus-p1/` 保留 checkpoint、轉換結果、site 與報告；本次建立的 compose project、volume 與暫時 `.env` 已移除。
+- 本地雙審（2026-12-01，對象 `05a8a20`）：BLOCKING／MAJOR 全部修正並以修正後的 image 重跑真實 checkpoint parity；對照見 90-evidence。
