@@ -92,7 +92,12 @@ Apply reuse the comparison; replacing the API session resets its QueryClient.
 - The per-page HTTPVFS read budget is 128 MiB. The pinned upstream implementation
   has no cache eviction. A long-running tab can require a reload.
 - `pnpm acceptance:archival` remains the separate pinned historical checkpoint
-  gate. A passing current SQLite acceptance does not claim that archival gate
-  passed against a different dataset generation.
+  gate and reads a SQLite canonical file, not PostgreSQL. Without arguments it
+  checks the committed synthetic fixture (`input.kind: "synthetic"`); a passing
+  synthetic run is not archival evidence for the real gen-4 checkpoint. That
+  evidence requires `--canonical` and `--objects` on the converted checkpoint
+  with `LEAGUEPEDIA_ENDPOINT` set (`input.kind: "gen-4"`). A passing current
+  SQLite acceptance does not claim that archival gate passed against a
+  different dataset generation.
 - Local HTTP 206 tests do not prove deployed Pages behavior. Actual GitHub-only
   cold restore, Pages Range requests and rollback remain cutover gates.

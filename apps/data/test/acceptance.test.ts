@@ -717,6 +717,7 @@ const module = await import("../src/acceptance.js");
 
   it("production composition reports missing runtime configuration as blocked", async () => {
     const module = await import("../src/acceptance-cli.js");
-    await expect(module.runDataAcceptanceCheck(undefined, {})).resolves.toMatchObject({ status: "blocked", blockers: expect.arrayContaining([expect.stringMatching(/runtime configuration/i)]) });
+    // 不帶參數是不需要任何設定的 synthetic 模式（acceptance-cli.test.ts）
+    await expect(module.runDataAcceptanceCheck(["--canonical", "canonical.sqlite"], {})).resolves.toMatchObject({ status: "blocked", blockers: expect.arrayContaining([expect.stringMatching(/runtime configuration/i)]) });
   });
 });

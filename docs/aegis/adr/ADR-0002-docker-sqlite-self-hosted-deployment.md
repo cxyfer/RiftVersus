@@ -281,3 +281,11 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - `data acceptance` 設定 `CANONICAL_SQLITE_PATH` 時不呼叫 `loadSyncConfig`，只驗證 `LEAGUEPEDIA_ENDPOINT`、`OBJECT_STORE_DIR`、`PUBLIC_SNAPSHOT_DIR`（`REVIEWED_ACCEPTANCE_PATH` 預設值不變）。public ID 缺漏不是 blocker，而是 `public ID missing` 錯誤，指令以非 0 結束且不寫入 canonical。
 
 **known-difference（`acceptance-blocker-engine-name`）**：兩個引擎共用驗收函式，`current-snapshot-acceptance.ts` 與 `acceptance.ts` 中含「PostgreSQL」的 blocker 文字維持原樣，SQLite 路徑也顯示「PostgreSQL」。改成引擎中立文字會改變 PG 路徑輸出（§5.3 凍結），也會迫使任務 2 的 golden 重新產生，因此接受這項訊息差異；P5 移除 PG 後再改。
+
+### archival acceptance 移植（任務 8a，2026-12-01）
+
+- `acceptance-cli.ts` 只讀 SQLite canonical（唯讀開啟），不呼叫 `loadSyncConfig` 或 `createDb`；參數由 `archival-acceptance-config.ts` 解析。驗收規則與 golden 不變，blocker 訊息沿用 `acceptance-blocker-engine-name`。
+- 不帶參數為 synthetic 模式（`data/fixtures/archival-gen4-synthetic/`，由 `scripts/build-archival-fixture.mjs` 產生）；帶 `--canonical` 為 gen-4 模式，必須同時帶 `--objects` 並設定 `LEAGUEPEDIA_ENDPOINT`。其他參數組合一律 blocked。
+- 輸出的 `input` 綁定判定依據。synthetic 模式的 `canonicalSha256` 是當次由 fixture 重建的暫存檔（實測同一 fixture 與 Node 24.12.0 連續執行得到相同值，但沒有測試保證），不能當作 checkpoint 識別；gen-4 模式是開啟前對指定檔案計算的值。設定或開檔失敗時沒有 `input`。
+- gen-4 模式的額外 fail-closed：canonical 旁有 `-wal` 檔（主檔 checksum 不代表實際內容）或物件目錄不存在（object store 讀取時會建立根目錄）時拒絕。
+- `fixture.json` 的 sha256 清單由測試核對，執行時不比對，讓內容錯誤由驗收規則本身指出。`runDataAcceptanceCheck` 另有第三個選填參數指定 fixture 目錄，只供竄改測試使用。
