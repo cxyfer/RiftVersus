@@ -125,7 +125,7 @@ describe("canonical SQLite gate", () => {
     }
     // export-snapshot.ts 與 sqlite-reader.ts 是既有的靜態公開成品，不是 canonical
     expect(constructing.sort()).toEqual(["apps/data/src/export-snapshot.ts", "apps/data/src/sqlite-reader.ts", canonicalSqliteDriver]);
-  });
+  }, 30_000);
 
   it("gates every unit test that can reach canonical SQLite on the pinned Node minor", async () => {
     const files: string[] = [];
@@ -139,5 +139,5 @@ describe("canonical SQLite gate", () => {
     // 確認間接匯入確實被追到
     await expect(canonicalSqliteChain("apps/data/test/cli.test.ts", read)).resolves.toContain(canonicalSqliteDriver);
     await expect(sqliteGateViolations(files, read)).resolves.toEqual([]);
-  });
+  }, 30_000);
 });

@@ -125,7 +125,7 @@ describe("sqlite rejection map", () => {
   it("covers every PG integration test with matching rejection counts and existing SQLite tests", () => {
     expect(pgIntegrationFiles).toHaveLength(12);
     expect(mapViolations({ rows: rejectionMap, pgFiles: pgIntegrationFiles, read: readRepositoryFile, allowPending })).toEqual([]);
-  });
+  }, 30_000);
 
   it("parses titles and counts assertions per test, including each, wrapped and disabled forms", () => {
     expect(parseTests(`

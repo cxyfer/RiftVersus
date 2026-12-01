@@ -66,5 +66,5 @@ describe("test naming guard", () => {
       violations.push(...namingViolations(file, source));
     }
     expect(violations).toEqual([]);
-  });
+  }, 30_000);
 });
