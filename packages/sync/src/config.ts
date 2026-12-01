@@ -79,7 +79,7 @@ function hasValidContact(userAgent: string): boolean {
   return tokens.some((token) => validEmailContact(token) || (/^https?:\/\//iu.test(token) && validContactUrl(token)));
 }
 
-const LeaguepediaEndpointSchema = z.string().min(1).superRefine((value, context) => {
+export const LeaguepediaEndpointSchema = z.string().min(1).superRefine((value, context) => {
   if (value.trim() !== value || hasControlCharacters(value) || value.includes("?") || value.includes("#")) {
     context.addIssue({ code: "custom", message: "LEAGUEPEDIA_ENDPOINT must not contain whitespace, control characters, a query delimiter, or a fragment delimiter." });
     return;
