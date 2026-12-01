@@ -421,6 +421,11 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - trigger 稽核的 `old_payload`／`new_payload` 以 `json_object` 寫入整列的儲存形式（boolean 為 0/1、時間為 6 位小數 UTC 文字、generation 為整數），鍵依欄位名稱排序，與 `codec.ts` 的 JSON 鍵序相同。計畫未規定編碼；與 PG `to_jsonb` 的比較正規化屬於任務 8b。
 - 未經 `createSqliteDb` 的連線寫入授權表時，INSERT 的三個 trigger 在 prepare 時一起編譯，回報的是 `no such function: riftversus_assert_historical_import`；`trusted_schema=OFF` 時同理回報第一個 `unsafe use of riftversus_…()`。兩者都是 fail closed。
 - 約束案例「historical beside an active authorization」無法在單一交易內成立（historical 只能在 `withHistoricalImport`、active 只能在 `withWriteTransaction` 插入，兩者不可巢狀），改為等價的「已 commit 的 historical 旁插入 active」；已 commit 的 `active` 父列改為 `historical`。
+- 範圍結束後遺留的工作（審查修正）：
+  - `sqliteRawConnection(trx)` 取得的 raw handle 記下取得當下 `trx` 的範圍，之後的 `prepare`／`exec` 一律以它為準；範圍結束後在外層使用、或在下一個範圍內才抵達，都被拒（`SqliteScopeError`），不會落到 autocommit。由根 `db` 取得的 raw handle 與一般 `db` 相同，只靠 ALS。
+  - 呼叫端 ALS 帶著已結束範圍的 token 時，三個 wrapper 在開交易前就拒絕。例如 `fn` 排入、在回滾或 commit 之後才執行的 `recordSourceObject(input, db)`：它原本會另開一筆交易並 commit。這比 PG 嚴格：PG 的同一呼叫在 pool 的另一條連線上 autocommit，資料會留下。`await withWriteTransaction()` 之後的一般外層呼叫不帶 token，不受影響。
+- `authorizeFactMutation` 在範圍檢查之後的任何失敗（fact 或 provenance 不存在、授權列 INSERT、UPDATE 違反 CHECK／UNIQUE／FK／trigger、消費檢查）都污染當前範圍：之後 `fn` 端的 statement 全部被拒，結束時整筆回滾，原始錯誤照常拋出。對應 PG 敘述失敗後整個交易中止；否則 `fn` 捕捉錯誤後，殘留的 `active` 授權可被未授權的直接 UPDATE 消費並 commit。SQLite 一般 statement 失敗仍只回滾該 statement，範圍照常可用。
+- `fn` 內關閉連線（例如 `db.destroy()`）時，SQLite 在關閉時回滾；wrapper 收尾與執行入口先判斷連線是否開著，不讀 `isTransaction`（關閉後會拋 `ERR_INVALID_STATE`）。`fn` 拋錯時保留原始錯誤，正常返回時拋 `SqliteScopeError`。
 - 測試 hook 只有 `writeTransactionTestHooks.forgetIssuedAuthorizations`（只會讓檢查更嚴）與唯讀的 `isTransaction`，都不經 `sqlite/index.ts` 匯出。跨交易殘留以未經 `createSqliteDb`、自行註冊同名函式的連線製造（即第 7 點信任邊界外的情境），不在產品程式留後門。
 
 **自我檢查後新增的 SQLite 專用 trigger**：`series_facts_reject_delete`、`game_facts_reject_delete` 無條件拒絕 fact 的 DELETE。原因：只有 BEFORE UPDATE trigger 時，`INSERT OR REPLACE`／`REPLACE`、撞到他列唯一鍵的 `UPDATE OR REPLACE`，以及 DELETE 加 INSERT，都能在 writer 上（甚至範圍外）改寫或移除 fact 而不留授權與稽核（實測）。現行寫入路徑沒有刪除 fact（退役是授權後的 UPDATE），successor 規則也把 checkpoint 既有 fact 被刪除判為分岔，因此不影響後續任務。PG 行為不變（PG 本身沒有 DELETE trigger）。
@@ -479,6 +484,7 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - `exportSnapshotFacts` 只在唯讀連線以讀取交易執行，不配置 public ID；缺少時拋 `PublicIdMissingError`（`public ID missing`）。writer adapter 呼叫時另開一條暫時的唯讀連線。
 - adapter 把同一連線上的所有操作串成單一佇列（範圍開著時其他 statement 會被拒，不排隊）。provider 鎖由呼叫端注入，P1 預設 `createInProcessLock()`（以 key 區分、不排隊，已持有回傳 `locked`），P3 換成 flock。adapter 不負責 migrate；唯讀模式要求檔案已存在。
 - legacy 匯入：21 張表在單一 `withHistoricalImport` 內依序寫入（`entities` 最先，kind trigger 不受 `defer_foreign_keys` 影響），`defer_foreign_keys=ON`，commit 前 `foreign_key_check` 有違反即整筆回滾。來源列欄位必須與預期完全相同；時間必須是文字（`Date` 只有毫秒，會丟微秒），任何 offset 正規化為 UTC 6 位小數；fold 欄位由來源欄位推導，來源不得自帶；reservation 表不匯入、不配置 public ID。
+- roster：PG 以單一 `INSERT … ON CONFLICT DO UPDATE` 寫入整份 `game_players`，同一 `(game_id, player_entity_id)` 出現兩次時（含完全相同的兩列、只差大小寫的 UUID）以 21000 拒絕並回滾。SQLite 分批 upsert，後一列會覆寫前一列，因此在 game ID 重映射與 side 檢查之後、upsert 之前整份檢查，訊息不同（`sqlite-rejection-map.ts` S22）。重映射後才撞在一起的 game ID 兩邊都先在 roster provenance 檢查失敗。
 - 授權列：`state` 一律 `historical`，`transaction_id`／`backend_pid` 寫入 `legacy_*`；SQLite 專用的 `id` 由 PG 複合主鍵的 sha256 決定性產生（UUIDv8 形式），同一份輸入重複匯入結果相同。
 
 ### 搜尋延遲與 FTS5 判定（任務 6 第二部分，2026-12-01）
