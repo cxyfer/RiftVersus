@@ -1,0 +1,122 @@
+[
+  {
+    "name": "ready",
+    "result": {
+      "blockers": [],
+      "observed": {
+        "datasetVersion": "golden-reviewed",
+        "gameLosses": 2,
+        "gameWins": 6,
+        "seriesIds": [
+          "66666666-6666-4666-8666-666666666662",
+          "66666666-6666-4666-8666-666666666661"
+        ],
+        "seriesLosses": 0,
+        "seriesWins": 2
+      },
+      "status": "ready"
+    }
+  },
+  {
+    "name": "awaiting-reviewed-source",
+    "result": {
+      "blockers": [
+        "Reviewed source status is awaiting-reviewed-source."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "invalid-snapshot",
+    "result": {
+      "blockers": [
+        "Invalid acceptance snapshot at datasetVersion: Too small: expected string to have >=1 characters"
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "wrong-expectations",
+    "result": {
+      "blockers": [
+        "Reviewed expectations do not match canonical series totals.",
+        "Reviewed series totals do not match the reviewed chronological rows.",
+        "Reviewed game totals do not match the reviewed game fact IDs.",
+        "Canonical dataset game facts do not exactly match reviewed series 66666666-6666-4666-8666-666666666662.",
+        "Canonical object does not match reviewed media checksum for left."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "superseded-dataset-version",
+    "result": {
+      "blockers": [
+        "Canonical dataset version does not match the reviewed snapshot.",
+        "Canonical dataset coverage rows do not exactly match the reviewed snapshot.",
+        "Canonical dataset fact provenance is invalid for series 66666666-6666-4666-8666-666666666662.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000002.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000003.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000024.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000025.",
+        "Canonical dataset fact provenance is invalid for series 66666666-6666-4666-8666-666666666661.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000001.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000021.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000022.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000023."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "unknown-dataset-version",
+    "result": {
+      "blockers": [
+        "Canonical dataset version does not match the reviewed snapshot.",
+        "Canonical dataset version has no PostgreSQL publication evidence."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "missing-raw-object",
+    "result": {
+      "blockers": [
+        "Immutable raw object is missing for sources/leaguepedia/f2e235004fb1b58e0d5e813eb6a992a6d36c076be84798a5c53bd8e81c8ac6ee."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "unapproved-endpoint",
+    "result": {
+      "blockers": [
+        "Attribution must use the official Leaguepedia legal page on the approved endpoint origin.",
+        "Source T1 does not use the approved Leaguepedia endpoint known-page query.",
+        "Immutable raw object lacks registered PostgreSQL source provenance for sources/leaguepedia/f2e235004fb1b58e0d5e813eb6a992a6d36c076be84798a5c53bd8e81c8ac6ee.",
+        "Immutable raw object is not the canonical Leaguepedia raw wrapper for sources/leaguepedia/f2e235004fb1b58e0d5e813eb6a992a6d36c076be84798a5c53bd8e81c8ac6ee.",
+        "Canonical dataset fact provenance is invalid for series 66666666-6666-4666-8666-666666666662.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000002.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000003.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000024.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000025.",
+        "Canonical dataset fact provenance is invalid for series 66666666-6666-4666-8666-666666666661.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000001.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000021.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000022.",
+        "Canonical dataset fact provenance is invalid for game 77777777-7777-4777-8777-000000000023."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "representative-dataset",
+    "result": {
+      "blockers": [
+        "Immutable raw object lacks registered PostgreSQL source provenance for sources/leaguepedia/f2e235004fb1b58e0d5e813eb6a992a6d36c076be84798a5c53bd8e81c8ac6ee.",
+        "Acceptance dependency verification failed: comparison: Unknown team subject: 11111111-1111-4111-8111-111111111111"
+      ],
+      "status": "blocked"
+    }
+  }
+]
