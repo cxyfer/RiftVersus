@@ -296,3 +296,14 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - 輸出的 `input` 綁定判定依據。synthetic 模式的 `canonicalSha256` 是當次由 fixture 重建的暫存檔（實測同一 fixture 與 Node 24.12.0 連續執行得到相同值，但沒有測試保證），不能當作 checkpoint 識別；gen-4 模式是開啟前對指定檔案計算的值。設定或開檔失敗時沒有 `input`。
 - gen-4 模式的額外 fail-closed：canonical 旁有 `-wal` 檔（主檔 checksum 不代表實際內容）或物件目錄不存在（object store 讀取時會建立根目錄）時拒絕。
 - `fixture.json` 的 sha256 清單由測試核對，執行時不比對，讓內容錯誤由驗收規則本身指出。`runDataAcceptanceCheck` 另有第三個選填參數指定 fixture 目錄，只供竄改測試使用。
+
+### legacy 工具、匯入與 parity（任務 9，2026-12-01）
+
+- 工具在 `apps/data/src/legacy/`，以 `Dockerfile` 的 `legacy-tools` target（Node 24.12.0、PGDG `postgresql-client-17`、非 root）與 `compose.yaml` 的 `legacy-import` profile 提供；入口為 `riftversus-legacy`。image 與 compose 不含秘密，`RIFTVERSUS_DATA_TOKEN` 只以 `run -e` 在需要 Release 的那次執行注入。
+- `--source local` 的輸入也是 checkpoint 格式（由 `data checkpoint pack` 從已驗證的本機 DB 產生），與 `--source checkpoint` 共用驗證、還原到空的 PG 17 staging DB、migrate 的路徑；還原後仍有未套用 migration 以外的狀況一律拒絕，報告記錄套用前後的最新 migration。
+- 匯入在寫入 SQLite 前先以 R-DATA-42 正規化計算 PG 各表 digest，結束前再算一次並要求不變；缺 public ID 時列出實體並停止，不寫入任何東西。失敗時刪除 `canonical.sqlite*`，保留失敗報告與已還原物件供檢查。
+- R-DATA-42 正規化：時間以 PG `to_char(... 'US')` 與 SQLite 文字比對 6 位小數並驗證格式；JSON 以 `encodeJson` 相同鍵序重新序列化、整數以 BigInt 保留，非整數數字以 double 精度比較；列依 PG 主鍵排序後計算 sha256，因此實體列順序不影響結果。SQLite 專用欄位（`*_fold`、授權的 `id`／`state`、reservation 表）另以 `columnMapping` 項目核對，不進表 digest。
+- 物件對帳：缺漏、checksum 不符與孤兒物件都 fail；孤兒只能由 `apps/data/src/legacy/object-allowlist.json`（key、sha256、理由，預設空）放行，checksum 不符的 allowlist 項目無效。缺漏的 reviewed media 只從輸入內的 `reviewed-media:sha256:` manifest 與已發布、不可變的 Release 回補，權利與位元組先驗證；不需要回補時不建立 ReleaseStore、不需要 token。
+- 計畫外的決定：`parity --source checkpoint` 必須帶 `--pages-manifest`，manifest 的 `checkpointId` 與 `snapshotId` 必須和匯入來源及 PG 匯出一致，否則 fail closed；`--source local` 拒絕 `--pages-manifest`，參照為 PG 匯出本身（`legacy-export`）。`import-postgres --gen-4` 以 pinned reviewed snapshot 檢查 dataset version，不符時拒絕產生給 `acceptance:archival` 用的輸出。
+- 008 狀態的 synthetic 封存測試：fixture 唯一帶 `rights_basis` 的媒體列需補 `license: "CC BY-SA 4.0"` 才能通過匯出的權利檢查，屬 fixture 調整，不放寬驗收。
+- 測試：legacy PG suite 由 `vitest.legacy.config.ts`（`pnpm test:legacy`）執行，缺 `CHECKPOINT_TEST_*` 時直接失敗；integration config 排除這些檔案。所有 Release 存取用 fake `ReleaseStore`。compose 本機演練（獨立 project、拋棄式 `.env`、port 55433）的 import、parity、gen-4 `acceptance-cli` 皆通過，結束後 `down -v`。
