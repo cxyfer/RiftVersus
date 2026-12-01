@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import { pgIntegrationFiles, rejectionMap, type RejectionRow } from "../packages/database/test/sqlite-rejection-map.js";
 
 // 拒絕案例對照表的守門測試（P1 計畫 §0.3）。只做靜態解析，不需要 PG，也不載入 SQLite 模組。
-/** 任務 6 完成時改為 false，之後不得再有任何 pending。 */
-const allowPending = true;
+/** 任務 6 已完成：不得再有任何 pending。 */
+const allowPending = false;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const readRepositoryFile = (path: string): string | null =>

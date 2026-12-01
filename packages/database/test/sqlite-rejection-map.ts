@@ -52,9 +52,8 @@ const replaced = (reason: string, ...titles: string[]): Outcome =>
   ({ task: "4b", disposition: "replaced", reason, replacedBy: titles.map((sqliteTest) => ({ sqliteFile: writeGuarantees, sqliteTest })) });
 const publicIds = (sqliteTest: string, reason: string): Outcome =>
   ({ task: "5", disposition: "ported", sqliteFile: `${databaseTests}/sqlite-public-ids.test.ts`, sqliteTest, reason });
-const repository = (reason?: string): Outcome => ({
-  task: "6", disposition: "pending", sqliteFile: `${databaseTests}/sqlite-repository-rejections.test.ts`, ...(reason === undefined ? {} : { reason }),
-});
+const repository = (sqliteTest: string, reason?: string): Outcome =>
+  ({ task: "6", disposition: "ported", sqliteFile: `${databaseTests}/sqlite-repository-rejections.test.ts`, sqliteTest, ...(reason === undefined ? {} : { reason }) });
 const notApplicable = (reason: string): Outcome => ({ task: "n/a", disposition: "not-applicable", reason });
 
 const downgrade = notApplicable("PG migration 的 downgrade 行為：SQLite 只有單一 001_baseline（R-DATA-01），沒有 down migration，之後的 phase 也不需處理。");
@@ -132,7 +131,7 @@ export const rejectionMap: readonly RejectionRow[] = [
   // ---- media era ----
   ...pgTest(mediaEra, "keeps two era logos current independently through provider-to-database publication", 0, [["Z06", byTask6]]),
   ...pgTest(mediaEra, "retains null-license editorial evidence and blocks changed metadata and lossy downgrade", 2, [
-    ["E01", repository()],
+    ["E01", repository("rejects a changed rights basis for the same media object and owner")],
     ["E02", downgrade],
   ]),
 
@@ -145,7 +144,7 @@ export const rejectionMap: readonly RejectionRow[] = [
   ...pgTest(presentation, "rejects an invalid UUID when generating an avatar URL", 1, [
     ["R01", notApplicable("presentationImageUrl 是純函式（不在 describeWithDatabase 內），SQLite 路徑共用同一段程式碼，現有測試已涵蓋。")],
   ]),
-  ...pgTest(presentation, "follows publication visibility while using shared canonical labels", 0, [["R02", repository()]]),
+  ...pgTest(presentation, "follows publication visibility while using shared canonical labels", 0, [["R02", repository("hides avatar identities that are staged, unknown, of the wrong kind or retired")]]),
 
   // ---- public IDs ----
   ...pgTest(publicIdSuite, "backfills collisions and preserves their ownership after later arrivals", 4, [
@@ -167,7 +166,7 @@ export const rejectionMap: readonly RejectionRow[] = [
   ...pgTest(snapshot, "walks SQL and snapshot cursors with equal rows and summaries but different cursor bindings", 0, [["Z19", byTask6]]),
 
   // ---- sync publication ----
-  ...pgTest(publication, "is idempotent for source objects and publishes append-only dataset versions", 2, [["S01", repository()]]),
+  ...pgTest(publication, "is idempotent for source objects and publishes append-only dataset versions", 2, [["S01", repository("rejects a source object that reuses a source key with a different checksum")]]),
   ...pgTest(publication, "normalizes PostgreSQL date scalars before deriving dataset coverage bounds", 0, [["Z20", byTask6]]),
   ...pgTest(publication, "re-publishes identical dated dimensions without false conflicts or duplicate identities", 0, [["Z21", byTask6]]),
   ...pgTest(publication, "keeps distinct same-name players queryable across publication batches", 0, [["Z22", byTask6]]),
@@ -177,35 +176,42 @@ export const rejectionMap: readonly RejectionRow[] = [
   ...pgTest(publication, "returns retained source identity and completes unchanged runs without publishing", 0, [["Z24", byTask6]]),
   ...pgTest(publication, "reuses a retained content-addressed object under a retry source key", 0, [["Z25", byTask6]]),
   ...pgTest(publication, "publishes dimensions, media and coverage in the canonical transaction", 4, [
-    ["S02", repository()],
+    ["S02", repository("rejects reusing a media object key with a different checksum")],
     ["S03", ported("rejects deleting an override application run")],
   ]),
   ...pgTest(publication, "publishes duplicate canonical player rows order-independently: %s", 0, [["Z26", byTask6]]),
-  ...pgTest(publication, "rejects conflicting player IDs before an initial publication in either order: %s then %s", 2, [["S04", repository()]]),
-  ...pgTest(publication, "rejects conflicting canonical identity fields before initial publication in either order", 2, [["S05", repository()]]),
+  ...pgTest(publication, "rejects conflicting player IDs before an initial publication in either order: %s then %s", 2, [["S04", repository("rejects conflicting player IDs before an initial publication in either order: %s then %s")]]),
+  ...pgTest(publication, "rejects conflicting canonical identity fields before initial publication in either order", 2, [["S05", repository("rejects conflicting canonical identity fields before initial publication in either order")]]),
   ...pgTest(publication, "validates player ID publication and rejects inconsistent batches before mutation", 4, [
-    ["S06", repository()],
-    ["S07", repository()],
+    ["S06", repository("rejects an inconsistent player ID batch in preflight without keeping any change")],
+    ["S07", repository("rejects a team that carries a player ID", "兩個引擎都由 entities_player_id_owner CHECK 拒絕；PG 案例只斷言 rejects。")],
   ]),
-  ...pgTest(publication, "rejects a conflicting player ID against the existing database row without changing state", 2, [["S08", repository()]]),
+  ...pgTest(publication, "rejects a conflicting player ID against the existing database row without changing state", 2, [["S08", repository("rejects a conflicting player ID against the existing database row without changing state")]]),
   ...pgTest(publication, "adopts a corrected upstream player real name without moving the published slug or route ID", 0, [["Z27", byTask6]]),
   ...pgTest(publication, "adopts a corrected real name that cannot be romanized into a slug", 0, [["Z28", byTask6]]),
-  ...pgTest(publication, "detects a staged conflict when two entity ids differ only in case", 2, [["S09", repository()]]),
-  ...pgTest(publication, "keeps a team canonical name conflict fail-closed", 2, [["S10", repository()]]),
-  ...pgTest(publication, "keeps a player real-name change fail-closed for a %s", 2, [["S11", repository()]]),
+  ...pgTest(publication, "detects a staged conflict when two entity ids differ only in case", 2, [["S09", repository("detects a staged conflict when two entity ids differ only in case", "codec 把 UUID 正規化為小寫（PG uuid 不分大小寫），訊息相同。")]]),
+  ...pgTest(publication, "keeps a team canonical name conflict fail-closed", 2, [["S10", repository("keeps a team canonical name conflict fail-closed")]]),
+  ...pgTest(publication, "keeps a player real-name change fail-closed for a %s", 2, [["S11", repository("keeps a player real-name change fail-closed for a %s")]]),
   ...pgTest(publication, "retires only complete exact scopes, preserves other years, and restores reappearing facts", 0, [["Z29", byTask6]]),
-  ...pgTest(publication, "rejects every cross-provider publication surface", 2, [["S12", repository()]]),
-  ...pgTest(publication, "rejects mismatched team-era facts before mutating any fact in the batch", 4, [["S13", repository()]]),
+  ...pgTest(publication, "rejects every cross-provider publication surface", 2, [["S12", repository("rejects every cross-provider publication surface")]]),
+  ...pgTest(publication, "rejects mismatched team-era facts before mutating any fact in the batch", 4, [["S13", repository("rejects mismatched team-era facts before mutating any fact in the batch")]]),
   ...pgTest(publication, "atomically upserts canonical facts and rolls staged changes back on validation failure", 8, [
-    ["S14", repository()],
-    ["S15", repository()],
-    ["S16", repository()],
-    ["S17", repository()],
+    ["S14", repository("rejects a roster publication without a source object")],
+    ["S15", repository("rejects game players that are not listed in rosterGameIds")],
+    ["S16", repository("rejects a source object from another provider")],
+    ["S17", repository("rolls the whole batch back when one game is invalid, keeping the generation and current media")],
   ]),
-  ...pgTest(publication, "reuses an existing game identity when an upstream source key replaces a reviewed row", 2, [["S18", repository()]]),
+  ...pgTest(publication, "reuses an existing game identity when an upstream source key replaces a reviewed row", 2, [["S18", repository("rejects an upstream game identity that conflicts with an existing game")]]),
   ...pgTest(publication, "does not publish a failed run and excludes concurrent provider work", 2, [
-    ["S19", repository()],
-    ["S20", repository("withSyncAdvisoryLock 不移植；任務 6 以注入的行程內 withLock 取代，屆時登記為 replaced。")],
+    ["S19", repository("does not publish a failed run")],
+    ["S20", {
+      task: "6", disposition: "replaced",
+      reason: "withSyncAdvisoryLock 不移植（§5.3 由呼叫端注入鎖）；以注入的行程內 withLock 取代：同一個 key 持有期間回傳 locked，釋放後可以再次取得（§7.2 advisory lock 列的併發測試）。",
+      replacedBy: [
+        { sqliteFile: `${databaseTests}/sqlite-sync-publication.test.ts`, sqliteTest: "excludes concurrent provider work through the injected in-process lock" },
+        { sqliteFile: `${databaseTests}/sqlite-canonical-repository.test.ts`, sqliteTest: "returns locked while the same provider key is held" },
+      ],
+    }],
   ]),
   ...pgTest(publication, "records durable provenance audits for newly inserted canonical facts", 0, [["Z30", byTask6]]),
   ...pgTest(publication, "returns explicit empty acceptance evidence for an unknown dataset", 0, [["Z31", byTask6]]),
@@ -220,12 +226,12 @@ export const rejectionMap: readonly RejectionRow[] = [
   ...pgTest(comparison, "orients player rows from physical side B without changing scores or winner", 0, [["Z35", byTask6]]),
   ...pgTest(comparison, "uses MatchSchedule scores for team game totals and marks missing game detail", 0, [["Z36", byTask6]]),
   ...pgTest(comparison, "marks game detail complete when every scored game has a fact", 0, [["Z37", byTask6]]),
-  ...pgTest(comparison, "does not present an era that belongs to a different side team", 1, [["C01", repository()]]),
+  ...pgTest(comparison, "does not present an era that belongs to a different side team", 1, [["C01", repository("does not present an era that belongs to a different side team", "PG 在交易內建立 fixture 後 rollback；SQLite 以獨立暫存 DB 建立同一個不一致的 fact。")]]),
   ...pgTest(comparison, "keeps independent team lineage/era and applies filters plus keyset pagination", 0, [["Z38", byTask6]]),
   ...pgTest(comparison, "uses alias search, derived filters, current media, and coverage warnings", 0, [["Z39", byTask6]]),
   ...pgTest(comparison, "resolves visible player and exact-era media and rejects invalid subject input", 4, [
-    ["C02", repository()],
-    ["C03", repository()],
+    ["C02", repository("rejects an invalid comparison cursor")],
+    ["C03", repository("rejects a team era that does not belong to the selected team")],
   ]),
   ...pgTest(comparison, "returns canonical presentation URLs from entity search", 0, [["Z40", byTask6]]),
   ...pgTest(comparison, "keeps exact-era presentation URLs consistent between search and comparison", 0, [["Z41", byTask6]]),
