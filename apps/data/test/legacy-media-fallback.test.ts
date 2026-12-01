@@ -154,6 +154,19 @@ describe("legacy media verification and recovery", () => {
     expect(factory).not.toHaveBeenCalled();
   });
 
+  it("fails recovery when any reviewed-media manifest in the input cannot be parsed, even if another covers the object", async () => {
+    const release = await mediaRelease();
+    await putManifest(release);
+    const broken = new TextEncoder().encode("{not a manifest");
+    const brokenKey = `sources/leaguepedia/${sha256(broken)}`;
+    await store.putImmutable({ key: brokenKey, bytes: broken, checksum: sha256(broken), contentType: "application/json" });
+    const factory = unusedFactory();
+    const sources = [...release.sources, { sourceKey: `reviewed-media:sha256:${sha256(broken)}`, objectKey: brokenKey }];
+    await expect(verifyAndRecoverMedia({ media: [reviewed()], sources, store, releaseStore: factory }))
+      .rejects.toThrow(`reviewed media manifest ${brokenKey} is invalid`);
+    expect(factory).not.toHaveBeenCalled();
+  });
+
   it("does not recover a missing object whose rights_basis is null", async () => {
     const factory = unusedFactory();
     await expect(verifyAndRecoverMedia({ media: [reviewed({ rightsBasis: null })], sources: [], store, releaseStore: factory }))

@@ -151,7 +151,8 @@ export async function verifyAndRecoverMedia(input: MediaRecoveryInput): Promise<
     if (match === undefined) { problems.push(`${records[0]!.objectKey}: no reviewed media manifest in the migration input covers this object`); continue; }
     plans.set(match.manifest, [...(plans.get(match.manifest) ?? []), ...records]);
   }
-  if (problems.length > 0) throw new MediaRecoveryError([...manifestProblems, ...problems]);
+  // 輸入內任一份 reviewed-media manifest 缺少或無法解析都不補取，即使其他份已涵蓋缺漏
+  if (manifestProblems.length > 0 || problems.length > 0) throw new MediaRecoveryError([...manifestProblems, ...problems]);
 
   let releaseStore: ReleaseStore;
   try {
