@@ -55,7 +55,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24.x
+          node-version: 24.12.0
           cache: pnpm
 
       - name: Install locked dependencies

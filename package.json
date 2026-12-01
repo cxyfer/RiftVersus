@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": { "node": "24.12.x" },
   "scripts": {
     "data": "node apps/data/dist/cli.js",
     "build": "tsc -b",
