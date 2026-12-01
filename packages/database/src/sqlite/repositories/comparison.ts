@@ -77,7 +77,8 @@ export function buildComparisonQueryPlan(query: ComparisonQuery) {
       : sql`select player.game_id from game_players player where player.player_entity_id = ${rightId}`;
   const playerCandidateFilters = [filters[0]!, ...filters.slice(2)];
   const playerSummaryFilters = [summaryFilters[0]!, ...summaryFilters.slice(2)];
-  const matchedSeries = sql`select distinct g.series_id from participant_games participant join game_facts g on g.id = participant.game_id where ${visibleGame} and ${directAssignment}`;
+  // SQLite 的 CROSS JOIN 固定由 participant_games 驅動；沒有統計資訊時 planner 會改成整表掃描 game_facts
+  const matchedSeries = sql`select distinct g.series_id from participant_games participant cross join game_facts g where g.id = participant.game_id and ${visibleGame} and ${directAssignment}`;
   const ctes = sql`participant_games as materialized (${participantGames}), matched_series as materialized (${matchedSeries})`;
   const candidateSql = sql<Stored<CandidateRow>>`with ${ctes}, candidate_series as (select ${seriesColumns}, ${teamNames} from matched_series matched join series_facts s on s.id = matched.series_id join tournaments t on t.id = s.tournament_id ${teamJoins} where ${sql.join(playerCandidateFilters, sql` and `)}) select * from candidate_series order by played_at desc, id desc limit ${query.limit + 1}`;
   const summarySql = sql<Stored<SummaryCandidateRow>>`with ${ctes}, candidate_series as (select ${seriesColumns} from matched_series matched join series_facts s on s.id = matched.series_id join tournaments t on t.id = s.tournament_id where ${sql.join(playerSummaryFilters, sql` and `)}) select * from candidate_series`;
