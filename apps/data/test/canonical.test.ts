@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { describeSqlite } from "../../../packages/database/test/support/sqlite-suite.js";
 import { openCanonicalRepository } from "../src/canonical.js";
+import { runSnapshotCommand } from "../src/snapshot-commands.js";
 
 const modules = vi.hoisted(() => ({ sqliteLoads: 0 }));
 
@@ -41,6 +42,14 @@ describeSqlite("canonical selector", () => {
     expect(createDb).toHaveBeenCalledExactlyOnceWith({ databaseUrl });
     await canonical.close();
     expect(destroy).toHaveBeenCalledOnce();
+    expect(modules.sqliteLoads).toBe(0);
+  });
+
+  it("keeps the snapshot export precondition message of the PostgreSQL path", async () => {
+    for (const env of [{ DATABASE_URL: databaseUrl }, { OBJECT_STORE_DIR: directory }, {}]) {
+      await expect(runSnapshotCommand("export", join(directory, "artifact"), env)).rejects.toThrow("Snapshot export requires DATABASE_URL and OBJECT_STORE_DIR.");
+    }
+    expect(createDb).not.toHaveBeenCalled();
     expect(modules.sqliteLoads).toBe(0);
   });
 

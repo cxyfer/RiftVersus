@@ -9,6 +9,8 @@ export async function runSnapshotCommand(mode: "export" | "verify", directory: s
     console.log(JSON.stringify({ status: "verified", snapshotId: snapshot.snapshotId }));
     return;
   }
+  // 沒有選 SQLite 時沿用 PG 路徑原有的前置檢查與訊息
+  if (!env.CANONICAL_SQLITE_PATH?.trim() && (!env.DATABASE_URL?.trim() || !env.OBJECT_STORE_DIR?.trim())) throw new Error("Snapshot export requires DATABASE_URL and OBJECT_STORE_DIR.");
   if (!env.OBJECT_STORE_DIR?.trim()) throw new Error("Snapshot export requires OBJECT_STORE_DIR.");
   const store = createFilesystemObjectStore(resolve(env.OBJECT_STORE_DIR));
   const canonical = await openCanonicalRepository(env);
