@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { encodeGeneration, encodeTimestamp, maxGeneration } from "../src/sqlite/codec.js";
 import { createSqliteDb } from "../src/sqlite/db.js";
 import { migrateSqliteToLatest } from "../src/sqlite/migrator.js";
+import { entityKindMessage, entityKindReferences } from "../src/sqlite/triggers.js";
 import { baseRows, parentIds, type Row, type Value } from "./fixtures/constraint-cases.js";
 import { createTemporarySqlite, inRollback, insertRow, readInventory, runSqliteCase, toSqliteRow, type TemporarySqlite } from "./fixtures/sqlite-cases.js";
 import { columnDispositions, knownDifferences, sqliteOnly } from "./fixtures/sqlite-constraint-map.js";
@@ -57,6 +58,15 @@ describeSqlite("sqlite baseline schema", () => {
   });
 
   it.each(typedColumns())("rejects invalid $type values in $table.$column", async ({ table, column, type, suffix }) => {
+    const reference = entityKindReferences[table]?.find((item) => item.column === column);
+    if (reference !== undefined) {
+      // BEFORE trigger 先於 CHECK：先確認完整 schema 由 entity kind trigger 拒絕，再從這個暫存 DB 移除它，單獨驗證型別 CHECK
+      for (const value of invalidValues[type]!) {
+        await expect(runSqliteCase(sqlite.db, table, { ...baseRows[table]!, [column]: value }), JSON.stringify(value))
+          .rejects.toThrow(`${entityKindMessage(table, column, reference.kind)}missing`);
+      }
+      await sql.raw(`drop trigger ${table}_require_entity_kinds_before_insert`).execute(sqlite.db);
+    }
     for (const value of invalidValues[type]!) {
       const row: Row = { ...baseRows[table]!, [column]: value };
       expect(await runSqliteCase(sqlite.db, table, row), JSON.stringify(value)).toEqual({ kind: "check", constraint: `${table}_${column}_${suffix}` });

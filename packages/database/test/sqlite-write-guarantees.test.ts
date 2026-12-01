@@ -13,7 +13,7 @@ import { authorizeFactMutation } from "../src/sqlite/authorize.js";
 import { createSqliteDb, SqliteScopeError, sqliteRawConnection } from "../src/sqlite/db.js";
 import { baselineTables } from "../src/sqlite/migrations/001_baseline.js";
 import { migrateSqliteToLatest } from "../src/sqlite/migrator.js";
-import { authorizationMessages, authorizationTriggerNames } from "../src/sqlite/triggers.js";
+import { authorizationMessages, authorizationTriggerNames, integrityTriggerNames } from "../src/sqlite/triggers.js";
 import type { SqliteSchema } from "../src/sqlite/types.js";
 import {
   issueAuthorizationTicket,
@@ -449,10 +449,13 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
   it("rolls back when COMMIT fails on a deferred foreign key and starts the next transaction normally", async () => {
     await expect(withWriteTransaction(db, async (trx) => {
       await sql`pragma defer_foreign_keys = on`.execute(trx);
-      await trx.insertInto("game_players").values({ game_id: seedIds.t1Game, player_entity_id: seedIds.faker, side: "a", team_entity_id: seedIds.t1 }).execute();
+      // 缺父列；選不受 entity kind trigger 保護的表
+      await trx.insertInto("coverage_status").values({
+        id: randomUUID(), dataset_version_id: randomUUID(), provider: "fixture", competition: "Worlds", season_year: 2024, status: "complete",
+      }).execute();
     })).rejects.toMatchObject({ errcode: 787, message: "FOREIGN KEY constraint failed" });
     expect(writeTransactionTestHooks.isTransaction(db)).toBe(false);
-    expect(await count("game_players")).toBe(0);
+    expect(await count("coverage_status")).toBe(0);
     expect(await withWriteTransaction(db, (trx) => changePlayedAt(trx, "2024-11-03T12:00:00.000000Z"))).toMatchObject({ status: "updated" });
   });
 
@@ -791,8 +794,11 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
 
   it("creates the authorization table INSERT, UPDATE and DELETE triggers and the fact BEFORE UPDATE triggers in the baseline", async () => {
     const triggers = await rows("select name, tbl_name, sql from sqlite_schema where type = 'trigger' order by name");
-    expect(triggers.map((trigger) => trigger.name)).toEqual([...authorizationTriggerNames].sort());
-    const events = (table: string) => triggers.filter((trigger) => trigger.tbl_name === table).map((trigger) => /BEFORE (INSERT|UPDATE|DELETE) ON/u.exec(String(trigger.sql))![1]);
+    // 其餘 trigger 屬任務 4b；baseline 不得有兩者以外的 trigger
+    expect(triggers.map((trigger) => trigger.name)).toEqual([...authorizationTriggerNames, ...integrityTriggerNames].sort());
+    const authorization = new Set<string>(authorizationTriggerNames);
+    const events = (table: string) => triggers.filter((trigger) => trigger.tbl_name === table && authorization.has(String(trigger.name)))
+      .map((trigger) => /BEFORE (INSERT|UPDATE|DELETE) ON/u.exec(String(trigger.sql))![1]);
     expect(new Set(events("fact_mutation_authorizations"))).toEqual(new Set(["INSERT", "UPDATE", "DELETE"]));
     expect(events("series_facts").sort()).toEqual(["DELETE", "UPDATE"]);
     expect(events("game_facts").sort()).toEqual(["DELETE", "UPDATE"]);

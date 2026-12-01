@@ -104,8 +104,9 @@ describeSqlite("sqlite connections", () => {
 
   it("refuses to finalize a database with foreign key violations and still closes it", async () => {
     await sql`pragma foreign_keys = off`.execute(sqlite.db);
-    await insertRow(sqlite.db, "game_players", toSqliteRow("game_players", baseRows.game_players!));
-    await expect(finalizeSingleFile(sqlite.db)).rejects.toThrow("SQLite foreign_key_check failed in: game_players");
+    // 缺父列；選不受 entity kind trigger 保護的表
+    await insertRow(sqlite.db, "coverage_status", toSqliteRow("coverage_status", baseRows.coverage_status!));
+    await expect(finalizeSingleFile(sqlite.db)).rejects.toThrow("SQLite foreign_key_check failed in: coverage_status");
     await expect(sql`select 1`.execute(sqlite.db)).rejects.toThrow("driver has already been destroyed");
   });
 

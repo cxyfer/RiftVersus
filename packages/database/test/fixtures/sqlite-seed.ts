@@ -49,3 +49,41 @@ export async function seedSqliteFacts(db: Kysely<SqliteSchema>): Promise<void> {
     winner_team_id: seedIds.t1, publication_generation: 1n, retired_generation: null,
   }).execute();
 }
+
+export const publicationIds = {
+  run: "99999999-0000-4000-8000-000000000001",
+  datasetVersion: "99999999-0000-4000-8000-000000000002",
+  appliedOverride: "99999999-0000-4000-8000-000000000003",
+  reservedEntity: "99999999-0000-4000-8000-000000000004",
+  reservedEra: "99999999-0000-4000-8000-000000000005",
+} as const;
+
+/**
+ * 任務 4b：在 seedSqliteFacts 之上補兩名選手、第二個 T1 era（沒有 public ID）與各受保護表的一列（發布紀錄、媒體、public ID、reservation、稽核），
+ * 以及一列 game_players 與 team_region_history。seedIds 的 sourceObjectTwo 與 overrideApplication 維持沒有被參照。
+ */
+export async function seedSqlitePublication(db: Kysely<SqliteSchema>): Promise<void> {
+  await db.insertInto("entities").values([
+    entity(seedIds.faker, "player", "Faker", "faker"),
+    entity(seedIds.xiaohu, "player", "Xiaohu", "xiaohu"),
+  ]).execute();
+  await db.insertInto("team_eras").values({ id: seedIds.sktEra, team_entity_id: seedIds.t1, display_name: "SK Telecom T1", slug: "skt" }).execute();
+  await db.insertInto("game_players").values({ game_id: seedIds.t1Game, player_entity_id: seedIds.faker, side: "a", team_entity_id: seedIds.t1 }).execute();
+  await db.insertInto("team_region_history").values({ team_entity_id: seedIds.t1, region_entity_id: seedIds.lck, valid_from: "2024-01-01", provider: "fixture", source_key: "t1-lck" }).execute();
+  await db.insertInto("sync_runs").values({ id: publicationIds.run, provider: "fixture", mode: "sync", status: "succeeded", parser_version: "1", started_at: at("2024-11-03"), finished_at: at("2024-11-03") }).execute();
+  await db.insertInto("dataset_versions").values({ id: publicationIds.datasetVersion, version: "seed-v1", published_at: at("2024-11-03"), sync_run_id: publicationIds.run, generation: 1n }).execute();
+  await db.insertInto("override_applications").values({ id: publicationIds.appliedOverride, override_file: "applied.json", checksum: "o2", applied_at: at("2024-11-03") }).execute();
+  await db.insertInto("override_application_runs").values({ override_application_id: publicationIds.appliedOverride, sync_run_id: publicationIds.run }).execute();
+  await db.insertInto("fact_mutation_audits").values({
+    audit_id: 1, fact_table: "series_facts", fact_id: seedIds.t1Series, source_object_id: seedIds.sourceObject, override_application_id: null,
+    changed_at: at("2024-11-03"), old_payload: "{}", new_payload: "{}",
+  }).execute();
+  await db.insertInto("media_objects").values({ object_key: "media/shared.png", checksum: "sha256:shared", content_type: "image/png", byte_size: 42 }).execute();
+  await db.insertInto("entity_public_ids").values([
+    { entity_id: seedIds.t1, kind: "team", public_id: "t1" },
+    { entity_id: seedIds.faker, kind: "player", public_id: "faker" },
+  ]).execute();
+  await db.insertInto("team_era_public_ids").values({ team_era_id: seedIds.t1Era, entity_id: seedIds.t1, public_id: "t1" }).execute();
+  await db.insertInto("entity_public_id_reservations").values({ kind: "team", public_id: "reserved", entity_id: publicationIds.reservedEntity, reserved_at: at("2024-11-03"), source: "restore" }).execute();
+  await db.insertInto("team_era_public_id_reservations").values({ team_era_id: publicationIds.reservedEra, entity_id: seedIds.t1, public_id: "reserved", reserved_at: at("2024-11-03"), source: "restore" }).execute();
+}

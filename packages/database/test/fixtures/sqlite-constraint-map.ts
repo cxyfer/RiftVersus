@@ -2,7 +2,7 @@
 // 盤點中的每個條目恰好一筆處置；SQLite 端的表、欄位、約束與索引也都必須出現在這裡。
 // 由 sqlite-schema-equivalence.integration.test.ts 雙向比對；已知差異同步記在 ADR-0002。
 
-import { authorizationTriggerNames } from "../../src/sqlite/triggers.js";
+import { authorizationTriggerNames, integrityTriggerNames } from "../../src/sqlite/triggers.js";
 
 /** SQLite 接受值域與 PG 不同的項目；每個 key 都要出現在 ADR-0002。 */
 export const knownDifferences = {
@@ -353,6 +353,7 @@ export const sqliteOnly: {
     },
   ])),
   // 任務 4a：取代 *_require_provenance_before_update（fact 表沿用 PG 名稱）與授權表的狀態 trigger；
-  // *_reject_delete 是 PG 沒有的 fact 刪除拒絕（封住 REPLACE／DELETE 加 INSERT 繞過稽核，ADR-0002）
-  triggers: [...authorizationTriggerNames],
+  // fact 表的 *_reject_delete 是 PG 沒有的刪除拒絕（封住 REPLACE／DELETE 加 INSERT 繞過稽核，ADR-0002）
+  // 任務 4b：PG 的合併事件 trigger 拆成兩個（UPDATE／DELETE、INSERT／UPDATE），reservation 表的四個是 SQLite 專用
+  triggers: [...authorizationTriggerNames, ...integrityTriggerNames],
 };

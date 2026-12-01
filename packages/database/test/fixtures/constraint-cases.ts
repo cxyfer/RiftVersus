@@ -417,7 +417,7 @@ for (const [table, column, constraint = `${table}_${column}_fkey`, overrides = {
   keyViolation("foreign-key", table, constraint, column, { ...overrides, [column]: column === "object_key" ? "case/missing" : missingId });
 }
 
-/** 缺少父列時，PG 的 entity kind trigger（SQLite 由任務 4b 建立）先於 FK 拒絕；FK 本身由結構比對驗證。 */
+/** 缺少父列時，PG 與 SQLite 的 entity kind trigger 先於 FK 拒絕；FK 本身由結構比對驗證。 */
 export const kindGuardedForeignKeys: readonly string[] = [
   ...["series_facts", "game_facts"].flatMap((table) =>
     ["side_a_team_id", "side_a_region_id", "side_b_team_id", "side_b_region_id", "winner_team_id"].map((column) => `${table}_${column}_fkey`)),

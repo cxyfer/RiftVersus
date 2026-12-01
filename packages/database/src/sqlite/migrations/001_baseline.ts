@@ -1,7 +1,7 @@
 import { sql } from "kysely";
 import type { Migration } from "kysely/migration";
 
-import { authorizationTriggers } from "../triggers.js";
+import { authorizationTriggers, integrityTriggers } from "../triggers.js";
 
 /**
  * SQLite canonical 的單一 baseline：PG migration 001–014 最終狀態的 21 張表，
@@ -412,6 +412,8 @@ export const baselineMigration: Migration = {
       ...indexes,
       // 任務 4a：授權表狀態與 fact 表的 BEFORE UPDATE trigger（R-DATA-10、R-DATA-13）
       ...authorizationTriggers(baselineTables),
+      // 任務 4b：append-only、public ID 不可變與實體類型（R-DATA-11、R-DATA-12、R-DATA-16）
+      ...integrityTriggers(),
     ];
     // 逐句執行：驅動一次只編譯一個 statement
     for (const statement of statements) await sql.raw(statement).execute(db);

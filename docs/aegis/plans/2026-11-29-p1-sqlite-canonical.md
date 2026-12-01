@@ -955,7 +955,7 @@ R-DATA-14 第一句要求移植「PG integration suite 中所有『非法寫入�
 | P01 | `public-ids`:35 | UPDATE `entity_public_ids`（R-DATA-12） | 4b |
 | P02 | `public-ids`:36 | DELETE `entity_public_ids` | 4b |
 | P03 | `public-ids`:37-39 | downgrade 至 009 被拒 | n/a：同 M28 |
-| P04 | `public-ids`:28-34 | backfill 碰撞、後來者不改變既有擁有權、重複呼叫冪等（正例，`assertions: 0`） | 5 |
+| P04 | `public-ids`:28-34 | backfill 碰撞、後來者不改變既有擁有權、重複呼叫冪等（正例；本身沒有拒絕斷言，`assertions` 是標題層級，與 P01–P03 同值 4） | 5 |
 | S01 | `sync-publication`:28 | `recordSourceObject` 的 checksum 衝突 | 6 |
 | S02 | `sync-publication`:172-180 | 以不同 checksum 重用 media object key | 6 |
 | S03 | `sync-publication`:195 | DELETE `override_application_runs`（R-DATA-11） | 4b |

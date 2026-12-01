@@ -1,6 +1,7 @@
-// 任務 4a：事實修改授權的 trigger（R-DATA-10、R-DATA-13），併入 001_baseline。
-// 取代 PG 001_initial.ts 的 riftversus_authorize_fact_update／riftversus_enforce_fact_update_provenance。
-// 交易綁定由 writer 連線本地函式（db.ts）檢查；函式不寫進 DB 檔，其他連線呼叫時 no such function。
+// 併入 001_baseline 的 trigger，取代 PG 的 PL/pgSQL trigger。
+// 任務 4a（R-DATA-10、R-DATA-13）：事實修改授權。交易綁定由 writer 連線本地函式（db.ts）檢查；
+// 函式不寫進 DB 檔，其他連線呼叫時 no such function。
+// 任務 4b（R-DATA-11、R-DATA-12、R-DATA-16）：append-only、public ID 不可變與實體類型；只用 SQLite 內建功能。
 import type { BaselineTable } from "./migrations/001_baseline.js";
 
 export const factTables = ["series_facts", "game_facts"] as const;
@@ -104,3 +105,86 @@ export const authorizationTriggerNames = [
   ...factTables.map((table) => `${table}_require_provenance_before_update`),
   ...factTables.map((table) => `${table}_reject_delete`),
 ] as const;
+
+// ---- 任務 4b ----
+
+const publicIdImmutable = "Published public ID ownership is immutable";
+const appendOnly = (table: string) => `${table} is append-only`;
+
+/** 無條件拒絕 UPDATE／DELETE 的表與 RAISE 訊息（訊息沿用 PG；reservation 表是 SQLite 專用）。 */
+export const immutableTableMessages = {
+  // R-DATA-11
+  source_objects: appendOnly("source_objects"),
+  override_applications: appendOnly("override_applications"),
+  override_application_runs: appendOnly("override_application_runs"),
+  fact_mutation_audits: appendOnly("fact_mutation_audits"),
+  media_objects: appendOnly("media_objects"),
+  dataset_versions: appendOnly("dataset_versions"),
+  // R-DATA-12
+  entity_public_ids: publicIdImmutable,
+  team_era_public_ids: publicIdImmutable,
+  // R-DATA-16
+  entity_public_id_reservations: appendOnly("entity_public_id_reservations"),
+  team_era_public_id_reservations: appendOnly("team_era_public_id_reservations"),
+} as const;
+
+export type EntityKind = "player" | "team" | "region";
+
+export interface EntityKindReference {
+  column: string;
+  kind: EntityKind;
+  /** NULL 時不檢查；其他欄位的 NULL 與 PG 相同，由本 trigger 以 missing 拒絕 */
+  optional?: boolean;
+}
+
+const factReferences: readonly EntityKindReference[] = [
+  { column: "side_a_team_id", kind: "team" },
+  { column: "side_b_team_id", kind: "team" },
+  { column: "side_a_region_id", kind: "region", optional: true },
+  { column: "side_b_region_id", kind: "region", optional: true },
+  { column: "winner_team_id", kind: "team", optional: true },
+];
+
+/** 逐欄對應 PG 001_initial.ts 的 riftversus_enforce_entity_kinds（檢查順序相同）。 */
+export const entityKindReferences: Readonly<Record<string, readonly EntityKindReference[]>> = {
+  team_eras: [{ column: "team_entity_id", kind: "team" }],
+  series_facts: factReferences,
+  game_facts: factReferences,
+  game_players: [{ column: "player_entity_id", kind: "player" }, { column: "team_entity_id", kind: "team" }],
+  team_region_history: [{ column: "team_entity_id", kind: "team" }, { column: "region_entity_id", kind: "region" }],
+};
+
+/** 與 PG riftversus_require_entity_kind 相同的訊息開頭；之後接實際的 kind 或 missing。 */
+export const entityKindMessage = (table: string, column: string, kind: EntityKind) => `${table}.${column} must reference an entity of kind ${kind}, got `;
+
+// 無條件拒絕：writer 的 recursive_triggers=ON 讓 REPLACE 的刪除也觸發 DELETE trigger
+function immutableTriggers(table: string, message: string): string[] {
+  return (["UPDATE", "DELETE"] as const).map((event) => `CREATE TRIGGER ${table}_reject_${event.toLowerCase()} BEFORE ${event} ON ${table} FOR EACH ROW BEGIN
+  SELECT RAISE(ABORT, '${message}');
+END`);
+}
+
+// 不加 UPDATE OF 與 WHEN：PG 在每次 UPDATE 檢查全部欄位
+function entityKindTriggers(table: string, references: readonly EntityKindReference[]): string[] {
+  const checks = references.map(({ column, kind, optional }) => {
+    const actual = `(SELECT kind FROM entities WHERE id = NEW.${column})`;
+    return `  SELECT RAISE(ABORT, '${entityKindMessage(table, column, kind)}' || coalesce(${actual}, 'missing'))
+    WHERE ${optional === true ? `NEW.${column} IS NOT NULL AND ` : ""}${actual} IS NOT '${kind}';`;
+  }).join("\n");
+  return (["INSERT", "UPDATE"] as const).map((event) => `CREATE TRIGGER ${table}_require_entity_kinds_before_${event.toLowerCase()} BEFORE ${event} ON ${table} FOR EACH ROW BEGIN
+${checks}
+END`);
+}
+
+export function integrityTriggers(): string[] {
+  return [
+    ...Object.entries(immutableTableMessages).flatMap(([table, message]) => immutableTriggers(table, message)),
+    ...Object.entries(entityKindReferences).flatMap(([table, references]) => entityKindTriggers(table, references)),
+  ];
+}
+
+/** 任務 4b 建立的 trigger 名稱（schema 對照表引用）。 */
+export const integrityTriggerNames: readonly string[] = [
+  ...Object.keys(immutableTableMessages).flatMap((table) => [`${table}_reject_update`, `${table}_reject_delete`]),
+  ...Object.keys(entityKindReferences).flatMap((table) => [`${table}_require_entity_kinds_before_insert`, `${table}_require_entity_kinds_before_update`]),
+];

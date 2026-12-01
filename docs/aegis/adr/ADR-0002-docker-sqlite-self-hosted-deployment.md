@@ -189,3 +189,18 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 **殘餘風險（屬第 7 點信任邊界，未處理）**：writer 上任何程式碼都能執行 `PRAGMA recursive_triggers = OFF`，效果持續到連線關閉，之後 `REPLACE` 的刪除不再觸發 DELETE trigger，可繞過上述 fact 刪除拒絕與任務 4b 的 append-only 拒絕。authorizer 目前只攔交易控制；若要封住，可在 authorizer 拒絕寫入 `recursive_triggers`／`trusted_schema` 的 PRAGMA，需另行決定。`fact_mutation_audits` 在任務 4b 之前仍可被 UPDATE／DELETE。
 
 **殘餘風險（續）**：SQLite 在 prepare 時就套用旗標類 PRAGMA（`recursive_triggers`、`ignore_check_constraints` 等，`sqlite-driver.test.ts` 固定），而執行入口依計畫只在執行時做範圍判定。因此範圍開著時，範圍外的程式碼送出這類 PRAGMA 雖然得到 `SqliteScopeError`，旗標仍已改變（實測 `recursive_triggers` 變 0、`ignore_check_constraints` 變 1；`foreign_keys` 在交易內無效，`defer_foreign_keys` 在交易結束時重設）。不會讓 fact 不經授權被修改：fact UPDATE 仍需 trigger，交易控制仍由 authorizer 拒絕；影響與上一段相同（關掉 `recursive_triggers` 後 `REPLACE` 不觸發 DELETE trigger），屬同一條信任邊界，未改為 prepare 前判定。
+
+### append-only、public ID 與實體類型 trigger（任務 4b，2026-12-01）
+
+程式在 `packages/database/src/sqlite/triggers.ts`，併入 `001_baseline`（版本仍為 1）。測試在 `packages/database/test/sqlite-rejections.test.ts`；與 PG integration suite 的逐案對照在 `sqlite-rejection-map.ts`，由根目錄 `test/sqlite-rejection-map.test.ts` 守門。
+
+**SQLite 專用差異**：
+
+- SQLite 沒有 `UPDATE OR DELETE` 合併事件：10 張不可變表各有 `<table>_reject_update` 與 `<table>_reject_delete`；`riftversus_enforce_entity_kinds` 拆成 5 張表各自的 `<table>_require_entity_kinds_before_insert`／`_before_update`。RAISE 訊息與 PG 相同。
+- 兩張 reservation 表的 append-only 是 SQLite 專用（PG 沒有這兩張表，R-DATA-16）。
+- `REPLACE`／`INSERT OR REPLACE` 靠 writer 的 `recursive_triggers=ON` 觸發 DELETE trigger 而被拒；`INSERT OR IGNORE` 與 `ON CONFLICT DO NOTHING` 照常放行，`ON CONFLICT DO UPDATE` 由 UPDATE trigger 拒絕。任務 4a 記錄的「`fact_mutation_audits` 仍可被 UPDATE／DELETE」至此封住；`PRAGMA recursive_triggers = OFF` 與未經 `createSqliteDb` 的連線仍屬同一條信任邊界。
+- 這些 trigger 只用內建 SQL，不呼叫連線本地函式，任何連線寫入都會檢查。
+- BEFORE trigger 先於 NOT NULL、CHECK、UNIQUE 與 FK：受 kind 檢查的欄位寫入不合法文字、缺少父列時，回報的是 kind 訊息（`got missing`），該欄位的 uuid CHECK 與 FK 只在 trigger 之後作為結構保證。kind trigger 不受 `defer_foreign_keys` 影響，批次匯入必須先寫入 `entities`。
+- PG 依 trigger 名稱順序先檢查 kind、再檢查 provenance；SQLite 不保證同一事件多個 trigger 的順序，因此未授權且 kind 錯誤的 fact UPDATE 可能回報任一訊息。兩者都回滾整個 statement。
+- 與 PG 相同，`entities.kind` 本身的修改不在這些 trigger 的檢查範圍。
+
