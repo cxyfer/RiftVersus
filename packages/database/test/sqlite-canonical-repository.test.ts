@@ -10,7 +10,10 @@ import { createSqliteCanonicalRepository } from "../src/sqlite/canonical-reposit
 import { createSqliteDb } from "../src/sqlite/db.js";
 import { loadLegacyRows, type LegacyRows } from "../src/sqlite/legacy-row-map.js";
 import { migrateSqliteToLatest } from "../src/sqlite/migrator.js";
+import { ensurePublicIds } from "../src/sqlite/repositories/public-ids.js";
+import { exportSnapshotFacts, PublicIdMissingError } from "../src/sqlite/repositories/snapshot.js";
 import { createInProcessLock } from "../src/sqlite/repositories/sync.js";
+import { withWriteTransaction } from "../src/sqlite/write-transaction.js";
 import { goldenIds, syntheticRows } from "./golden/fixture.js";
 import { describeSqlite } from "./support/sqlite-suite.js";
 
@@ -52,6 +55,31 @@ describeSqlite("sqlite canonical repository adapter", () => {
       }
     } finally {
       await writer.close();
+    }
+  });
+
+  it("exports the snapshot read-only and fails closed on a missing public ID", async () => {
+    // synthetic rows 只預配一部分 public ID；匯出不得自行配置
+    const reader = createSqliteCanonicalRepository({ path, mode: "readonly" });
+    const writer = createSqliteCanonicalRepository({ path, mode: "writer" });
+    try {
+      await expect(reader.exportSnapshotFacts()).rejects.toThrow(PublicIdMissingError);
+      await expect(writer.exportSnapshotFacts()).rejects.toThrow(/public ID missing/u);
+      const direct = createSqliteDb({ path, mode: "writer" });
+      try {
+        await expect(exportSnapshotFacts(direct)).rejects.toThrow(/readonly connection/u);
+        await withWriteTransaction(direct, (trx) => ensurePublicIds(trx));
+      } finally {
+        await direct.destroy();
+      }
+      // writer adapter 的連線開著時，另開的暫時唯讀連線與 readonly adapter 讀到相同結果
+      await writer.getDatasetStatus();
+      const fromReader = await reader.exportSnapshotFacts();
+      expect(await writer.exportSnapshotFacts()).toEqual(fromReader);
+      expect(fromReader.entities.length).toBeGreaterThan(0);
+    } finally {
+      await writer.close();
+      await reader.close();
     }
   });
 
