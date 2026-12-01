@@ -136,6 +136,34 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
    - authorizer 回呼內 `AsyncLocalStorage` 取得的是呼叫端的 store，可用於「只有當前範圍才標記 `mustRollback`」。
 3. 任務 6（repositories）：`searchEntities` 不能逐字移植 PG 的可見性條件，見上方延遲結論。
 
-### 已知差異（任務 3 追加）
+### Baseline schema 與已知差異（任務 3，2026-12-01）
 
-（待任務 3 追加 `known-difference` 條目、控制字元集合與 locale。）
+逐條處置在 `packages/database/test/fixtures/sqlite-constraint-map.ts`，盤點在同目錄的 `pg-schema-inventory.json`（PG 17.12，migration 001–014 最終狀態，不含 Kysely migration metadata 表）。
+
+**已知差異**（對照表的 `known-difference`；SQLite 寫入一律經 `codec.ts` 送正規形式）：
+
+| key | 欄位 | 差異 |
+| --- | --- | --- |
+| `uuid-canonical-text` | 所有 PG `uuid` 欄位 | PG 接受大寫、大括號、無連字號等寫法並正規化；SQLite CHECK 只接受小寫 8-4-4-4-12。 |
+| `date-canonical-text` | 所有 PG `date` 欄位 | PG 接受多種輸入格式、`infinity` 與五位數年份；SQLite 只接受 0001–9999 年的 `YYYY-MM-DD`。西元 0 年兩邊都拒絕。 |
+| `timestamp-canonical-text` | 所有 PG `timestamptz` 欄位 | PG 接受任意格式與 offset，`24:00:00` 正規化為隔天；SQLite 只接受 `YYYY-MM-DDTHH:MM:SS.ffffffZ`（0001–9999 年、00–23 時）。 |
+| `default-statement-time` | 9 個 PG `default now()` 欄位 | PG `now()` 是交易開始時間；SQLite DEFAULT 的 `'now'` 是各 statement 時間，只有毫秒精度（補 `000`）。DEFAULT 只是安全網，交易時間由任務 4a 的 `txNow` 處理。 |
+| `jsonb-text` | `media_assets.rights_basis`、`fact_mutation_audits.old_payload`／`new_payload` | PG jsonb 拒絕 `\u0000` 跳脫、移除重複鍵並自行排序；SQLite `json_valid` 接受 `\u0000` 與重複鍵，文字原樣保存。`json_valid` 兩邊同樣拒絕 JSON5 與 trailing comma。 |
+| `text-nul` | `entities.canonical_name` 以外的 PG `text` 欄位 | PG 在型別層拒絕 U+0000；SQLite 完整儲存，但 `length()` 與 `node:sqlite` 的讀取都在第一個 NUL 截斷（實測 `'ab\0cd'` 讀回 `'ab'`、`length` 為 2、`= 'ab'` 為 false；`'\0'` 通過 `public_id <> ''` 但讀回空字串）。PG 匯入資料不含 NUL；是否在寫入端拒絕由任務 6 決定。 |
+| `audit-identity` | `fact_mutation_audits.audit_id` | PG `generated always as identity` 拒絕明確值；SQLite 是 `INTEGER PRIMARY KEY`，接受明確值，legacy 匯入保留原 `audit_id`。未用 `AUTOINCREMENT`：該表 append-only（任務 4b），最大值不會被刪除後重用。 |
+
+**取代**（`replaced`）：授權表主鍵改為 `id` 加部分唯一索引 `fact_mutation_authorizations_active_unique`（R-DATA-10）；`transaction_id`／`backend_pid` 改為可為 null 的 `legacy_transaction_id`／`legacy_backend_pid`（R-DATA-13）；兩個 `lower()` 索引改建在 fold 欄位；4 個 `*_trgm` GIN 索引不移植（§7.2）；15 個 PG trigger 由任務 4a（provenance）與 4b（entity kind、append-only、public ID）以 SQLite trigger 取代。
+
+**SQLite 專用索引**：`series_facts_side_a_team_lookup`、`series_facts_side_b_team_lookup`、`series_facts_side_a_region_lookup`、`series_facts_side_b_region_lookup`。理由見上方 `pg_trgm` 結論：公開實體可見性查詢若直接用 `id IN (四個 side 欄位)` 會對每個候選實體掃描整張表（`한` 251 筆 p95 約 2.9 s），改為逐欄 `EXISTS` 加這四個索引後約 41 ms。PG 沒有任何以這些欄位為前導欄位的索引；非唯一索引不改變約束語意。任務 6 的查詢必須寫成逐欄 `EXISTS` 才用得到它們。
+
+**控制字元集合**：`entities_canonical_name_bounded` 的 `[[:cntrl:]]` 在 oracle PG（`postgres:17`，與 `publish.yml` 相同 image；`datlocprovider=c`、`datctype=en_US.utf8`、`datlocale` 為 null）實測為 U+0001～U+001F 與 U+007F～U+009F，共 64 個 code point（U+0000 無法存入 `text`）。SQLite 以 `NOT GLOB` 字元範圍加 BLOB `instr` 拒絕 U+0000；equivalence test 對 1～0x10FFFF（排除 surrogate）逐一比對兩邊集合。PG 換 locale provider 時需重跑該測試。
+
+**實作決定**：
+
+- 型別格式 CHECK（`_uuid`、`_date`、`_timestamp`、`_json`、`_range`）宣告在語意 CHECK 之前，對應 PG 在型別層先拒絕；語意 CHECK 依名稱字母序。SQLite 依宣告順序回報第一個違反的 CHECK。
+- `date`／`timestamp` CHECK 另加 `>= '0001'`；`timestamp` 另加時 `< '24'`。原因：`date()`／`strftime()` 會讓 `0000-01-01` 與 `24:00:00` round-trip 成立，PG 拒絕前者、正規化後者。
+- `sync_runs_status_check` 無法單獨違反：不合法的 status 一定同時違反字母序較前的 `sync_runs_completion_state`，兩個引擎都回報後者。
+- migration 版本記在 `PRAGMA user_version`，不建立 metadata 表（canonical schema 恰好 23 張 STRICT 表）。版本 0 但非空、或版本新於程式支援時拒絕。
+- 連線 PRAGMA 在 R-DEP-24 之外，writer 另設 `recursive_triggers=ON`（封住 `REPLACE` 繞過 DELETE trigger），`trusted_schema` 維持預設 1（任務 4a 的 trigger 需呼叫連線本地函式）。
+- adapter 讀取一律 `readBigInts`：來源欄位為 `dataset_versions.generation` 或兩張 fact 表的 `publication_generation`／`retired_generation` 時保留 BigInt；運算式欄位（無來源欄位）以結果名稱是否以 `generation` 結尾判定；其他整數超出 safe range 即拋錯。
+- adapter 另拒絕多段 SQL（驅動只編譯第一段）、物件參數（驅動視為具名參數，位置參數錯位）與串流（`iterate()` 延遲執行）。
