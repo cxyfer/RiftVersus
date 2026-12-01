@@ -217,16 +217,17 @@ export class SqliteSession {
       }
       return operation();
     }
+    if (!handle.isOpen) throw this.#reject(owner, "SQLite statement rejected: the connection was closed inside its write scope.");
     if (owner !== current || owner.status !== "open" || owner.seq !== this.#seq || !handle.isTransaction) {
       throw this.#reject(owner, `SQLite statement rejected: its write scope is ${owner === current ? owner.status : "no longer current"}${handle.isTransaction ? "" : " and the connection is not in a transaction"}.`);
     }
     try {
       const result = operation();
-      if (!handle.isTransaction) this.#poison(owner, new SqliteScopeError("SQLite ended the transaction inside a write scope."));
+      if (!this.inTransaction) this.#poison(owner, new SqliteScopeError("SQLite ended the transaction inside a write scope."));
       return result;
     } catch (error) {
       // 例如 INSERT OR ROLLBACK、RAISE(ROLLBACK)、SQLITE_FULL：SQLite 已自行結束交易
-      if (this.#handle?.isOpen === true && !this.#handle.isTransaction) this.#poison(owner, error);
+      if (!this.inTransaction) this.#poison(owner, error);
       throw error;
     }
   }
@@ -296,7 +297,7 @@ export class SqliteSession {
 
   #requireScope(kind: ScopeKind, name: string): ScopeToken {
     const current = this.#current;
-    if (current === null || current.kind !== kind || current.status !== "open" || current.seq !== this.#seq || this.#handle?.isTransaction !== true) {
+    if (current === null || current.kind !== kind || current.status !== "open" || current.seq !== this.#seq || !this.inTransaction) {
       throw new Error(`${name}: requires an open ${kind === "write" ? "withWriteTransaction" : kind === "historical" ? "withHistoricalImport" : "schema"} scope.`);
     }
     return current;
@@ -344,6 +345,11 @@ export class SqliteSession {
   settleScope(token: ScopeToken, outcome: { failed: false } | { failed: true; error: unknown }): void {
     if (token.status === "open") token.status = "closing";
     const handle = this.#connected();
+    // fn 內關閉了連線（例如 db.destroy()）：SQLite 已在關閉時回滾，不再讀交易狀態，保留 fn 的原始錯誤
+    if (!handle.isOpen) {
+      if (outcome.failed) throw outcome.error;
+      throw new SqliteScopeError("SQLite connection was closed inside the write scope; the transaction has been rolled back.", { cause: token.failure });
+    }
     if (outcome.failed || token.status === "poisoned" || !handle.isTransaction) {
       if (handle.isTransaction) this.#rollbackOrBreak();
       if (outcome.failed) throw outcome.error;
@@ -356,7 +362,7 @@ export class SqliteSession {
     try {
       this.#control("COMMIT");
     } catch (error) {
-      if (this.#handle?.isOpen === true && this.#handle.isTransaction) this.#rollbackOrBreak();
+      if (this.inTransaction) this.#rollbackOrBreak();
       throw error;
     }
   }
@@ -384,7 +390,7 @@ export class SqliteSession {
   }
 
   issueTicket(token: ScopeToken, ticket: AuthorizationTicket): void {
-    if (token !== this.#current || token.kind !== "write" || token.status !== "open" || this.#handle?.isTransaction !== true) {
+    if (token !== this.#current || token.kind !== "write" || token.status !== "open" || !this.inTransaction) {
       throw new SqliteScopeError("Authorization tickets can only be issued inside the open withWriteTransaction scope.");
     }
     this.#ticket = { ...ticket, seq: token.seq };
@@ -395,7 +401,7 @@ export class SqliteSession {
     this.#issued.clear();
   }
 
-  /** 測試 hook（唯讀）：驅動回報的交易狀態。 */
+  /** 驅動回報的交易狀態；連線已關閉時為 false（不讀 isTransaction，避免 ERR_INVALID_STATE）。測試 hook 也用它。 */
   get inTransaction(): boolean {
     return this.#handle?.isOpen === true && this.#handle.isTransaction;
   }
@@ -412,14 +418,14 @@ export class SqliteSession {
 
   /** ROLLBACK；失敗或之後仍在交易中就把連線標為 broken 並關閉。 */
   #rollbackOrBreak(): void {
-    const handle = this.#connected();
+    this.#connected();
     try {
       this.#control("ROLLBACK");
     } catch (error) {
       this.#break(error);
       return;
     }
-    if (handle.isTransaction) this.#break(new Error("SQLite connection is still in a transaction after ROLLBACK."));
+    if (this.inTransaction) this.#break(new Error("SQLite connection is still in a transaction after ROLLBACK."));
   }
 
   #break(reason: unknown): void {

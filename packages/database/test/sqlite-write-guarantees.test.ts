@@ -531,6 +531,36 @@ describeSqlite("sqlite fact mutation authorization (task 4a)", () => {
     expect(await withWriteTransaction(db, (trx) => changePlayedAt(trx, "2024-11-03T12:00:00.000000Z"))).toMatchObject({ status: "updated" });
   });
 
+  it.each(["withWriteTransaction", "withHistoricalImport"] as const)(
+    "keeps the original error, or reports a scope error, when fn of %s closes the connection",
+    async (wrapperName) => {
+      const wrapper = wrapperName === "withWriteTransaction" ? withWriteTransaction : withHistoricalImport;
+      const before = await snapshot();
+      const original = new Error("original failure");
+      const closing = (handle: Kysely<SqliteSchema>) => async (trx: Kysely<SqliteSchema>) => {
+        await trx.insertInto("source_objects").values(newSource()).execute();
+        await handle.destroy();
+      };
+      const first = createSqliteDb({ path, mode: "writer" });
+      extra.push(first);
+      await expect(wrapper(first, async (trx) => { await closing(first)(trx); throw original; })).rejects.toBe(original);
+      const second = createSqliteDb({ path, mode: "writer" });
+      extra.push(second);
+      await expect(wrapper(second, closing(second))).rejects.toThrow(SqliteScopeError);
+      // 範圍內、關閉前準備的 statement 在關閉後執行：明確的範圍錯誤，不是驅動的 ERR_INVALID_STATE
+      const third = createSqliteDb({ path, mode: "writer" });
+      extra.push(third);
+      let later: unknown;
+      await expect(wrapper(third, async (trx) => {
+        const statement = (await sqliteRawConnection(trx)).prepare(insertSourceSql);
+        await third.destroy();
+        try { statement.run(sourceValues(newSource())); } catch (error) { later = error; }
+      })).rejects.toThrow(SqliteScopeError);
+      expect(later).toBeInstanceOf(SqliteScopeError);
+      expect(await snapshot()).toEqual(before);
+    },
+  );
+
   it("never prepares transaction control, so no released control statement can be reused", async () => {
     const raw = await sqliteRawConnection(db);
     expect(() => raw.prepare("COMMIT")).toThrow(notAuthorized);
