@@ -213,3 +213,31 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - 雙向唯一檢查在 app 層（`checkPublicIdBindings`），不以 trigger 實作；它回傳合併後的綁定與衝突雙方，讓 P3 還原能沿用並保存證據。配置器遇到衝突時拋 `PublicIdConflictError`，不寫入任何列。
 - 主體的 kind 或 team scope 與既有 reservation 不同時 fail closed（`Public ID namespace is immutable.`），不另配第二個 key。
 - 只能在 `withWriteTransaction` 內呼叫；`withHistoricalImport`（匯入路徑不配置 public ID）與範圍外都拒絕。
+
+### SQLite repositories、canonical 介面與 legacy 匯入（任務 6 第一部分，2026-12-01）
+
+程式：`packages/database/src/sqlite/repositories/`（PG `repositories/` 匯出函式逐一移植）、`src/port.ts`（`CanonicalReader`／`CanonicalWriter`／`CanonicalRepository`，只有型別）、`src/pg-adapter.ts`、`src/sqlite/canonical-repository.ts`、`src/sqlite/legacy-row-map.ts`。測試：`sqlite-golden.test.ts`、`sqlite-legacy-row-map.test.ts`、`sqlite-repository-writes.test.ts`。`src/index.ts` 只多匯出介面型別與 PG adapter，不匯出任何 SQLite 模組。
+
+**golden**：18 個案例在 SQLite 上（legacy 匯入 → `ensurePublicIds` → finalize → 唯讀重開）與已提交的 golden 逐位元組一致，golden 未修改。排序沿用原始 `canonical_name`；目前資料下沒有觀察到 PG 與 SQLite 的 collation 差異（已知差異見 golden README）。
+
+**稽核 payload（裁決）**：
+
+- repository 寫入的首次插入稽核：`old_payload` 為 `{}`；`new_payload` 只含寫入的欄位，以 trigger 同一個 `factPayloadJson`（`json_object`，鍵依欄名排序）從剛插入的列產生，因此編碼與 trigger 相同（boolean 0/1、時間 6 位小數 UTC、generation 整數）；`changed_at` 為 `txNow`。不從 JS 綁定值產生：JS number 綁定為 REAL，`json_object(?)` 會輸出 `1.0`。
+- generation（含 sentinel `9223372036854775807`）在 payload 中是 JSON number，全程不經 `Number()`／`JSON.parse`；測試以文字比對首次插入的 `new_payload` 與下一次授權 UPDATE 的 trigger `old_payload` 逐位元組相同（含 sentinel）。
+- 匯入的 PG 歷史稽核保留 PG 形狀：jsonb 欄位必須以文字提供並原樣寫入（不接受物件），超出 double 精度的整數不失真。
+
+**U+0000**：fail closed。repository 寫入入口與 legacy 匯入在寫入前深層檢查字串，含 NUL 即拋錯（`text-nul` 已知差異中，`node:sqlite` 讀取會在 NUL 截斷）。不放在驅動層：既有 schema 與約束測試需要直接寫入 NUL 來驗證 CHECK。writer 上直接執行的 SQL 仍屬信任邊界。
+
+**PG 端重構（行為不變）**：為讓兩個引擎共用組裝邏輯，從 PG repositories 抽出純函式並匯出：`assembleComparisonResponse`、`projectSnapshot`（及 `SnapshotRows`）、`assertDistinctGameSlots`、`remapExistingGameIdentities`，另匯出 `validateProviderBinding`、`slug`、`mergeConsistentStagedEntities`、`decodeCursor` 與數個列型別。PG 的查詢與呼叫順序不變；PG integration（含 golden）照常通過。
+
+**實作決定**：
+
+- 輸出沿用 PG 形狀：generation 與 bigint 為十進位字串，時間為毫秒精度 ISO（截斷，與 node-pg 讀 `timestamptz` 相同）。
+- 方言替換：`DISTINCT ON` 改為 `row_number()` 視窗；`::date` 改為 `substr(played_at, 1, 10)`；`= any(array)` 改為 `IN`；可見性查詢逐欄 `EXISTS`（任務 1 的四個 side 索引）。多列 INSERT 每批 500 列、`IN` 清單每批 1000 個（綁定變數上限 32766）。
+- 搜尋比對 fold 欄位，樣式以同一個 `fold()` 處理並寫明 `ESCAPE '\'`，`%`、`_` 為字面字元。
+- 寫入入口把輸入中的 UUID 正規化為小寫（PG uuid 不分大小寫）；錯誤訊息中的 id 因此為小寫（例如 canonical name 衝突）。
+- 交易時間欄位（`published_at`、`changed_at`、授權 `created_at`、entities `created_at`／`updated_at`、`applied_at`）用 `txNow`；`sync_runs.finished_at` 與 PG 的 `new Date()` 相同，取當下時間。
+- `exportSnapshotFacts` 只在唯讀連線以讀取交易執行，不配置 public ID；缺少時拋 `PublicIdMissingError`（`public ID missing`）。writer adapter 呼叫時另開一條暫時的唯讀連線。
+- adapter 把同一連線上的所有操作串成單一佇列（範圍開著時其他 statement 會被拒，不排隊）。provider 鎖由呼叫端注入，P1 預設 `createInProcessLock()`（以 key 區分、不排隊，已持有回傳 `locked`），P3 換成 flock。adapter 不負責 migrate；唯讀模式要求檔案已存在。
+- legacy 匯入：21 張表在單一 `withHistoricalImport` 內依序寫入（`entities` 最先，kind trigger 不受 `defer_foreign_keys` 影響），`defer_foreign_keys=ON`，commit 前 `foreign_key_check` 有違反即整筆回滾。來源列欄位必須與預期完全相同；時間必須是文字（`Date` 只有毫秒，會丟微秒），任何 offset 正規化為 UTC 6 位小數；fold 欄位由來源欄位推導，來源不得自帶；reservation 表不匯入、不配置 public ID。
+- 授權列：`state` 一律 `historical`，`transaction_id`／`backend_pid` 寫入 `legacy_*`；SQLite 專用的 `id` 由 PG 複合主鍵的 sha256 決定性產生（UUIDv8 形式），同一份輸入重複匯入結果相同。
