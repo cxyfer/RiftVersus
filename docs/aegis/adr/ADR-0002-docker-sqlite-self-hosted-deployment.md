@@ -204,3 +204,12 @@ This ADR is an advisory Aegis Method Pack record. It does not grant completion a
 - PG 依 trigger 名稱順序先檢查 kind、再檢查 provenance；SQLite 不保證同一事件多個 trigger 的順序，因此未授權且 kind 錯誤的 fact UPDATE 可能回報任一訊息。兩者都回滾整個 statement。
 - 與 PG 相同，`entities.kind` 本身的修改不在這些 trigger 的檢查範圍。
 
+
+### public ID reservation 與配置器（任務 5，2026-12-01）
+
+程式在 `packages/database/src/sqlite/repositories/public-ids.ts`，測試在 `packages/database/test/sqlite-public-ids.test.ts`。與 PG 版 `ensurePublicIds` 的差異：
+
+- 配置器同時讀 `*_public_ids` 與 reservation（R-DATA-16）：主體已有 reservation 時以同一個 key 寫入 `*_public_ids`（認領），reservation 列保留；他人持有的 key 視為已占用。候選的組成與 PG 版相同，沿用 `@riftversus/domain` 的 `allocatePublicIds`。
+- 雙向唯一檢查在 app 層（`checkPublicIdBindings`），不以 trigger 實作；它回傳合併後的綁定與衝突雙方，讓 P3 還原能沿用並保存證據。配置器遇到衝突時拋 `PublicIdConflictError`，不寫入任何列。
+- 主體的 kind 或 team scope 與既有 reservation 不同時 fail closed（`Public ID namespace is immutable.`），不另配第二個 key。
+- 只能在 `withWriteTransaction` 內呼叫；`withHistoricalImport`（匯入路徑不配置 public ID）與範圍外都拒絕。

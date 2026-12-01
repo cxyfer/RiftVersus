@@ -50,7 +50,8 @@ const ported = (sqliteTest: string, reason?: string): Outcome =>
   ({ task: "4b", disposition: "ported", sqliteFile: rejections, sqliteTest, ...(reason === undefined ? {} : { reason }) });
 const replaced = (reason: string, ...titles: string[]): Outcome =>
   ({ task: "4b", disposition: "replaced", reason, replacedBy: titles.map((sqliteTest) => ({ sqliteFile: writeGuarantees, sqliteTest })) });
-const publicIds = (): Outcome => ({ task: "5", disposition: "pending", sqliteFile: `${databaseTests}/sqlite-public-ids.test.ts` });
+const publicIds = (sqliteTest: string, reason: string): Outcome =>
+  ({ task: "5", disposition: "ported", sqliteFile: `${databaseTests}/sqlite-public-ids.test.ts`, sqliteTest, reason });
 const repository = (reason?: string): Outcome => ({
   task: "6", disposition: "pending", sqliteFile: `${databaseTests}/sqlite-repository-rejections.test.ts`, ...(reason === undefined ? {} : { reason }),
 });
@@ -151,8 +152,8 @@ export const rejectionMap: readonly RejectionRow[] = [
     ["P01", ported("rejects updating a published entity public ID")],
     ["P02", ported("rejects deleting a published entity public ID")],
     ["P03", downgrade],
-    // 正例：backfill 碰撞、後來者不改變既有擁有權、重複呼叫冪等
-    ["P04", publicIds()],
+    ["P04", publicIds("backfills collisions and preserves their ownership after later arrivals",
+      "正例：backfill 碰撞、後來者不改變既有擁有權、重複呼叫冪等。")],
   ]),
 
   // ---- query plan、snapshot ----
