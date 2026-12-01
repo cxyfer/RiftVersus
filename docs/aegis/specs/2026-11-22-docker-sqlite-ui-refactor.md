@@ -588,14 +588,22 @@ PR 核准即視為接受下表的建議預設；若要改用替代方案，請�
   - **acceptance 移植**：`current-snapshot-acceptance` 的驗收規則與成品讀取器（`verifyPublicSnapshot`）保留；它目前透過 PG 執行的 canonical 查詢（最新 generation、dataset 狀態、重做 projection、fact provenance、媒體 metadata），P1 移植到 SQLite repository 介面。驗收：以 production image 在沒有 PG 的環境跑正例，並有錯誤 generation、缺少 provenance、媒體不符三種拒絕測試。
 - **R-DATA-43：archival acceptance（獨立的證據）**：移植到 SQLite 的 `acceptance:archival`，它不是最新 checkpoint parity 的條件。通過條件之一是輸入的最新 dataset version 等於 pinned reviewed snapshot 的 `datasetVersion`（以下稱 pinned gen-4）。證據分成兩種：
   - **PR CI**：使用 repo 內已提交、不含私有資料的 synthetic fixture，形狀與 gen-4 相同，不需要任何 secret。
-  - **真實 gen-4 checkpoint（有可取得的來源時）**：來源是最新 dataset version 等於 pinned gen-4 的 checkpoint 或資料庫備份。備份以 checkpoint 相同格式（`data checkpoint pack`）封存後匯入，只供本項驗收，不得作為遷移輸入（R-DATA-41 的匯入範圍不變）。由維運者在 P1 與 cutover 時，以 legacy 工具 image 驗收並留存證據；需要讀取私有 Release 時，token 只在執行當下注入。轉換後的 gen-4 SQLite 檔存入私有備份集，至少保留到 R-DEP-43 的期限屆滿，P5 之後仍可重跑。
-  - **沒有可取得的來源時**：
-    - **成立條件**：published checkpoint 的 sequence 1 轉換後，最新 dataset version 比 pinned gen-4 新，而且維運者沒有提供其他以 pinned gen-4 為最新的備份。`dataset_versions` 只增不改，每份 checkpoint 又接續 parent，所以此時整條 lineage 都不可能通過。
-    - **查證結果（2026-12-01）**：`checkpoint-1-bootstrap-20261003-retry-2` 的最新 generation 是 8，pinned gen-4（generation 4）只剩歷史列。
-    - **處理方式**：P1 與 cutover 以 PR CI 的 synthetic fixture 加上 R-DATA-42 的最新 checkpoint parity 作為證據。不得放寬通過條件，不得由較新的資料重建 gen-4，也不得把 synthetic 或其他 checkpoint 的結果記為真實 gen-4 證據。
-    - **留存紀錄**：PR 與 ADR-0002 寫明「真實 gen-4 證據：未取得」，附查證用的 checkpoint ID、database dump checksum、匯入失敗輸出與匯入報告的 sha256。
-    - **涵蓋缺口**：parity 的 current snapshot acceptance 仍以同一份 pinned 檔比對真實資料中的歷史對戰結果與媒體，但不驗證 generation 4 的 dataset 狀態與當時的原始來源證據。
-    - **日後找到來源**：改依上一項驗收，並納入私有備份集。
+  - **真實 gen-4 證據**：由維運者在 P1 與 cutover 時處理，依有沒有可取得的來源分兩種情形。可取得的來源是指最新 dataset version 等於 pinned gen-4、而且引用物件齊全的 checkpoint 或資料庫備份。
+    - **有可取得的來源時**：
+      - 以 legacy 工具 image 驗收並留存證據；需要讀取私有 Release 時，token 只在執行當下注入。
+      - 資料庫備份要連同引用物件，先以 `pnpm data checkpoint pack` 封存成 checkpoint 相同格式（在 legacy image 之外，對還原後的 PG 與物件目錄執行）再匯入。這份匯入只供本項驗收，不得作為遷移輸入（R-DATA-41 的匯入範圍不變）。
+      - 轉換後的 gen-4 SQLite 檔、相應的 `objects/`、sha256 清單、pinned 檔 checksum、使用的 commit 與重跑指令一起存入私有備份集，至少保留到 R-DEP-43 的期限屆滿，P5 之後仍可重跑。
+    - **沒有可取得的來源時**：
+      - **成立條件**（兩項都要核實）：
+        1. 逐一檢查所有 published checkpoint 的 database dump，沒有任何一份的最新 dataset version 等於 pinned gen-4。不得只由一份 checkpoint 推論整條 lineage：`archive publish` 只驗 sequence、parent 與 dump 可還原，不比對 `dataset_versions` 是否延續 parent。
+        2. 維運者盤點自己持有的本機與離線備份，確認沒有可取得的來源。
+      - 無法讀取、還原或判定的候選，以及版本相符但驗收未通過的來源，都維持待處理，不得記為「未取得」。
+      - **處理方式**：以 PR CI 的 synthetic fixture 加上 R-DATA-42 的最新 checkpoint parity 作為證據。不得放寬通過條件，不得由較新的資料重建 gen-4，也不得把 synthetic 或其他 checkpoint 的結果記為真實 gen-4 證據。
+      - **留存紀錄**：PR 與 ADR-0002 寫明「真實 gen-4 證據：未取得」，附查過的 checkpoint 範圍、逐份清單（tag、sequence、dump checksum、最新與 pinned 版本的 generation）的 sha256、pinned 檔 checksum，以及維運者盤點的備份範圍與排除理由。原始輸出與清單留在私有位置。
+      - **cutover 重新查證**：進入第 5a 步前重新核實上述兩項（含 P1 之後新增的 checkpoint 與取得的備份），不得沿用 P1 的紀錄。仍沒有來源時，記錄當次查證、synthetic 驗收 `ready` 與 R-DATA-46 第 4 步的 parity。
+      - **涵蓋缺口**：parity 的 current snapshot acceptance 仍以同一份 pinned 檔比對真實資料中的歷史對戰結果與媒體，但不驗證 generation 4 的 dataset 狀態與當時的原始來源證據。
+      - **日後找到來源**：改依「有可取得的來源時」驗收。這不延長 R-DEP-43 的期限；legacy 工具已退場時，從刪除前已審核的 git revision 建置。
+    - **P1 查證（2026-12-01，條件 1）**：45 份 published checkpoint 的 dump checksum 全部相符，每份的 `dataset_versions` 都延續 parent，pinned gen-4 在每份都是 generation 4，最新 generation 介於 8 到 81。逐份清單的 sha256 是 `50ec580054ac8302bdd86b6e62ed8326188a1f29c998a0af3ef1a71aa1199060`。條件 2 由維運者在 P1 PR 確認。
 - **R-DATA-44：base path 切換**：parity 通過後，以新的 `PUBLIC_BASE_PATH` 重新匯出。把媒體 URL 前綴正規化之後，`snapshotDigest` 必須相等。
 - **R-DATA-45：shadow volume 隔離**：P3 的 shadow run 使用獨立的 `riftversus-shadow` volume，不會變成正式資料。
 - **R-DATA-46：cutover 交接順序**（依序執行，每一步都留存證據）：
@@ -967,7 +975,7 @@ breakdown 的回應結構：
 項目 1、2 必須在 R-DATA-46 第 5a 步之前成立；項目 3–6 在第 5a 步執行並通過後，才能進入第 5b 步。
 
 1. §9.2 全部通過。
-2. R-DATA-46 第 1–4 步完成，且 R-DATA-42、R-DATA-44 通過。
+2. R-DATA-46 第 1–4 步完成，且 R-DATA-42、R-DATA-44 通過。R-DATA-43 的真實 gen-4 證據是 `ready`，或當次查證的「未取得」紀錄。
 3. 對正式 origin 執行 desktop 與 mobile 的 release 版 E2E，包含 PNG／ZIP 的可見像素、credits 渲染與冷啟動預算。
 4. web 與 worker 的 image ID 相同、以非 root 執行、rootfs 唯讀，資源用量符合 R-DEP-07，且 R-DEP-42 的相容演練通過。
 5. 舊分享連結（legacy UUID、readable、`/RiftVersus/` 前綴）都能解析到正確的主體。
