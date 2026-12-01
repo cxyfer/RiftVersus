@@ -13,6 +13,7 @@
     "dist"
   ],
   "scripts": {
+    "test": "vitest run --config ../../vitest.unit.config.ts",
     "test:integration": "vitest run --config ../../vitest.integration.config.ts --passWithNoTests"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "pg": "8.22.0"
   },
   "devDependencies": {
+    "@types/node": "24.10.0",
     "@types/pg": "8.20.0"
   }
 }
