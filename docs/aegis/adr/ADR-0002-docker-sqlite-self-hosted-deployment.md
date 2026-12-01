@@ -40,8 +40,14 @@ P1 範圍內已定案的子決策：
 
 - `node:sqlite` 仍是 experimental：執行時輸出 `ExperimentalWarning: SQLite is an experimental feature`，測試中預期出現、不視為失敗，也不隱藏其他警告（`sqlite-driver.test.ts` 第一個測試斷言只有這一則警告）。
 - Node 小版本與內建 SQLite 版本（24.12.0／3.50.4）綁定。`publish.yml` 在 P1 仍為 `24.x`，pnpm 10.28.0 對根 `engines.node` 不符只輸出 `WARN Unsupported engine`、exit 0（2026-12-01 實測；`--config.engine-strict=true` 時 exit 1）。P1 不啟用 `engine-strict`。
-- `publish.yml`（`:84`）在存取生產封存前以浮動的 `24.x`（2026-12-01 npm 上最新為 24.23.0）執行 `pnpm test`。基線的靜態匯出路徑（`apps/data/src/export-snapshot.ts`）與其測試原本就使用 `node:sqlite`；P1 新增的 canonical SQLite suite 另外依賴 authorizer、連線本地函式與 `isTransaction` 等行為，因此一律以 `packages/database/test/support/sqlite-suite.ts` 的 `describeSqlite` 在非鎖定的 Node 小版本上整組 skip，避免舊發布路徑因此失敗。`test/test-naming.test.ts` 檢查新 suite 都使用這個 gate，`test/scripts.test.ts` 檢查 `ci.yml` 使用鎖定版本；CI 與本機證據要求 skipped 為 0。不修改 `publish.yml`。
+- `publish.yml`（`:84`）在存取生產封存前以浮動的 `24.x`（2026-12-01 npm 上最新為 24.23.0）執行 `pnpm test`。基線的靜態匯出路徑（`apps/data/src/export-snapshot.ts`）與其測試原本就使用 `node:sqlite`；P1 新增的 canonical SQLite suite 另外依賴 authorizer、連線本地函式與 `isTransaction` 等行為，因此一律以 `packages/database/test/support/sqlite-suite.ts` 的 `describeSqlite` 在非鎖定的 Node 小版本上整組 skip，避免舊發布路徑因此失敗。`test/sqlite-gate.test.ts` 檢查到得了 canonical 開檔模組的測試都使用這個 gate（規則見下），`test/scripts.test.ts` 檢查 `ci.yml` 使用鎖定版本；CI 與本機證據要求 skipped 為 0。不修改 `publish.yml`。
 - 驅動行為的限制與任務 3／4a／6 必須處理的事項，見「P1 執行紀錄」。
+
+**gate 守門規則**（`test/sqlite-gate-guard.ts`，2026-12-01 取代只看直接匯入的檢查）：
+
+- 以 TypeScript AST 沿執行期匯入（含相對路徑、workspace 套件、字面值的動態匯入；排除 `import type`）追到唯一建立 canonical `DatabaseSync` 的 `packages/database/src/sqlite/db.ts`；`packages/database/test` 內直接匯入 `node:sqlite` 也算。範圍是根目錄、`apps/*`、`packages/*` 的 `test/` 中非 integration 的 `*.test.ts(x)` 與 `*.consumer.mjs`。
+- 到得了的測試，頂層 suite 與 test 必須在 `describeSqlite` 內，且不得有頂層 hook；刻意不 gate 的 suite 逐一列在 `sqliteGateExemptions`（含理由），過期項目讓測試失敗。consumer 檢查無法 gate，只能匯入、不得呼叫 canonical SQLite 函式。
+- 限制：看不到子行程與非字面值的 `import()`；例外清單內「不開啟資料庫」是人工聲明；`describeSqlite` 的 callback 在 skip 時仍會執行，直接寫在 callback 或模組頂層的開檔程式不會被發現。
 
 ## Compatibility Boundary
 

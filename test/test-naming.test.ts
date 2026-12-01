@@ -19,19 +19,6 @@ function namingViolations(path: string, source: string | null): string[] {
   return violations;
 }
 
-// canonical SQLite 的 suite 只在鎖定的 Node 小版本上執行（support/sqlite-suite.ts）。
-// 既有的靜態匯出測試（apps/data、packages/domain 直接用 node:sqlite）不在此限。
-const canonicalSqliteImport = /["'](?:@riftversus\/database\/sqlite|[./]*\/src\/sqlite\/[^"']+)["']/u;
-
-function sqliteGateViolations(path: string, source: string): string[] {
-  if (!path.endsWith(".test.ts") || path.endsWith(".integration.test.ts")) return [];
-  const usesCanonicalSqlite = canonicalSqliteImport.test(source) || (path.startsWith("packages/database/") && source.includes('"node:sqlite"'));
-  if (!usesCanonicalSqlite) return [];
-  return /\bdescribe\(|\bdescribe\.(?!skip\b)/u.test(source) || !source.includes("describeSqlite")
-    ? [`${path}: canonical SQLite suites must use describeSqlite instead of describe`]
-    : [];
-}
-
 async function* walk(directory: string): AsyncGenerator<string> {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (entry.name === "node_modules" || entry.name === "dist") continue;
@@ -68,23 +55,6 @@ describe("test naming guard", () => {
     // 測試資料物件中的 DATABASE_URL 鍵不是讀取環境變數
     expect(namingViolations("apps/x/test/a.test.ts", 'loadSyncConfig({ DATABASE_URL: "postgresql://example.test/db" });')).toEqual([]);
     expect(namingViolations("apps/x/test/a.test.ts", 'import { Kysely } from "kysely"; const pgLike = "pg";')).toEqual([]);
-  });
-
-  it("detects canonical SQLite suites that bypass the pinned Node gate", () => {
-    const gated = 'import { x } from "../src/sqlite/db.js"; describeSqlite("a", () => {});';
-    expect(sqliteGateViolations("packages/database/test/a.test.ts", gated)).toEqual([]);
-    expect(sqliteGateViolations("packages/database/test/a.test.ts", gated.replace("describeSqlite(", "describe("))).toHaveLength(1);
-    expect(sqliteGateViolations("apps/data/test/a.test.ts", 'import { x } from "@riftversus/database/sqlite"; describe("a", () => {});')).toHaveLength(1);
-    expect(sqliteGateViolations("packages/database/test/a.test.ts", 'import "node:sqlite"; describe.each([1])("a", () => {});')).toHaveLength(1);
-    expect(sqliteGateViolations("apps/data/test/export-snapshot.test.ts", 'import "node:sqlite"; describe("a", () => {});')).toEqual([]);
-  });
-
-  it("gates every canonical SQLite workspace suite on the pinned Node minor", async () => {
-    const violations: string[] = [];
-    for (const file of await workspaceTestFiles()) {
-      if (file.endsWith(".test.ts")) violations.push(...sqliteGateViolations(file, await readFile(join(root, file), "utf8")));
-    }
-    expect(violations).toEqual([]);
   });
 
   it("keeps every PostgreSQL-dependent workspace test in *.integration.test.ts", async () => {

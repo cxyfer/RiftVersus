@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createDb } from "@riftversus/database";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { describeSqlite } from "../../../packages/database/test/support/sqlite-suite.js";
 import { openCanonicalRepository } from "../src/canonical.js";
@@ -24,18 +24,20 @@ vi.mock("@riftversus/database/sqlite", async (importOriginal) => {
 
 const databaseUrl = "postgresql://fixture.invalid/riftversus";
 
-describeSqlite("canonical selector", () => {
-  const destroy = vi.fn(async () => undefined);
-  let directory: string;
+const destroy = vi.fn(async () => undefined);
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(createDb).mockReturnValue({ destroy } as unknown as ReturnType<typeof createDb>);
-    directory = mkdtempSync(join(tmpdir(), "riftversus-canonical-selector-"));
-  });
+function prepare(): string {
+  vi.clearAllMocks();
+  vi.mocked(createDb).mockReturnValue({ destroy } as unknown as ReturnType<typeof createDb>);
+  return mkdtempSync(join(tmpdir(), "riftversus-canonical-selector-"));
+}
+
+// 不開啟資料庫，所有 Node 版本都執行；必須排在選到 SQLite 的案例之前：模組載入後就留在快取
+describe("canonical selector without a database file", () => {
+  let directory: string;
+  beforeEach(() => { directory = prepare(); });
   afterEach(() => rmSync(directory, { recursive: true, force: true }));
 
-  // 必須排在選到 SQLite 的案例之前：模組載入後就留在快取
   it("opens PostgreSQL from DATABASE_URL alone without loading the SQLite module", async () => {
     const canonical = await openCanonicalRepository({ DATABASE_URL: databaseUrl, CANONICAL_SQLITE_PATH: "" });
     expect(canonical.engine).toBe("postgres");
@@ -67,6 +69,13 @@ describeSqlite("canonical selector", () => {
     expect(createDb).not.toHaveBeenCalled();
     expect(modules.sqliteLoads).toBe(0);
   });
+
+});
+
+describeSqlite("canonical selector on SQLite", () => {
+  let directory: string;
+  beforeEach(() => { directory = prepare(); });
+  afterEach(() => rmSync(directory, { recursive: true, force: true }));
 
   it("opens SQLite read-only from CANONICAL_SQLITE_PATH without any PostgreSQL connection", async () => {
     const { createSqliteDb, finalizeSingleFile, migrateSqliteToLatest } = await import("@riftversus/database/sqlite");

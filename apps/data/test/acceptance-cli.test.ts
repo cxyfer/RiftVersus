@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createDb } from "@riftversus/database";
 import { createSqliteCanonicalRepository, type LegacyRows } from "@riftversus/database/sqlite";
 import { createFilesystemObjectStore } from "@riftversus/sync";
-import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { GoldenDataset } from "../../../packages/database/test/golden/cases.js";
 import { syntheticRows, type GoldenRows } from "../../../packages/database/test/golden/fixture.js";
@@ -96,6 +96,67 @@ const tamperings: Array<{ name: string; tamper(directory: string): Promise<unkno
   },
 ];
 
+const convertedArguments = (canonical: string) =>
+  ["--canonical", canonical, "--objects", fixtureFile("objects"), "--snapshot", fixtureFile("reviewed-snapshot.json")];
+const convertedEnvironment = { LEAGUEPEDIA_ENDPOINT: approvedEndpoint };
+
+// 在開啟 canonical 之前就結束的案例，所有 Node 版本都執行；canonical 只是占位檔
+describe("archival acceptance CLI configuration", () => {
+  let root: string;
+  let sequence = 0;
+  let canonicalPath: string;
+  const nextPath = (suffix: string) => join(root, `${(sequence += 1)}-${suffix}`);
+
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), "riftversus-acceptance-cli-config-"));
+    canonicalPath = nextPath("placeholder.sqlite");
+    await writeFile(canonicalPath, "not a database");
+  });
+  afterEach(() => expect(createDb).not.toHaveBeenCalled());
+  afterAll(() => rm(root, { recursive: true, force: true }));
+
+  it("keeps every committed fixture file bound to its checksum", async () => {
+    const files = (await readdir(syntheticFixtureDirectory, { recursive: true, withFileTypes: true }))
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(syntheticFixtureDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"))
+      .filter((file) => file !== "README.md").sort();
+    const manifest = await readJson<{ files: Record<string, string> }>(fixtureFile("fixture.json"));
+    expect(manifest.files).toEqual(Object.fromEntries(files.filter((file) => file !== "fixture.json").map((file) => [file, fileSha256(fixtureFile(file))])));
+    const readme = await readFile(fixtureFile("README.md"), "utf8");
+    for (const file of files) expect(readme).toContain(`| \`${file}\` | \`${fileSha256(fixtureFile(file))}\` |`);
+  });
+
+  it.each<{ name: string; argv(canonical: string, missing: string): string[]; env?: Record<string, string>; reason: string }>([
+    { name: "--canonical without --objects", argv: (canonical) => ["--canonical", canonical], reason: "requires both --canonical and --objects" },
+    { name: "--objects without --canonical", argv: () => ["--objects", fixtureFile("objects")], reason: "requires both --canonical and --objects" },
+    { name: "a positional argument", argv: () => [fixtureFile("reviewed-snapshot.json")], reason: "Unknown acceptance argument" },
+    { name: "a repeated argument", argv: (canonical) => [...convertedArguments(canonical), "--canonical", canonical], reason: "Duplicate acceptance argument" },
+    { name: "a missing endpoint", argv: convertedArguments, env: {}, reason: "LEAGUEPEDIA_ENDPOINT is required" },
+    { name: "an invalid endpoint", argv: convertedArguments, env: { LEAGUEPEDIA_ENDPOINT: "http://lol.fandom.com/api.php" }, reason: "clean HTTPS MediaWiki API URL" },
+    { name: "an invalid byte ceiling", argv: convertedArguments, env: { ...convertedEnvironment, LEAGUEPEDIA_MAX_BYTES: "0" }, reason: "Too small" },
+    { name: "a canonical file that does not exist", argv: (_canonical, missing) => convertedArguments(missing), reason: "ENOENT" },
+    { name: "an objects directory that does not exist", argv: (canonical, missing) => ["--canonical", canonical, "--objects", missing, "--snapshot", fixtureFile("reviewed-snapshot.json")], reason: "ENOENT" },
+  ])("reports $name as blocked runtime configuration", async ({ argv, env, reason }) => {
+    const missing = nextPath("missing");
+
+    const result = await runDataAcceptanceCheck(argv(canonicalPath, missing), env ?? convertedEnvironment);
+
+    expect(result).toEqual({ status: "blocked", blockers: [expect.stringMatching(/runtime configuration/iu)] });
+    expect(result.blockers[0]).toContain(reason);
+    expect(existsSync(missing)).toBe(false);
+  });
+
+  it("refuses a canonical file that still has a write-ahead log", async () => {
+    const copy = nextPath("unfinalized.sqlite");
+    await cp(canonicalPath, copy);
+    await writeFile(`${copy}-wal`, "pending");
+
+    const result = await runDataAcceptanceCheck(convertedArguments(copy), convertedEnvironment);
+
+    expect(result).toEqual({ status: "blocked", blockers: [expect.stringMatching(/runtime configuration.*-wal/iu)] });
+  });
+});
+
 describeSqlite("archival acceptance CLI", () => {
   let root: string;
   let sequence = 0;
@@ -110,10 +171,6 @@ describeSqlite("archival acceptance CLI", () => {
   afterEach(() => expect(createDb).not.toHaveBeenCalled());
   afterAll(() => rm(root, { recursive: true, force: true }));
 
-  const convertedArguments = (canonical: string) =>
-    ["--canonical", canonical, "--objects", fixtureFile("objects"), "--snapshot", fixtureFile("reviewed-snapshot.json")];
-  const convertedEnvironment = { LEAGUEPEDIA_ENDPOINT: approvedEndpoint };
-
   it("returns ready from the synthetic fixture without any PostgreSQL or sync setting", async () => {
     const result = await runDataAcceptanceCheck([], {});
 
@@ -123,17 +180,6 @@ describeSqlite("archival acceptance CLI", () => {
       canonicalSha256: expect.stringMatching(/^[a-f0-9]{64}$/u),
       snapshotSha256: fileSha256(fixtureFile("reviewed-snapshot.json")),
     });
-  });
-
-  it("keeps every committed fixture file bound to its checksum", async () => {
-    const files = (await readdir(syntheticFixtureDirectory, { recursive: true, withFileTypes: true }))
-      .filter((entry) => entry.isFile())
-      .map((entry) => relative(syntheticFixtureDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"))
-      .filter((file) => file !== "README.md").sort();
-    const manifest = await readJson<{ files: Record<string, string> }>(fixtureFile("fixture.json"));
-    expect(manifest.files).toEqual(Object.fromEntries(files.filter((file) => file !== "fixture.json").map((file) => [file, fileSha256(fixtureFile(file))])));
-    const readme = await readFile(fixtureFile("README.md"), "utf8");
-    for (const file of files) expect(readme).toContain(`| \`${file}\` | \`${fileSha256(fixtureFile(file))}\` |`);
   });
 
   it("ships public IDs for every subject so a read-only export succeeds", async () => {
@@ -198,35 +244,6 @@ describeSqlite("archival acceptance CLI", () => {
     const result = await runDataAcceptanceCheck(convertedArguments(canonicalPath), { ...convertedEnvironment, LEAGUEPEDIA_MAX_BYTES: "10" });
 
     expect(result.blockers).toContain(`Immutable raw object verification failed for ${sourceKey}: Immutable raw object exceeds 10 bytes.`);
-  });
-
-  it.each<{ name: string; argv(canonical: string, missing: string): string[]; env?: Record<string, string> }>([
-    { name: "--canonical without --objects", argv: (canonical) => ["--canonical", canonical] },
-    { name: "--objects without --canonical", argv: () => ["--objects", fixtureFile("objects")] },
-    { name: "a positional argument", argv: () => [fixtureFile("reviewed-snapshot.json")] },
-    { name: "a repeated argument", argv: (canonical) => [...convertedArguments(canonical), "--canonical", canonical] },
-    { name: "a missing endpoint", argv: convertedArguments, env: {} },
-    { name: "an invalid endpoint", argv: convertedArguments, env: { LEAGUEPEDIA_ENDPOINT: "http://lol.fandom.com/api.php" } },
-    { name: "an invalid byte ceiling", argv: convertedArguments, env: { ...convertedEnvironment, LEAGUEPEDIA_MAX_BYTES: "0" } },
-    { name: "a canonical file that does not exist", argv: (_canonical, missing) => convertedArguments(missing) },
-    { name: "an objects directory that does not exist", argv: (canonical, missing) => ["--canonical", canonical, "--objects", missing, "--snapshot", fixtureFile("reviewed-snapshot.json")] },
-  ])("reports $name as blocked runtime configuration", async ({ argv, env }) => {
-    const missing = nextPath("missing");
-
-    const result = await runDataAcceptanceCheck(argv(canonicalPath, missing), env ?? convertedEnvironment);
-
-    expect(result).toEqual({ status: "blocked", blockers: [expect.stringMatching(/runtime configuration/iu)] });
-    expect(existsSync(missing)).toBe(false);
-  });
-
-  it("refuses a canonical file that still has a write-ahead log", async () => {
-    const copy = nextPath("unfinalized.sqlite");
-    await cp(canonicalPath, copy);
-    await writeFile(`${copy}-wal`, "pending");
-
-    const result = await runDataAcceptanceCheck(convertedArguments(copy), convertedEnvironment);
-
-    expect(result).toEqual({ status: "blocked", blockers: [expect.stringMatching(/runtime configuration.*-wal/iu)] });
   });
 
   it("reproduces the frozen archival acceptance verdicts byte for byte", async () => {

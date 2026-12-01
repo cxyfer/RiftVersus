@@ -23,12 +23,6 @@ let dir = "";
 let counter = 0;
 const opened: DatabaseSync[] = [];
 
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "riftversus-sqlite-driver-")); });
-afterEach(() => {
-  for (const db of opened.splice(0)) if (db.isOpen) db.close();
-  rmSync(dir, { recursive: true, force: true });
-});
-
 function openDb(options: { readOnly?: boolean; path?: string } = {}): DatabaseSync {
   const path = options.path ?? join(dir, `db-${++counter}.sqlite`);
   const db = new DatabaseSync(path, { readOnly: options.readOnly ?? false });
@@ -65,6 +59,12 @@ async function rejection(work: () => unknown): Promise<Error & { code?: string; 
 }
 
 describeSqlite("node:sqlite driver (task 1 spike)", () => {
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "riftversus-sqlite-driver-")); });
+  afterEach(() => {
+    for (const db of opened.splice(0)) if (db.isOpen) db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it("emits only the expected experimental warning and records the SQLite build of the pinned Node", () => {
     // 子行程確認：唯一的警告是 SQLite experimental，且不影響 exit code
     const child = spawnSync(process.execPath, ["-e", "require('node:sqlite')"], { encoding: "utf8" });
