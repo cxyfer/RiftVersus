@@ -176,7 +176,7 @@ export async function publishDataset(input: PublishDatasetInput, db: Kysely<Data
   });
 }
 
-function validateProviderBinding(input: PublishDatasetInput, provider: string): void {
+export function validateProviderBinding(input: PublishDatasetInput, provider: string): void {
   const values = [
     ...(input.dimensions?.entities ?? []).map((item) => item.provider), ...(input.dimensions?.regions ?? []).map((item) => item.provider),
     ...(input.dimensions?.teamEras ?? []).map((item) => item.provider), ...(input.dimensions?.tournaments ?? []).map((item) => item.provider),
@@ -209,6 +209,15 @@ async function reconcileExistingGameIdentities(
 ): Promise<{ facts: CanonicalFacts | undefined; rosterGameIds: readonly string[] }> {
   const games = facts?.games ?? [];
   if (games.length === 0) return { facts, rosterGameIds };
+  assertDistinctGameSlots(games);
+  const provider = games[0]!.provider;
+  const existing = await trx.selectFrom("game_facts").select(["id", "series_id", "game_number", "side_a_team_id", "side_b_team_id", "winner_team_id"])
+    .where("provider", "=", provider).where("series_id", "in", [...new Set(games.map((game) => game.seriesId))]).execute();
+  return remapExistingGameIdentities(facts, rosterGameIds, existing);
+}
+
+/** 同一批中兩個 game 不可佔用同一個 series／局號。 */
+export function assertDistinctGameSlots(games: readonly GameFactInput[]): void {
   const stagedSlots = new Map<string, string>();
   for (const game of games) {
     const slot = `${game.seriesId}:${game.gameNumber}`;
@@ -218,9 +227,17 @@ async function reconcileExistingGameIdentities(
     }
     stagedSlots.set(slot, game.id);
   }
-  const provider = games[0]!.provider;
-  const existing = await trx.selectFrom("game_facts").select(["id", "series_id", "game_number", "side_a_team_id", "side_b_team_id", "winner_team_id"])
-    .where("provider", "=", provider).where("series_id", "in", [...new Set(games.map((game) => game.seriesId))]).execute();
+}
+
+export interface ExistingGameIdentity { id: string; series_id: string; game_number: number; side_a_team_id: string; side_b_team_id: string; winner_team_id: string | null }
+
+/** 上游換 source key 時沿用既有 game 的識別值（純函式；既有列由呼叫端以同一 provider 與 series 查出）。 */
+export function remapExistingGameIdentities(
+  facts: CanonicalFacts | undefined,
+  rosterGameIds: readonly string[],
+  existing: readonly ExistingGameIdentity[],
+): { facts: CanonicalFacts | undefined; rosterGameIds: readonly string[] } {
+  const games = facts?.games ?? [];
   const existingBySlot = new Map(existing.map((game) => [`${game.series_id}:${game.game_number}`, game.id]));
   const existingById = new Map(existing.map((game) => [game.id, game]));
   const idMap = new Map<string, string>();
@@ -277,13 +294,13 @@ function slugifiable(value: string): string | null {
   return result || null;
 }
 
-function slug(value: string): string {
+export function slug(value: string): string {
   const result = slugifiable(value);
   if (result === null) throw new Error(`Cannot derive a canonical slug from ${value}.`);
   return result;
 }
 
-interface StagedEntityRow {
+export interface StagedEntityRow {
   id: string;
   provider: string;
   sourceKeys: readonly string[];
@@ -379,7 +396,7 @@ async function assertImmutableEntity(id: string, expected: PublicationEntityRow,
   }
 }
 
-function mergeConsistentStagedEntities(rows: readonly StagedEntityRow[]): StagedEntityRow[] {
+export function mergeConsistentStagedEntities(rows: readonly StagedEntityRow[]): StagedEntityRow[] {
   const entities = new Map<string, StagedEntityRow>();
   for (const row of rows) {
     // PostgreSQL compares uuid case-insensitively, so key this merge the same way; otherwise

@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 2,
+  "status": "reviewed",
+  "comparison": {
+    "left": {
+      "kind": "team",
+      "id": "a4000001-0000-4000-8000-000000000001"
+    },
+    "right": {
+      "kind": "region",
+      "id": "a4000001-0000-4000-8000-000000000005"
+    }
+  },
+  "datasetVersion": "synthetic-gen-4",
+  "attribution": {
+    "provider": "Leaguepedia",
+    "url": "https://lol.fandom.com/wiki/Leaguepedia:Copyrights"
+  },
+  "sources": [
+    {
+      "pageId": 9002,
+      "revisionId": 90002,
+      "title": "Synthetic Falcons",
+      "retrievedAt": "2026-04-10T08:00:00.000Z",
+      "objectKey": "sources/leaguepedia/ef8ce6752a9f1de52038938070fe59c59116af4309d986a95e44c8f0e3febdf3",
+      "rawObjectChecksum": "ef8ce6752a9f1de52038938070fe59c59116af4309d986a95e44c8f0e3febdf3",
+      "requestId": "query:mediawiki:0:synthetic-reviewed",
+      "requestUrl": "https://lol.fandom.com/api.php?action=query&prop=info%7Crevisions&rvprop=ids%7Ctimestamp&titles=Synthetic+Falcons%7CSynthetic+Falcons+Classic&format=json&formatversion=2"
+    },
+    {
+      "pageId": 9003,
+      "revisionId": 90003,
+      "title": "Synthetic Falcons Classic",
+      "retrievedAt": "2026-04-10T08:00:00.000Z",
+      "objectKey": "sources/leaguepedia/ef8ce6752a9f1de52038938070fe59c59116af4309d986a95e44c8f0e3febdf3",
+      "rawObjectChecksum": "ef8ce6752a9f1de52038938070fe59c59116af4309d986a95e44c8f0e3febdf3",
+      "requestId": "query:mediawiki:0:synthetic-reviewed",
+      "requestUrl": "https://lol.fandom.com/api.php?action=query&prop=info%7Crevisions&rvprop=ids%7Ctimestamp&titles=Synthetic+Falcons%7CSynthetic+Falcons+Classic&format=json&formatversion=2"
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "unresolvedSeries": 0,
+    "from": "2013-09-15",
+    "to": "2025-11-09",
+    "note": "Synthetic Worlds coverage for every season from 2013 through 2025.",
+    "rows": [
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2013,
+        "earliestDate": "2013-09-15",
+        "latestDate": "2013-10-05",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2014,
+        "earliestDate": "2014-09-18",
+        "latestDate": "2014-10-19",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2015,
+        "earliestDate": "2015-10-01",
+        "latestDate": "2015-10-31",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2016,
+        "earliestDate": "2016-09-29",
+        "latestDate": "2016-10-30",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2017,
+        "earliestDate": "2017-10-05",
+        "latestDate": "2017-11-04",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2018,
+        "earliestDate": "2018-10-10",
+        "latestDate": "2018-11-03",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2019,
+        "earliestDate": "2019-10-12",
+        "latestDate": "2019-11-10",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2020,
+        "earliestDate": "2020-10-03",
+        "latestDate": "2020-10-31",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2021,
+        "earliestDate": "2021-10-11",
+        "latestDate": "2021-11-06",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2022,
+        "earliestDate": "2022-10-07",
+        "latestDate": "2022-11-06",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2023,
+        "earliestDate": "2023-10-19",
+        "latestDate": "2023-11-19",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2024,
+        "earliestDate": "2024-10-03",
+        "latestDate": "2024-11-02",
+        "status": "complete"
+      },
+      {
+        "provider": "leaguepedia",
+        "competition": "Worlds",
+        "seasonYear": 2025,
+        "earliestDate": "2025-10-15",
+        "latestDate": "2025-11-09",
+        "status": "complete"
+      }
+    ]
+  },
+  "expected": {
+    "leftDisplayName": "Synthetic Falcons",
+    "rightDisplayName": "Synthetic Rival Region",
+    "seriesWins": 2,
+    "seriesLosses": 1,
+    "gameWins": 7,
+    "gameLosses": 6,
+    "media": {
+      "left": {
+        "kind": "generated-avatar",
+        "entityKind": "team",
+        "entityId": "a4000001-0000-4000-8000-000000000001",
+        "label": "Synthetic Falcons",
+        "abbreviation": "SF",
+        "algorithm": "canonical-avatar-v2",
+        "checksum": "485946aca34d68224ec6f8eac217220081a972f26aec692d0ee9459f850a819f",
+        "contentType": "image/svg+xml",
+        "retainedPreference": {
+          "checksum": "01f4222180c807a46e603de7599f81bf49b9fcdb6ba9f13ff20d7482d71f69d6",
+          "contentType": "image/png"
+        }
+      },
+      "right": {
+        "kind": "generated-avatar",
+        "entityKind": "region",
+        "entityId": "a4000001-0000-4000-8000-000000000005",
+        "label": "Synthetic Rival Region",
+        "abbreviation": "SRR",
+        "algorithm": "canonical-avatar-v2",
+        "checksum": "56987d1c653644f26cf99ce18cd8ae3e79e5ff95cd35b057133fa7eb69b2a537",
+        "contentType": "image/svg+xml"
+      }
+    },
+    "rows": [
+      {
+        "id": "a4000009-0000-4000-8000-000000000003",
+        "gameIds": [
+          "a400000a-0000-4000-8000-000000000031",
+          "a400000a-0000-4000-8000-000000000032",
+          "a400000a-0000-4000-8000-000000000033",
+          "a400000a-0000-4000-8000-000000000034"
+        ],
+        "date": "2025-11-09",
+        "leftName": "Synthetic Falcons",
+        "rightName": "Synthetic Herons",
+        "leftScore": 1,
+        "rightScore": 3,
+        "winner": "right"
+      },
+      {
+        "id": "a4000009-0000-4000-8000-000000000002",
+        "gameIds": [
+          "a400000a-0000-4000-8000-000000000021",
+          "a400000a-0000-4000-8000-000000000022",
+          "a400000a-0000-4000-8000-000000000023",
+          "a400000a-0000-4000-8000-000000000024",
+          "a400000a-0000-4000-8000-000000000025"
+        ],
+        "date": "2024-11-02",
+        "leftName": "Synthetic Falcons",
+        "rightName": "Synthetic Otters",
+        "leftScore": 3,
+        "rightScore": 2,
+        "winner": "left"
+      },
+      {
+        "id": "a4000009-0000-4000-8000-000000000001",
+        "gameIds": [
+          "a400000a-0000-4000-8000-000000000011",
+          "a400000a-0000-4000-8000-000000000012",
+          "a400000a-0000-4000-8000-000000000013",
+          "a400000a-0000-4000-8000-000000000014"
+        ],
+        "date": "2023-11-02",
+        "leftName": "Synthetic Falcons Classic",
+        "rightName": "Synthetic Herons",
+        "leftScore": 3,
+        "rightScore": 1,
+        "winner": "left"
+      }
+    ]
+  },
+  "review": {
+    "reviewedAt": "2026-04-12T00:00:00.000Z",
+    "reviewer": "synthetic-fixture"
+  }
+}

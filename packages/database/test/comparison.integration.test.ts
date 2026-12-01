@@ -79,6 +79,21 @@ describeWithDatabase("comparison repositories", () => {
     expect(response.rows[0]).toMatchObject({ id: seedIds.changedSeries, leftScore: 2, rightScore: 0, gameDetailsComplete: false });
   });
 
+  it("marks game detail complete when every scored game has a fact", async () => {
+    const rollback = new Error("rollback complete game-detail fixture");
+    try {
+      await db.transaction().execute(async (trx) => {
+        const existing = await trx.selectFrom("game_facts").selectAll().where("series_id", "=", seedIds.changedSeries).executeTakeFirstOrThrow();
+        await trx.insertInto("game_facts").values({ ...existing, id: randomUUID(), source_key: "changed-2", game_number: 2 }).execute();
+        const response = await compareHeadToHead(query({ kind: "team", id: seedIds.t1 }, { kind: "team", id: seedIds.genG }), trx);
+        expect(response.rows[0]).toMatchObject({ id: seedIds.changedSeries, gameDetailsComplete: true });
+        throw rollback;
+      });
+    } catch (error) {
+      if (error !== rollback) throw error;
+    }
+  });
+
   it("does not present an era that belongs to a different side team", async () => {
     const rollback = new Error("rollback mismatched team-era fixture");
     await expect(db.transaction().execute(async (trx) => {

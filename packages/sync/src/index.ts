@@ -13,7 +13,7 @@ export type {
 } from "./types.js";
 export type { ImmutableObject, ObjectStore, StoredObjectMetadata } from "./storage.js";
 export { createFilesystemObjectStore } from "./storage/filesystem.js";
-export { loadSyncConfig } from "./config.js";
+export { LeaguepediaEndpointSchema, loadSyncConfig } from "./config.js";
 export type { SyncConfig } from "./config.js";
 export { loadOverrides } from "./overrides.js";
 export type { IdentityOverride, OverridePaths, RegionOverride, ReviewedOverrides, TournamentOverride } from "./overrides.js";

@@ -266,6 +266,34 @@ export async function resolveLatestCheckpoint(releaseStore: ReleaseStore): Promi
   return latest;
 }
 
+/**
+ * legacy 工具的 `fetch-checkpoint --id`（P1 計畫任務 9）：依 tag 取得指定的已發布 checkpoint，
+ * 以與 resolveLatestCheckpoint 相同的 index、manifest 規則驗證，lineage 只驗 sequence 1 到該 sequence。
+ */
+export async function resolveCheckpointById(releaseStore: ReleaseStore, id: string): Promise<ResolvedCheckpoint> {
+  const bySequence = new Map<number, ResolvedCheckpoint>();
+  let target: ResolvedCheckpoint | undefined;
+  for (const release of await releaseStore.listReleases()) {
+    if (release.draft || !release.tag_name.startsWith("checkpoint-")) continue;
+    const assets = await releaseStore.listAssets(release.id);
+    const candidate = { release, index: await readIndexFromRelease(releaseStore, release, assets), assets };
+    if (bySequence.has(candidate.index.manifest.sequence)) throw new Error(`Duplicate published checkpoint sequence: ${candidate.index.manifest.sequence}`);
+    bySequence.set(candidate.index.manifest.sequence, candidate);
+    if (release.tag_name === id) target = candidate;
+  }
+  if (target === undefined) throw new Error(`Published checkpoint does not exist: ${id}`);
+  for (let sequence = 1; sequence <= target.index.manifest.sequence; sequence += 1) {
+    const candidate = bySequence.get(sequence);
+    if (candidate === undefined) throw new Error(`Checkpoint lineage is broken before sequence ${sequence}.`);
+    if (sequence === 1) {
+      if (candidate.index.manifest.parent !== null) throw new Error("Checkpoint lineage must start with a null parent.");
+      continue;
+    }
+    if (candidate.index.manifest.parent !== bySequence.get(sequence - 1)!.index.manifest.id) throw new Error(`Checkpoint lineage is broken before sequence ${sequence}.`);
+  }
+  return target;
+}
+
 async function ensureParentDirectory(directory: string): Promise<void> {
   const parent = dirname(resolve(directory));
   await mkdir(parent, { recursive: true });

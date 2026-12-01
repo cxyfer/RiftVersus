@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { Kysely } from "kysely";
 import {
   DateSchema,
   MediaRightsBasisSchema,
@@ -15,14 +14,7 @@ import {
   type SnapshotEntity,
 } from "@riftversus/contracts";
 import { compareSqlite } from "@riftversus/domain";
-import {
-  createDb,
-  destroyDb,
-  exportSnapshotFacts,
-  getDatasetStatus,
-  type Database,
-  type SnapshotProjection,
-} from "@riftversus/database";
+import type { CanonicalReader, SnapshotProjection } from "@riftversus/database";
 import type { ObjectStore } from "@riftversus/sync";
 import { z } from "zod";
 
@@ -59,10 +51,10 @@ const ReviewedSnapshotSchema = z.object({
 
 export type CurrentReviewedSnapshot = z.infer<typeof ReviewedSnapshotSchema>;
 type ReviewedSnapshot = CurrentReviewedSnapshot;
-type Db = Kysely<Database>;
 
 export interface CurrentSnapshotAcceptanceInput {
-  databaseUrl: string;
+  /** 呼叫端擁有並負責 close()。 */
+  canonical: CanonicalReader;
   directory: string;
   store: ObjectStore;
   reviewedPath: string;
@@ -309,7 +301,7 @@ export async function verifyFactProvenanceRecords(input: CurrentFactProvenanceIn
 
 async function verifyFactProvenance(
   snapshot: PublicSnapshot,
-  db: Db,
+  canonical: CanonicalReader,
   store: ObjectStore,
   latestGeneration: bigint,
   approvedLeaguepediaEndpoint: string,
@@ -317,29 +309,24 @@ async function verifyFactProvenance(
 ): Promise<void> {
   const { seriesIds, gameIds, gameToSeries } = activeFactIds(snapshot);
   const allFactIds = [...new Set([...seriesIds, ...gameIds])];
-  const seriesRows = seriesIds.length === 0 ? [] : await db.selectFrom("series_facts").selectAll().where("id", "in", seriesIds).execute();
-  const gameRows = gameIds.length === 0 ? [] : await db.selectFrom("game_facts").selectAll().where("id", "in", gameIds).execute();
-  const audits = allFactIds.length === 0 ? [] : await db.selectFrom("fact_mutation_audits")
-    .select(["fact_table", "fact_id", "source_object_id", "audit_id"])
-    .where("fact_id", "in", allFactIds)
-    .orderBy("audit_id", "desc")
-    .execute();
+  const facts = await canonical.findAcceptanceFacts(seriesIds, gameIds);
+  const audits = await canonical.listFactAudits(allFactIds);
   const latestAudits = new Map<string, (typeof audits)[number]>();
   for (const audit of audits) {
-    const key = `${audit.fact_table}:${audit.fact_id}`;
+    const key = `${audit.factTable}:${audit.factId}`;
     if (!latestAudits.has(key)) latestAudits.set(key, audit);
   }
   const currentAudits = [...latestAudits.values()];
-  const sourceIds = [...new Set(currentAudits.map((audit) => audit.source_object_id).filter((id): id is string => id !== null))];
-  const sources = sourceIds.length === 0 ? [] : await db.selectFrom("source_objects").selectAll().where("id", "in", sourceIds).execute();
+  const sourceIds = [...new Set(currentAudits.map((audit) => audit.sourceObjectId).filter((id): id is string => id !== null))];
+  const sources = await canonical.findSourceObjectsByIds(sourceIds);
   const currentBlockers = await verifyFactProvenanceRecords({
     seriesIds,
     gameIds,
     gameToSeries,
-    seriesFacts: seriesRows.map((fact) => ({ kind: "series" as const, id: fact.id, provider: fact.provider, publicationGeneration: fact.publication_generation, retiredGeneration: fact.retired_generation })),
-    gameFacts: gameRows.map((fact) => ({ kind: "game" as const, id: fact.id, provider: fact.provider, publicationGeneration: fact.publication_generation, retiredGeneration: fact.retired_generation, seriesId: fact.series_id })),
-    audits: currentAudits.map((audit) => ({ factTable: audit.fact_table, factId: audit.fact_id, sourceObjectId: audit.source_object_id })),
-    sources: sources.map((source) => ({ id: source.id, provider: source.provider, sourceUrl: source.source_url, objectKey: source.object_key, checksum: source.checksum, contentType: source.content_type, byteSize: source.byte_size })),
+    seriesFacts: facts.series.map((fact) => ({ kind: "series" as const, ...fact })),
+    gameFacts: facts.games.map((fact) => ({ kind: "game" as const, ...fact })),
+    audits: currentAudits,
+    sources,
     latestGeneration,
     approvedLeaguepediaEndpoint,
     store,
@@ -351,32 +338,32 @@ async function verifyRetainedPresentation(
   entity: SnapshotEntity,
   publicAsset: PublicPresentationAsset,
   snapshot: PublicSnapshot,
-  db: Db,
+  canonical: CanonicalReader,
   store: ObjectStore,
   blockers: string[],
 ): Promise<void> {
   if (entity.retainedObjectKey === null) return;
-  const media = await db.selectFrom("media_assets").selectAll().where("object_key", "=", entity.retainedObjectKey).where("is_current", "=", true).execute();
+  const media = await canonical.listCurrentMediaOwners(entity.retainedObjectKey);
   const owner = media.find((row) => entity.teamEraId === undefined
-    ? row.entity_id === entity.id && row.team_era_id === null
-    : row.team_era_id === entity.teamEraId);
-  const object = await db.selectFrom("media_objects").selectAll().where("object_key", "=", entity.retainedObjectKey).executeTakeFirst();
-  if (owner === undefined || object === undefined) {
+    ? row.entityId === entity.id && row.teamEraId === null
+    : row.teamEraId === entity.teamEraId);
+  const object = await canonical.findMediaObjectMetadataByKey(entity.retainedObjectKey);
+  if (owner === undefined || object === null) {
     blockers.push(`Retained media ${entity.retainedObjectKey} is missing its current PostgreSQL owner or object metadata.`);
     return;
   }
-  if (!validMediaRights({ license: owner.license, attribution: owner.attribution, rightsBasis: owner.rights_basis, checksum: object.checksum })) blockers.push(`Retained media ${entity.retainedObjectKey} lacks valid rights or attribution evidence.`);
-  if (publicAsset.contentType !== object.content_type || publicAsset.checksum !== object.checksum || publicAsset.bytes.byteLength !== Number(object.byte_size)) blockers.push(`Public retained media ${entity.retainedObjectKey} does not match PostgreSQL media metadata.`);
+  if (!validMediaRights({ license: owner.license, attribution: owner.attribution, rightsBasis: owner.rightsBasis, checksum: object.checksum })) blockers.push(`Retained media ${entity.retainedObjectKey} lacks valid rights or attribution evidence.`);
+  if (publicAsset.contentType !== object.contentType || publicAsset.checksum !== object.checksum || publicAsset.bytes.byteLength !== Number(object.byteSize)) blockers.push(`Public retained media ${entity.retainedObjectKey} does not match PostgreSQL media metadata.`);
   const stored = await readStoreObject(store, entity.retainedObjectKey);
   if (stored === null || stored.metadataChecksum !== stored.checksum || stored.metadataByteSize !== stored.byteSize
-    || stored.checksum !== object.checksum || stored.byteSize !== Number(object.byte_size) || stored.contentType !== object.content_type || !stored.bytes.equals(publicAsset.bytes)) blockers.push(`Retained media ${entity.retainedObjectKey} does not match the immutable object store bytes.`);
+    || stored.checksum !== object.checksum || stored.byteSize !== Number(object.byteSize) || stored.contentType !== object.contentType || !stored.bytes.equals(publicAsset.bytes)) blockers.push(`Retained media ${entity.retainedObjectKey} does not match the immutable object store bytes.`);
   const attribution = snapshot.attribution?.find((item) => item.objectKey === entity.retainedObjectKey && (item.rightsBasis === undefined
     || (entity.teamEraId === undefined ? item.entityId === entity.id && item.teamEraId === undefined : item.teamEraId === entity.teamEraId)));
-  if (attribution === undefined || attribution.sourceUrl !== owner.source_url || attribution.license !== owner.license || attribution.attribution !== owner.attribution) blockers.push(`Public attribution for ${entity.retainedObjectKey} does not match PostgreSQL media rights metadata.`);
-  if (attribution !== undefined && JSON.stringify(attribution.rightsBasis ?? null) !== JSON.stringify(owner.rights_basis === null ? null : MediaRightsBasisSchema.parse(owner.rights_basis))) blockers.push(`Public editorial rights for ${entity.retainedObjectKey} do not match PostgreSQL evidence.`);
+  if (attribution === undefined || attribution.sourceUrl !== owner.sourceUrl || attribution.license !== owner.license || attribution.attribution !== owner.attribution) blockers.push(`Public attribution for ${entity.retainedObjectKey} does not match PostgreSQL media rights metadata.`);
+  if (attribution !== undefined && JSON.stringify(attribution.rightsBasis ?? null) !== JSON.stringify(owner.rightsBasis === null ? null : MediaRightsBasisSchema.parse(owner.rightsBasis))) blockers.push(`Public editorial rights for ${entity.retainedObjectKey} do not match PostgreSQL evidence.`);
 }
 
-async function verifyPresentationAssets(snapshot: PublicSnapshot, directory: string, db: Db, store: ObjectStore, blockers: string[]): Promise<void> {
+async function verifyPresentationAssets(snapshot: PublicSnapshot, directory: string, canonical: CanonicalReader, store: ObjectStore, blockers: string[]): Promise<void> {
   const basePaths = new Set<string>();
   const seen = new Map<string, PublicPresentationAsset>();
   for (const entity of snapshot.entities) {
@@ -405,7 +392,7 @@ async function verifyPresentationAssets(snapshot: PublicSnapshot, directory: str
       const avatar = generateCanonicalAvatar({ kind: entity.kind, id: entity.id, label: entity.avatarLabel });
       if (asset.contentType !== avatar.contentType || asset.checksum !== avatar.checksum || !asset.bytes.equals(avatar.body)) blockers.push(`Generated avatar bytes do not match the canonical identity for ${entityKey(entity)}.`);
     } else {
-      await verifyRetainedPresentation(entity, asset, snapshot, db, store, blockers);
+      await verifyRetainedPresentation(entity, asset, snapshot, canonical, store, blockers);
     }
   }
   if (basePaths.size > 1) blockers.push("Public presentation URLs use inconsistent site base paths.");
@@ -490,19 +477,15 @@ export async function verifyCurrentSnapshot(input: CurrentSnapshotAcceptanceInpu
     return { status: "blocked", blockers: [`Reviewed historical acceptance is invalid: ${error instanceof Error ? error.message : String(error)}`] };
   }
 
-  const db = createDb({ databaseUrl: input.databaseUrl });
-  try {
-    const latest = await db.selectFrom("dataset_versions").select(["version", "generation"]).orderBy("generation", "desc").executeTakeFirst();
-    const status = await getDatasetStatus(db);
-    if (latest === undefined || status === null) return { status: "blocked", blockers: ["No published dataset is available for current snapshot acceptance."] };
-    const projection = await exportSnapshotFacts(db);
-    const blockers = compareSnapshotProjection(projection, snapshot);
-    if (snapshot.dataset.version !== latest.version || snapshot.dataset.version !== status.version) blockers.push("Public snapshot dataset identity is not the latest PostgreSQL publication.");
-    await verifyFactProvenance(snapshot, db, input.store, BigInt(latest.generation), input.approvedLeaguepediaEndpoint, blockers);
-    await verifyPresentationAssets(snapshot, input.directory, db, input.store, blockers);
-    await verifyHistoricalInvariant(snapshot, reviewed, input.directory, blockers);
-    return blockers.length === 0 ? { status: "ready", blockers: [] } : { status: "blocked", blockers };
-  } finally {
-    await destroyDb(db);
-  }
+  const { canonical } = input;
+  const latest = await canonical.findLatestDatasetVersion();
+  const status = await canonical.getDatasetStatus();
+  if (latest === null || status === null) return { status: "blocked", blockers: ["No published dataset is available for current snapshot acceptance."] };
+  const projection = await canonical.exportSnapshotFacts();
+  const blockers = compareSnapshotProjection(projection, snapshot);
+  if (snapshot.dataset.version !== latest.version || snapshot.dataset.version !== status.version) blockers.push("Public snapshot dataset identity is not the latest PostgreSQL publication.");
+  await verifyFactProvenance(snapshot, canonical, input.store, BigInt(latest.generation), input.approvedLeaguepediaEndpoint, blockers);
+  await verifyPresentationAssets(snapshot, input.directory, canonical, input.store, blockers);
+  await verifyHistoricalInvariant(snapshot, reviewed, input.directory, blockers);
+  return blockers.length === 0 ? { status: "ready", blockers: [] } : { status: "blocked", blockers };
 }

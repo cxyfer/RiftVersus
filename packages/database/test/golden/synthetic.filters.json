@@ -1,0 +1,41 @@
+{
+  "bestOf": [
+    1,
+    2,
+    3,
+    5
+  ],
+  "eventCategories": [
+    "ewc",
+    "league",
+    "msi",
+    "worlds"
+  ],
+  "tournaments": [
+    {
+      "category": "ewc",
+      "id": "55555555-5555-4555-8555-555555555555",
+      "name": "Esports World Cup"
+    },
+    {
+      "category": "league",
+      "id": "55555555-5555-4555-8555-555555555552",
+      "name": "LCK"
+    },
+    {
+      "category": "league",
+      "id": "55555555-5555-4555-8555-555555555553",
+      "name": "LCK Champions 2013 Spring"
+    },
+    {
+      "category": "msi",
+      "id": "55555555-5555-4555-8555-555555555554",
+      "name": "Mid-Season Invitational"
+    },
+    {
+      "category": "worlds",
+      "id": "55555555-5555-4555-8555-555555555551",
+      "name": "World Championship"
+    }
+  ]
+}

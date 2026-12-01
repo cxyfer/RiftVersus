@@ -1,0 +1,87 @@
+[
+  {
+    "name": "ready",
+    "result": {
+      "blockers": [],
+      "status": "ready"
+    }
+  },
+  {
+    "name": "historical-expectations",
+    "result": {
+      "blockers": [
+        "Current snapshot historical summaries do not match the reviewed comparison.",
+        "Current snapshot game IDs do not match reviewed series 66666666-6666-4666-8666-666666666662.",
+        "Reviewed left presentation checksum or content type does not match the reviewed evidence."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "missing-source-object",
+    "result": {
+      "blockers": [
+        "Source object sources/leaguepedia/f2e235004fb1b58e0d5e813eb6a992a6d36c076be84798a5c53bd8e81c8ac6ee is missing or has incomplete object metadata."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "missing-retained-media",
+    "result": {
+      "blockers": [
+        "Retained media media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png does not match the immutable object store bytes."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "tampered-presentation",
+    "result": {
+      "blockers": [
+        "Public presentation checksum does not match its URL for team:11111111-1111-4111-8111-111111111111:.",
+        "Public retained media media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png does not match PostgreSQL media metadata.",
+        "Retained media media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png does not match the immutable object store bytes.",
+        "Reviewed left presentation checksum or content type does not match the reviewed evidence."
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "invalid-reviewed",
+    "result": {
+      "blockers": [
+        "Reviewed historical acceptance is invalid: [\n  {\n    \"code\": \"invalid_value\",\n    \"values\": [\n      2\n    ],\n    \"path\": [\n      \"schemaVersion\"\n    ],\n    \"message\": \"Invalid input: expected 2\"\n  }\n]"
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "missing-reviewed",
+    "result": {
+      "blockers": [
+        "Reviewed historical acceptance is invalid: ENOENT: no such file or directory, open '<tmp>/missing-reviewed/reviewed.json'"
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "missing-manifest",
+    "result": {
+      "blockers": [
+        "Public snapshot verification failed: ENOENT: no such file or directory, lstat '<tmp>/missing-manifest/data/manifest.json'"
+      ],
+      "status": "blocked"
+    }
+  },
+  {
+    "name": "representative-dataset",
+    "result": {
+      "blockers": [
+        "Source object 3280dfd4-d12f-41a8-9e2e-2801d1df0538 is not tied to the approved Leaguepedia endpoint.",
+        "Reviewed historical comparison could not be resolved: Unknown team subject: 11111111-1111-4111-8111-111111111111"
+      ],
+      "status": "blocked"
+    }
+  }
+]

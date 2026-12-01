@@ -7,13 +7,14 @@ import type { ComparisonQuery, ComparisonResponse, ResolvedSubject, SubjectRef }
 
 import type { Database } from "../types.js";
 import { getDatasetStatus } from "./dataset.js";
+import type { DatasetStatus } from "./types.js";
 import { latestPublicationGeneration, publishedEntityVisibility } from "./publication.js";
 import { entityPresentation, presentationImageUrl } from "./presentation.js";
 
 type Side = "a" | "b";
-type PresentedSubject = ResolvedSubject & { mediaUrl: string };
+export type PresentedSubject = ResolvedSubject & { mediaUrl: string };
 
-interface SummaryCandidateRow {
+export interface SummaryCandidateRow {
   id: string;
   played_at: Date;
   tournament_id: string;
@@ -32,12 +33,12 @@ interface SummaryCandidateRow {
   game_detail_count: number;
 }
 
-interface CandidateRow extends SummaryCandidateRow {
+export interface CandidateRow extends SummaryCandidateRow {
   side_a_team_name: string;
   side_b_team_name: string;
 }
 
-interface DirectGameRow { id: string; series_id: string; played_at: Date; winner_team_id: string | null; left_team_id: string; }
+export interface DirectGameRow { id: string; series_id: string; played_at: Date; winner_team_id: string | null; left_team_id: string; }
 
 function sideMatch(subject: SubjectRef, alias: "s" | "g", side: Side) {
   const team = sql.ref(`${alias}.side_${side}_team_id`);
@@ -56,7 +57,7 @@ function assignment(left: SubjectRef, right: SubjectRef, alias: "s" | "g") {
   return sql<boolean>`((${leftA} and ${rightB}) or (${leftB} and ${rightA}))`;
 }
 
-function decodeCursor(cursor: string | undefined): { playedAt: string; id: string } | null {
+export function decodeCursor(cursor: string | undefined): { playedAt: string; id: string } | null {
   if (cursor === undefined) return null;
   try {
     const value: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
@@ -121,7 +122,7 @@ export function buildComparisonQueryPlan(query: ComparisonQuery) {
     cursor === null ? sql<boolean>`true` : sql<boolean>`(s.played_at, s.id) < (${cursor.playedAt}::timestamptz, ${cursor.id}::uuid)`,
   ];
   const summaryFilters = filters.slice(0, 8);
-  const gameDetailCount = sql<number>`(select count(*) from game_facts detail where detail.series_id = s.id and detail.publication_generation <= ${latestPublicationGeneration} and (detail.retired_generation is null or detail.retired_generation > ${latestPublicationGeneration}))`;
+  const gameDetailCount = sql<number>`(select count(*)::int from game_facts detail where detail.series_id = s.id and detail.publication_generation <= ${latestPublicationGeneration} and (detail.retired_generation is null or detail.retired_generation > ${latestPublicationGeneration}))`;
   if (!requiresDirectGame) {
     const candidateSql = sql<CandidateRow>`with candidate_series as (select s.id, s.played_at, s.tournament_id, t.name as tournament_name, t.category, s.best_of, s.side_a_team_id, s.side_a_era_id, s.side_a_region_id, s.side_b_team_id, s.side_b_era_id, s.side_b_region_id, s.side_a_score, s.side_b_score, s.winner_team_id, ${gameDetailCount} as game_detail_count, coalesce(side_a_era.display_name, side_a_team.canonical_name) as side_a_team_name, coalesce(side_b_era.display_name, side_b_team.canonical_name) as side_b_team_name from series_facts s join tournaments t on t.id = s.tournament_id join entities side_a_team on side_a_team.id = s.side_a_team_id join entities side_b_team on side_b_team.id = s.side_b_team_id left join team_eras side_a_era on side_a_era.id = s.side_a_era_id and side_a_era.team_entity_id = s.side_a_team_id left join team_eras side_b_era on side_b_era.id = s.side_b_era_id and side_b_era.team_entity_id = s.side_b_team_id where ${sql.join(filters, sql` and `)}) select * from candidate_series order by played_at desc, id desc limit ${query.limit + 1}`;
     const summarySql = sql<SummaryCandidateRow>`with candidate_series as (select s.id, s.played_at, s.tournament_id, t.name as tournament_name, t.category, s.best_of, s.side_a_team_id, s.side_a_era_id, s.side_a_region_id, s.side_b_team_id, s.side_b_era_id, s.side_b_region_id, s.side_a_score, s.side_b_score, s.winner_team_id, ${gameDetailCount} as game_detail_count from series_facts s join tournaments t on t.id = s.tournament_id where ${sql.join(summaryFilters, sql` and `)}) select * from candidate_series`;
@@ -158,7 +159,6 @@ export async function compareHeadToHead(query: ComparisonQuery, db: Kysely<Datab
       where ${sql.join(filters, sql` and `)}
     ) select * from candidate_series order by played_at desc, id desc limit ${query.limit + 1}`;
   */ const candidates = (await candidateSql.execute(db)).rows;
-  const page = candidates.slice(0, query.limit);
   /* const summarySql = sql<CandidateRow>`
     with candidate_series as (
       select s.id, s.played_at, s.tournament_id, t.name as tournament_name, t.category, s.best_of,
@@ -179,6 +179,22 @@ export async function compareHeadToHead(query: ComparisonQuery, db: Kysely<Datab
       where g.publication_generation <= ${latestPublicationGeneration} and ${directAssignment}
     ) select * from direct_games`;
   */ const directGames = (await directSql.execute(db)).rows;
+  const [left, right, status] = await Promise.all([resolveSubject(query.left, db), resolveSubject(query.right, db), getDatasetStatus(db)]);
+  return assembleComparisonResponse({ query, candidates, summaryCandidates, directGames, left, right, status });
+}
+
+/** 查詢結果之後的純組裝；SQLite 實作把列轉成同樣的形狀後共用，兩個引擎的輸出規則因此只有一份。 */
+export function assembleComparisonResponse(input: {
+  query: ComparisonQuery;
+  candidates: readonly CandidateRow[];
+  summaryCandidates: readonly SummaryCandidateRow[];
+  directGames: readonly DirectGameRow[];
+  left: PresentedSubject;
+  right: PresentedSubject;
+  status: DatasetStatus | null;
+}): ComparisonResponse {
+  const { query, candidates, summaryCandidates, directGames, left, right, status } = input;
+  const page = candidates.slice(0, query.limit);
   const directBySeries = new Map<string, DirectGameRow[]>();
   for (const game of directGames) directBySeries.set(game.series_id, [...(directBySeries.get(game.series_id) ?? []), game]);
   const seriesOutcomes: Array<"left" | "right" | "draw"> = [];
@@ -199,7 +215,6 @@ export async function compareHeadToHead(query: ComparisonQuery, db: Kysely<Datab
       const rightWins = leftTeam === candidate.side_a_team_id ? candidate.side_b_score : candidate.side_a_score;
       return [...Array<"left">(leftWins).fill("left"), ...Array<"right">(rightWins).fill("right")];
     });
-  const [left, right, status] = await Promise.all([resolveSubject(query.left, db), resolveSubject(query.right, db), getDatasetStatus(db)]);
   return {
     subjects: { left, right }, query, seriesSummary: record(seriesOutcomes), gameSummary: record(gameOutcomes),
     rows: page.map((candidate) => {

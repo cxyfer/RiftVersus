@@ -55,7 +55,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24.x
+          node-version: 24.12.0
           cache: pnpm
 
       - name: Install locked dependencies
@@ -123,3 +123,120 @@ jobs:
         env:
           VITE_BASE_PATH: /RiftVersus/
         run: pnpm test:e2e
+
+  # SQLite canonical 路徑：不啟動任何 PostgreSQL 服務，也不設定任何資料庫連線變數。
+  sqlite:
+    name: SQLite canonical suites without PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # 與 verify job 相同的三個 pinned action
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+        with:
+          version: 10.28.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24.12.0
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspaces
+        run: pnpm build
+
+      - name: Run SQLite canonical suites without PostgreSQL
+        run: pnpm --filter @riftversus/database test && pnpm --filter @riftversus/data test
+
+      - name: Run archival acceptance with synthetic fixture
+        run: pnpm acceptance:archival
+
+  # legacy 匯入與 parity 只使用 repo 內的 fixture；P5 依重構規格 §10 刪除本 job。
+  legacy:
+    name: Legacy import and parity on PostgreSQL 17
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # 拋棄式服務資料庫，只供本 job 的 legacy 測試使用
+      CHECKPOINT_TEST_SOURCE_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/riftversus_checkpoint_source
+      CHECKPOINT_TEST_TARGET_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/riftversus_checkpoint_target
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: riftversus_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d riftversus_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      # 與 verify job 相同的三個 pinned action
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+        with:
+          version: 10.28.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24.12.0
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 安裝方式與 verify job 相同；step 名稱刻意不同，讓以名稱尋找 step 的測試沒有歧義
+      - name: Install PostgreSQL 17 client tools for legacy parity
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ca-certificates curl
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error --location \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            --output /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          . /etc/os-release
+          printf '%s\n' \
+            'Types: deb' \
+            'URIs: https://apt.postgresql.org/pub/repos/apt' \
+            "Suites: ${VERSION_CODENAME}-pgdg" \
+            'Architectures: amd64' \
+            'Components: main' \
+            'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' \
+            | sudo tee /etc/apt/sources.list.d/pgdg.sources >/dev/null
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/lib/postgresql/17/bin:$PATH"
+          pg_dump --version | grep --extended-regexp '^pg_dump \(PostgreSQL\) 17\.'
+          pg_restore --version | grep --extended-regexp '^pg_restore \(PostgreSQL\) 17\.'
+
+      - name: Build workspaces
+        run: pnpm build
+
+      - name: Create disposable checkpoint databases
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host=127.0.0.1 --username=postgres --dbname=riftversus_test --command='CREATE DATABASE riftversus_checkpoint_source'
+          psql --host=127.0.0.1 --username=postgres --dbname=riftversus_test --command='CREATE DATABASE riftversus_checkpoint_target'
+
+      - name: Build legacy tools image
+        run: docker build --target legacy-tools -t riftversus-legacy-tools:ci .
+
+      # parity 報告由測試輸出到本 job log
+      - name: Run legacy import and parity on fixtures
+        run: pnpm test:legacy

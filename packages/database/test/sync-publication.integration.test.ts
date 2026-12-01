@@ -579,6 +579,27 @@ describeWithDatabase("sync publication repository", () => {
     expect(await db.selectFrom("media_assets").select(["object_key", "is_current"]).where("entity_id", "=", seedIds.t1).where("kind", "=", "logo").execute()).toEqual(currentMediaBeforeFailure);
   });
 
+  it("rejects a roster that lists the same player twice in one game", async () => {
+    const sourceObject = await recordSourceObjectWithId({ provider: "fixture", sourceKey: "duplicate-roster", sourceUrl: "https://example.test/duplicate-roster", objectKey: "sources/duplicate-roster", checksum: "duplicate-roster", parserVersion: "test" }, db);
+    const roster = () => db.selectFrom("game_players").selectAll().where("game_id", "=", seedIds.t1Game).orderBy("player_entity_id").execute();
+    const versions = () => db.selectFrom("dataset_versions").select("version").orderBy("generation").execute();
+    const [rosterBefore, versionsBefore] = [await roster(), await versions()];
+    const faker = { gameId: seedIds.t1Game, playerEntityId: seedIds.faker, side: "a" as const, teamEntityId: seedIds.t1 };
+    // 兩列各自通過隊伍與 side 檢查；完全相同的兩列與只差大小寫的 UUID 也一樣被拒
+    const duplicates = [
+      [faker, { ...faker, side: "b" as const, teamEntityId: seedIds.weibo }],
+      [faker, faker],
+      [faker, { ...faker, playerEntityId: seedIds.faker.toUpperCase() }],
+    ];
+    for (const gamePlayers of duplicates) {
+      const run = await beginSyncRun({ provider: "fixture", mode: "sync", parserVersion: "test" }, db);
+      await expect(publishDataset({ syncRunId: run.id, version: `duplicate-roster-${randomUUID()}`, sourceObjectId: sourceObject.id, coverage: [], facts: { gamePlayers } }, db))
+        .rejects.toMatchObject({ code: "21000" });
+    }
+    expect(await roster()).toEqual(rosterBefore);
+    expect(await versions()).toEqual(versionsBefore);
+  });
+
   it("reuses an existing game identity when an upstream source key replaces a reviewed row", async () => {
     const source = { provider: "fixture", sourceKey: "game-identity-transition", sourceUrl: "https://example.test/game-transition", objectKey: "sources/game-transition", checksum: "game-transition", parserVersion: "test" };
     await recordSourceObject(source, db);

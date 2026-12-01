@@ -1,0 +1,584 @@
+[
+  {
+    "name": "T1 vs BLG",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 2,
+        "total": 5,
+        "winRate": 0.6,
+        "wins": 3
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg",
+        "right": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+            "name": "2024 Season World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "968ae877-4d96-5887-8744-53173be80943",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Bilibili Gaming",
+          "rightScore": 2,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg"
+        },
+        "right": {
+          "displayName": "Bilibili Gaming",
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "BLG vs T1",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 3,
+        "total": 5,
+        "winRate": 0.4,
+        "wins": 2
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg",
+        "right": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+            "name": "2024 Season World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "968ae877-4d96-5887-8744-53173be80943",
+          "leftName": "Bilibili Gaming",
+          "leftScore": 2,
+          "rightName": "T1",
+          "rightScore": 3,
+          "winner": "right"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 1,
+        "total": 1,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "Bilibili Gaming",
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+        },
+        "right": {
+          "displayName": "T1",
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "T1 era vs BLG era",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 2,
+        "total": 5,
+        "winRate": 0.6,
+        "wins": 3
+      },
+      "mediaUrls": {
+        "left": "/media/media/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460.png",
+        "right": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team",
+          "teamEraId": "6f94592c-191f-526a-8d8b-8915c255e5dc"
+        },
+        "limit": 50,
+        "right": {
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team",
+          "teamEraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+            "name": "2024 Season World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "968ae877-4d96-5887-8744-53173be80943",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Bilibili Gaming",
+          "rightScore": 2,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "eraLabel": "T1",
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460.png",
+          "teamEraId": "6f94592c-191f-526a-8d8b-8915c255e5dc"
+        },
+        "right": {
+          "displayName": "Bilibili Gaming",
+          "eraLabel": "Bilibili Gaming",
+          "id": "7578e6eb-747f-53f0-8fa7-ad0cc301dbf6",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/7578e6eb-747f-53f0-8fa7-ad0cc301dbf6.svg",
+          "teamEraId": "c95dd038-a15c-5e45-8ca6-750b09dd9248"
+        }
+      }
+    }
+  },
+  {
+    "name": "Faker vs knight",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 2,
+        "total": 5,
+        "winRate": 0.6,
+        "wins": 3
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/player/d8cb93fd-d4b3-5716-88a7-96ae583f3a7c.svg",
+        "right": "/avatars/v2/player/cfaa64b1-e5e0-5a16-80db-bd58e3db33c6.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+          "kind": "player"
+        },
+        "limit": 50,
+        "right": {
+          "id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+          "kind": "player"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+            "name": "2024 Season World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "968ae877-4d96-5887-8744-53173be80943",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Bilibili Gaming",
+          "rightScore": 2,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "Faker",
+          "id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+          "kind": "player",
+          "mediaUrl": "/avatars/v2/player/d8cb93fd-d4b3-5716-88a7-96ae583f3a7c.svg",
+          "realName": "Lee Sang-hyeok"
+        },
+        "right": {
+          "displayName": "knight",
+          "id": "cfaa64b1-e5e0-5a16-80db-bd58e3db33c6",
+          "kind": "player",
+          "mediaUrl": "/avatars/v2/player/cfaa64b1-e5e0-5a16-80db-bd58e3db33c6.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "Bin vs T1",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 3,
+        "total": 5,
+        "winRate": 0.4,
+        "wins": 2
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/player/300bae2c-87a2-55fc-8711-fc1b552cdc91.svg",
+        "right": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+          "kind": "player"
+        },
+        "limit": 50,
+        "right": {
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+            "name": "2024 Season World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "968ae877-4d96-5887-8744-53173be80943",
+          "leftName": "Bilibili Gaming",
+          "leftScore": 2,
+          "rightName": "T1",
+          "rightScore": 3,
+          "winner": "right"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 1,
+        "total": 1,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "Bin",
+          "id": "300bae2c-87a2-55fc-8711-fc1b552cdc91",
+          "kind": "player",
+          "mediaUrl": "/avatars/v2/player/300bae2c-87a2-55fc-8711-fc1b552cdc91.svg"
+        },
+        "right": {
+          "displayName": "T1",
+          "id": "11111111-1111-5111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/11111111-1111-5111-8111-111111111111.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "LCK vs LPL",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 2,
+        "total": 5,
+        "winRate": 0.6,
+        "wins": 3
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/region/44444444-4444-5444-8444-444444444444.svg",
+        "right": "/avatars/v2/region/33333333-3333-5333-8333-333333333333.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "44444444-4444-5444-8444-444444444444",
+          "kind": "region"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-5333-8333-333333333333",
+          "kind": "region"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+            "name": "2024 Season World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "968ae877-4d96-5887-8744-53173be80943",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Bilibili Gaming",
+          "rightScore": 2,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "LCK",
+          "id": "44444444-4444-5444-8444-444444444444",
+          "kind": "region",
+          "mediaUrl": "/avatars/v2/region/44444444-4444-5444-8444-444444444444.svg"
+        },
+        "right": {
+          "displayName": "LPL",
+          "id": "33333333-3333-5333-8333-333333333333",
+          "kind": "region",
+          "mediaUrl": "/avatars/v2/region/33333333-3333-5333-8333-333333333333.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "region LPL vs player Faker",
+    "response": {
+      "coverageWarnings": [
+        {
+          "code": "PARTIAL_EVENT_COVERAGE",
+          "message": "leaguepedia Worlds 2024 coverage is partial."
+        }
+      ],
+      "dataset": {
+        "coverage": {
+          "from": "2024-11-02",
+          "to": "2024-11-02"
+        },
+        "lastSuccessfulSyncAt": "2026-12-01T02:24:02.360Z",
+        "version": "leaguepedia-969aff461d04fdfdbc7b5a9ffbc45295fcbd681fd856585b079c0b3d642f025c"
+      },
+      "gameSummary": {
+        "losses": 3,
+        "total": 5,
+        "winRate": 0.4,
+        "wins": 2
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/region/33333333-3333-5333-8333-333333333333.svg",
+        "right": "/avatars/v2/player/d8cb93fd-d4b3-5716-88a7-96ae583f3a7c.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "33333333-3333-5333-8333-333333333333",
+          "kind": "region"
+        },
+        "limit": 50,
+        "right": {
+          "id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+          "kind": "player"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "e964cc20-1429-5853-8c60-44c5d3005a25",
+            "name": "2024 Season World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "968ae877-4d96-5887-8744-53173be80943",
+          "leftName": "Bilibili Gaming",
+          "leftScore": 2,
+          "rightName": "T1",
+          "rightScore": 3,
+          "winner": "right"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 1,
+        "total": 1,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "LPL",
+          "id": "33333333-3333-5333-8333-333333333333",
+          "kind": "region",
+          "mediaUrl": "/avatars/v2/region/33333333-3333-5333-8333-333333333333.svg"
+        },
+        "right": {
+          "displayName": "Faker",
+          "id": "d8cb93fd-d4b3-5716-88a7-96ae583f3a7c",
+          "kind": "player",
+          "mediaUrl": "/avatars/v2/player/d8cb93fd-d4b3-5716-88a7-96ae583f3a7c.svg",
+          "realName": "Lee Sang-hyeok"
+        }
+      }
+    }
+  }
+]

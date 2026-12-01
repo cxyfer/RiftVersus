@@ -1,0 +1,7 @@
+# golden 以逐位元組比對，固定 LF；物件本體不得做任何轉換（後面的規則覆蓋前面）
+packages/database/test/golden/** text eol=lf
+apps/data/test/golden/** text eol=lf
+packages/database/test/golden/objects/**/body binary
+# archival synthetic fixture 以 checksum 綁定，規則同 golden
+data/fixtures/archival-gen4-synthetic/** text eol=lf
+data/fixtures/archival-gen4-synthetic/objects/**/body binary

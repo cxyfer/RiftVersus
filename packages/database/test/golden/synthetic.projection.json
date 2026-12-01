@@ -1,0 +1,989 @@
+{
+  "attribution": [
+    {
+      "attribution": "RiftVersus golden fixture contributors",
+      "license": "CC BY-SA 4.0",
+      "objectKey": "media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+      "sourceUrl": "https://static.wikia.nocookie.net/golden/f653e9f0.png"
+    },
+    {
+      "attribution": "RiftVersus golden fixture contributors",
+      "license": "CC BY-SA 4.0",
+      "objectKey": "media/00deefdd301a76a54ac66728ef22ba022c24bcc093c342eb8c83eaa64566ec35.png",
+      "sourceUrl": "https://static.wikia.nocookie.net/golden/00deefdd.png"
+    },
+    {
+      "attribution": "RiftVersus golden fixture contributors",
+      "license": "CC BY-SA 4.0",
+      "objectKey": "media/ace7871dc11a02663d71a92149e2a5490787d82365c3d836bc19106ddebf599d.png",
+      "sourceUrl": "https://static.wikia.nocookie.net/golden/ace7871d.png"
+    },
+    {
+      "attribution": "RiftVersus golden fixture contributors",
+      "license": "CC BY-SA 4.0",
+      "objectKey": "media/95abb3ba56ec70f88e9756a125dfa65789e95e804008bae4575bdef5fe6d55d0.png",
+      "sourceUrl": "https://static.wikia.nocookie.net/golden/95abb3ba.png"
+    },
+    {
+      "attribution": "RiftVersus golden fixture contributors",
+      "entityId": "44444444-4444-4444-8444-444444444441",
+      "license": null,
+      "objectKey": "media/61f17931ac1dde04a7f0e8c7d97646a941c509ca51da4f947f195f2796e2a0f2.png",
+      "rightsBasis": {
+        "fileChecksum": "61f17931ac1dde04a7f0e8c7d97646a941c509ca51da4f947f195f2796e2a0f2",
+        "kind": "editorial-use",
+        "policy": "leaguepedia-editorial-v1",
+        "reviewedNote": "Fixture exact owner reviewed.",
+        "revisionId": 7,
+        "sourcePageUrl": "https://lol.fandom.com/wiki/File:Golden_Faker.png",
+        "statement": "Fixture source has no explicit license."
+      },
+      "sourceUrl": "https://static.wikia.nocookie.net/golden/61f17931.png"
+    }
+  ],
+  "coverageWarnings": [],
+  "dataset": {
+    "coverage": {
+      "from": "2013-09-15",
+      "to": "2025-11-09"
+    },
+    "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+    "version": "golden-reviewed"
+  },
+  "entities": [
+    {
+      "aliases": [
+        "SK Telecom T1",
+        "T1 Esports",
+        "SKT T1"
+      ],
+      "avatarLabel": "T1",
+      "canonicalName": "T1",
+      "displayName": "T1",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "kind": "team",
+      "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+      "publicId": "t1",
+      "retainedObjectKey": "media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+      "slug": "t1"
+    },
+    {
+      "aliases": [
+        "SK Telecom T1",
+        "T1 Esports",
+        "SKT T1"
+      ],
+      "avatarLabel": "T1",
+      "canonicalName": "T1",
+      "displayName": "SK Telecom T1",
+      "eraLabel": "SK Telecom T1",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "kind": "team",
+      "mediaUrl": "/media/media/ace7871dc11a02663d71a92149e2a5490787d82365c3d836bc19106ddebf599d.png",
+      "publicEraId": "sk-telecom-t1",
+      "publicId": "t1",
+      "retainedObjectKey": "media/ace7871dc11a02663d71a92149e2a5490787d82365c3d836bc19106ddebf599d.png",
+      "slug": "t1",
+      "teamEraId": "11111111-1111-4111-8111-111111111112"
+    },
+    {
+      "aliases": [
+        "SK Telecom T1",
+        "T1 Esports",
+        "SKT T1"
+      ],
+      "avatarLabel": "T1",
+      "canonicalName": "T1",
+      "displayName": "T1",
+      "eraLabel": "T1",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "kind": "team",
+      "mediaUrl": "/media/media/00deefdd301a76a54ac66728ef22ba022c24bcc093c342eb8c83eaa64566ec35.png",
+      "publicEraId": "t1",
+      "publicId": "t1",
+      "retainedObjectKey": "media/00deefdd301a76a54ac66728ef22ba022c24bcc093c342eb8c83eaa64566ec35.png",
+      "slug": "t1",
+      "teamEraId": "11111111-1111-4111-8111-111111111113"
+    },
+    {
+      "aliases": [],
+      "avatarLabel": "LPL",
+      "canonicalName": "LPL",
+      "displayName": "LPL",
+      "id": "22222222-2222-4222-8222-222222222221",
+      "kind": "region",
+      "mediaUrl": "/avatars/v2/region/22222222-2222-4222-8222-222222222221.svg",
+      "publicId": "lpl",
+      "retainedObjectKey": null,
+      "slug": "lpl"
+    },
+    {
+      "aliases": [],
+      "avatarLabel": "LCK",
+      "canonicalName": "LCK",
+      "displayName": "LCK",
+      "id": "22222222-2222-4222-8222-222222222222",
+      "kind": "region",
+      "mediaUrl": "/media/media/95abb3ba56ec70f88e9756a125dfa65789e95e804008bae4575bdef5fe6d55d0.png",
+      "publicId": "lck",
+      "retainedObjectKey": "media/95abb3ba56ec70f88e9756a125dfa65789e95e804008bae4575bdef5fe6d55d0.png",
+      "slug": "lck"
+    },
+    {
+      "aliases": [],
+      "avatarLabel": "Weibo Gaming",
+      "canonicalName": "Weibo Gaming",
+      "displayName": "Weibo Gaming",
+      "id": "33333333-3333-4333-8333-333333333331",
+      "kind": "team",
+      "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg",
+      "publicId": "weibo-gaming",
+      "retainedObjectKey": null,
+      "slug": "weibo"
+    },
+    {
+      "aliases": [],
+      "avatarLabel": "Gen.G",
+      "canonicalName": "Gen.G",
+      "displayName": "Gen.G",
+      "id": "33333333-3333-4333-8333-333333333332",
+      "kind": "team",
+      "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg",
+      "publicId": "gen.g",
+      "retainedObjectKey": null,
+      "slug": "geng"
+    },
+    {
+      "aliases": [
+        "Hide_on_bush",
+        "이상혁",
+        "Hide on bush"
+      ],
+      "avatarLabel": "Faker",
+      "canonicalName": "Lee Sang-hyeok",
+      "displayName": "Faker",
+      "id": "44444444-4444-4444-8444-444444444441",
+      "kind": "player",
+      "mediaUrl": "/media/media/61f17931ac1dde04a7f0e8c7d97646a941c509ca51da4f947f195f2796e2a0f2.png",
+      "publicId": "faker",
+      "realName": "Lee Sang-hyeok",
+      "retainedObjectKey": "media/61f17931ac1dde04a7f0e8c7d97646a941c509ca51da4f947f195f2796e2a0f2.png",
+      "slug": "lee-sang-hyeok"
+    },
+    {
+      "aliases": [],
+      "avatarLabel": "Xiaohu",
+      "canonicalName": "Xiaohu",
+      "displayName": "Xiaohu",
+      "id": "44444444-4444-4444-8444-444444444442",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/44444444-4444-4444-8444-444444444442.svg",
+      "publicId": "xiaohu",
+      "retainedObjectKey": null,
+      "slug": "xiaohu"
+    },
+    {
+      "aliases": [],
+      "avatarLabel": "Substitute",
+      "canonicalName": "Substitute",
+      "displayName": "Substitute",
+      "id": "44444444-4444-4444-8444-444444444443",
+      "kind": "player",
+      "mediaUrl": "/avatars/v2/player/44444444-4444-4444-8444-444444444443.svg",
+      "publicId": "substitute",
+      "retainedObjectKey": null,
+      "slug": "substitute"
+    }
+  ],
+  "freshness": [
+    {
+      "checkedAt": "2026-07-14T00:00:00.500Z",
+      "competition": "EWC",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-14T00:00:00.500Z",
+      "competition": "LCK",
+      "seasonYear": 2013,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-14T00:00:00.500Z",
+      "competition": "LCK",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-14T00:00:00.500Z",
+      "competition": "MSI",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2013,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2014,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2015,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2016,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2017,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2018,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2019,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2020,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2021,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2022,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2023,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2025,
+      "status": "complete"
+    }
+  ],
+  "schemaVersion": 1,
+  "series": [
+    {
+      "bestOf": 5,
+      "completed": true,
+      "date": "2023-11-02",
+      "games": [
+        {
+          "gameNumber": 1,
+          "id": "77777777-7777-4777-8777-000000000001",
+          "playedAt": "2023-11-02T12:01:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666661",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111112",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "SK Telecom T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        },
+        {
+          "gameNumber": 2,
+          "id": "77777777-7777-4777-8777-000000000021",
+          "playedAt": "2023-11-02T12:02:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666661",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111112",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "SK Telecom T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        },
+        {
+          "gameNumber": 3,
+          "id": "77777777-7777-4777-8777-000000000022",
+          "playedAt": "2023-11-02T12:03:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666661",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111112",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "SK Telecom T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "b"
+        },
+        {
+          "gameNumber": 4,
+          "id": "77777777-7777-4777-8777-000000000023",
+          "playedAt": "2023-11-02T12:04:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666661",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111112",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "SK Telecom T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        }
+      ],
+      "id": "66666666-6666-4666-8666-666666666661",
+      "playedAt": "2023-11-02T12:00:00.000Z",
+      "score": {
+        "a": 3,
+        "b": 1
+      },
+      "sides": [
+        {
+          "eraId": "11111111-1111-4111-8111-111111111112",
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "11111111-1111-4111-8111-111111111111",
+          "teamName": "SK Telecom T1"
+        },
+        {
+          "eraId": null,
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222221",
+          "teamId": "33333333-3333-4333-8333-333333333331",
+          "teamName": "Weibo Gaming"
+        }
+      ],
+      "tournament": {
+        "category": "worlds",
+        "id": "55555555-5555-4555-8555-555555555551",
+        "league": null,
+        "name": "World Championship"
+      },
+      "winnerSide": "a"
+    },
+    {
+      "bestOf": 5,
+      "completed": true,
+      "date": "2024-11-02",
+      "games": [
+        {
+          "gameNumber": 1,
+          "id": "77777777-7777-4777-8777-000000000002",
+          "playedAt": "2024-11-02T12:01:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666662",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111113",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        },
+        {
+          "gameNumber": 2,
+          "id": "77777777-7777-4777-8777-000000000003",
+          "playedAt": "2024-11-02T12:02:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666662",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111113",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444443"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "b"
+        },
+        {
+          "gameNumber": 3,
+          "id": "77777777-7777-4777-8777-000000000024",
+          "playedAt": "2024-11-02T12:03:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666662",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111113",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        },
+        {
+          "gameNumber": 4,
+          "id": "77777777-7777-4777-8777-000000000025",
+          "playedAt": "2024-11-02T12:04:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666662",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111113",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        }
+      ],
+      "id": "66666666-6666-4666-8666-666666666662",
+      "playedAt": "2024-11-02T12:00:00.000Z",
+      "score": {
+        "a": 3,
+        "b": 1
+      },
+      "sides": [
+        {
+          "eraId": "11111111-1111-4111-8111-111111111113",
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "11111111-1111-4111-8111-111111111111",
+          "teamName": "T1"
+        },
+        {
+          "eraId": null,
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222221",
+          "teamId": "33333333-3333-4333-8333-333333333331",
+          "teamName": "Weibo Gaming"
+        }
+      ],
+      "tournament": {
+        "category": "worlds",
+        "id": "55555555-5555-4555-8555-555555555551",
+        "league": null,
+        "name": "World Championship"
+      },
+      "winnerSide": "a"
+    },
+    {
+      "bestOf": 3,
+      "completed": true,
+      "date": "2024-06-02",
+      "games": [
+        {
+          "gameNumber": 1,
+          "id": "77777777-7777-4777-8777-000000000004",
+          "playedAt": "2024-06-03T00:00:59.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666664",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111113",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "33333333-3333-4333-8333-333333333332",
+              "teamName": "Gen.G"
+            }
+          ],
+          "winnerSide": "a"
+        }
+      ],
+      "id": "66666666-6666-4666-8666-666666666664",
+      "playedAt": "2024-06-02T23:59:59.000Z",
+      "score": {
+        "a": 2,
+        "b": 0
+      },
+      "sides": [
+        {
+          "eraId": "11111111-1111-4111-8111-111111111113",
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222221",
+          "teamId": "11111111-1111-4111-8111-111111111111",
+          "teamName": "T1"
+        },
+        {
+          "eraId": null,
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "33333333-3333-4333-8333-333333333332",
+          "teamName": "Gen.G"
+        }
+      ],
+      "tournament": {
+        "category": "league",
+        "id": "55555555-5555-4555-8555-555555555552",
+        "league": "lck",
+        "name": "LCK"
+      },
+      "winnerSide": "a"
+    },
+    {
+      "bestOf": 2,
+      "completed": true,
+      "date": "2013-04-03",
+      "games": [
+        {
+          "gameNumber": 1,
+          "id": "77777777-7777-4777-8777-000000000011",
+          "playedAt": "2013-04-03T09:31:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666665",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111112",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "SK Telecom T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "33333333-3333-4333-8333-333333333332",
+              "teamName": "Gen.G"
+            }
+          ],
+          "winnerSide": "a"
+        },
+        {
+          "gameNumber": 2,
+          "id": "77777777-7777-4777-8777-000000000012",
+          "playedAt": "2013-04-03T09:32:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666665",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111112",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "SK Telecom T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "33333333-3333-4333-8333-333333333332",
+              "teamName": "Gen.G"
+            }
+          ],
+          "winnerSide": "b"
+        }
+      ],
+      "id": "66666666-6666-4666-8666-666666666665",
+      "playedAt": "2013-04-03T09:30:00.000Z",
+      "score": {
+        "a": 1,
+        "b": 1
+      },
+      "sides": [
+        {
+          "eraId": "11111111-1111-4111-8111-111111111112",
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "11111111-1111-4111-8111-111111111111",
+          "teamName": "SK Telecom T1"
+        },
+        {
+          "eraId": null,
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "33333333-3333-4333-8333-333333333332",
+          "teamName": "Gen.G"
+        }
+      ],
+      "tournament": {
+        "category": "league",
+        "id": "55555555-5555-4555-8555-555555555553",
+        "league": "lck",
+        "name": "LCK Champions 2013 Spring"
+      },
+      "winnerSide": null
+    },
+    {
+      "bestOf": 1,
+      "completed": true,
+      "date": "2013-04-10",
+      "games": [
+        {
+          "gameNumber": 1,
+          "id": "77777777-7777-4777-8777-000000000013",
+          "playedAt": "2013-04-10T10:01:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666666",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111112",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "SK Telecom T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "33333333-3333-4333-8333-333333333332",
+              "teamName": "Gen.G"
+            }
+          ],
+          "winnerSide": "a"
+        }
+      ],
+      "id": "66666666-6666-4666-8666-666666666666",
+      "playedAt": "2013-04-10T10:00:00.000Z",
+      "score": {
+        "a": 1,
+        "b": 0
+      },
+      "sides": [
+        {
+          "eraId": "11111111-1111-4111-8111-111111111112",
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "11111111-1111-4111-8111-111111111111",
+          "teamName": "SK Telecom T1"
+        },
+        {
+          "eraId": null,
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "33333333-3333-4333-8333-333333333332",
+          "teamName": "Gen.G"
+        }
+      ],
+      "tournament": {
+        "category": "league",
+        "id": "55555555-5555-4555-8555-555555555553",
+        "league": "lck",
+        "name": "LCK Champions 2013 Spring"
+      },
+      "winnerSide": "a"
+    },
+    {
+      "bestOf": 5,
+      "completed": true,
+      "date": "2024-05-10",
+      "games": [],
+      "id": "66666666-6666-4666-8666-666666666667",
+      "playedAt": "2024-05-10T08:00:00.000Z",
+      "score": {
+        "a": 3,
+        "b": 0
+      },
+      "sides": [
+        {
+          "eraId": "11111111-1111-4111-8111-111111111113",
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "11111111-1111-4111-8111-111111111111",
+          "teamName": "T1"
+        },
+        {
+          "eraId": null,
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222221",
+          "teamId": "33333333-3333-4333-8333-333333333331",
+          "teamName": "Weibo Gaming"
+        }
+      ],
+      "tournament": {
+        "category": "msi",
+        "id": "55555555-5555-4555-8555-555555555554",
+        "league": null,
+        "name": "Mid-Season Invitational"
+      },
+      "winnerSide": "a"
+    },
+    {
+      "bestOf": 3,
+      "completed": true,
+      "date": "2024-07-20",
+      "games": [
+        {
+          "gameNumber": 1,
+          "id": "77777777-7777-4777-8777-000000000041",
+          "playedAt": "2024-07-20T15:01:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666668",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111113",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "a"
+        },
+        {
+          "gameNumber": 3,
+          "id": "77777777-7777-4777-8777-000000000043",
+          "playedAt": "2024-07-20T15:03:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666668",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111113",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444443"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "b"
+        }
+      ],
+      "id": "66666666-6666-4666-8666-666666666668",
+      "playedAt": "2024-07-20T15:00:00.000Z",
+      "score": {
+        "a": 2,
+        "b": 1
+      },
+      "sides": [
+        {
+          "eraId": "11111111-1111-4111-8111-111111111113",
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "11111111-1111-4111-8111-111111111111",
+          "teamName": "T1"
+        },
+        {
+          "eraId": null,
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222221",
+          "teamId": "33333333-3333-4333-8333-333333333331",
+          "teamName": "Weibo Gaming"
+        }
+      ],
+      "tournament": {
+        "category": "ewc",
+        "id": "55555555-5555-4555-8555-555555555555",
+        "league": null,
+        "name": "Esports World Cup"
+      },
+      "winnerSide": "a"
+    },
+    {
+      "bestOf": 1,
+      "completed": true,
+      "date": "2024-07-20",
+      "games": [
+        {
+          "gameNumber": 1,
+          "id": "77777777-7777-4777-8777-000000000051",
+          "playedAt": "2024-07-20T15:01:00.000Z",
+          "seriesId": "66666666-6666-4666-8666-666666666669",
+          "sides": [
+            {
+              "eraId": "11111111-1111-4111-8111-111111111113",
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444441"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222222",
+              "teamId": "11111111-1111-4111-8111-111111111111",
+              "teamName": "T1"
+            },
+            {
+              "eraId": null,
+              "playerIds": [
+                "44444444-4444-4444-8444-444444444442"
+              ],
+              "regionId": "22222222-2222-4222-8222-222222222221",
+              "teamId": "33333333-3333-4333-8333-333333333331",
+              "teamName": "Weibo Gaming"
+            }
+          ],
+          "winnerSide": "b"
+        }
+      ],
+      "id": "66666666-6666-4666-8666-666666666669",
+      "playedAt": "2024-07-20T15:00:00.000Z",
+      "score": {
+        "a": 0,
+        "b": 1
+      },
+      "sides": [
+        {
+          "eraId": "11111111-1111-4111-8111-111111111113",
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222222",
+          "teamId": "11111111-1111-4111-8111-111111111111",
+          "teamName": "T1"
+        },
+        {
+          "eraId": null,
+          "playerIds": [],
+          "regionId": "22222222-2222-4222-8222-222222222221",
+          "teamId": "33333333-3333-4333-8333-333333333331",
+          "teamName": "Weibo Gaming"
+        }
+      ],
+      "tournament": {
+        "category": "ewc",
+        "id": "55555555-5555-4555-8555-555555555555",
+        "league": null,
+        "name": "Esports World Cup"
+      },
+      "winnerSide": "b"
+    }
+  ]
+}

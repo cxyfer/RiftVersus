@@ -1,0 +1,1166 @@
+[
+  {
+    "name": "league lck and best of 3",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 2,
+        "winRate": 1,
+        "wins": 2
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+      },
+      "query": {
+        "bestOf": [
+          3
+        ],
+        "eventCategories": [],
+        "leagues": [
+          "lck"
+        ],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 3,
+          "date": "2024-06-02",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555552",
+            "name": "LCK"
+          },
+          "gameDetailsComplete": false,
+          "id": "66666666-6666-4666-8666-666666666664",
+          "leftName": "T1",
+          "leftScore": 2,
+          "rightName": "Gen.G",
+          "rightScore": 0,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Gen.G",
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "until 2023-12-31",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 1,
+        "total": 4,
+        "winRate": 0.75,
+        "wins": 3
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team"
+        },
+        "to": "2023-12-31",
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2023-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "55555555-5555-4555-8555-555555555551",
+            "name": "World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666661",
+          "leftName": "SK Telecom T1",
+          "leftScore": 3,
+          "rightName": "Weibo Gaming",
+          "rightScore": 1,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Weibo Gaming",
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "regions within 2024 LCK tournament",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 2,
+        "winRate": 1,
+        "wins": 2
+      },
+      "mediaUrls": {
+        "left": "/avatars/v2/region/22222222-2222-4222-8222-222222222221.svg",
+        "right": "/media/media/95abb3ba56ec70f88e9756a125dfa65789e95e804008bae4575bdef5fe6d55d0.png"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "from": "2024-01-01",
+        "leagues": [],
+        "left": {
+          "id": "22222222-2222-4222-8222-222222222221",
+          "kind": "region"
+        },
+        "limit": 50,
+        "right": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "kind": "region"
+        },
+        "to": "2024-12-31",
+        "tournamentIds": [
+          "55555555-5555-4555-8555-555555555552"
+        ]
+      },
+      "rows": [
+        {
+          "bestOf": 3,
+          "date": "2024-06-02",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555552",
+            "name": "LCK"
+          },
+          "gameDetailsComplete": false,
+          "id": "66666666-6666-4666-8666-666666666664",
+          "leftName": "T1",
+          "leftScore": 2,
+          "rightName": "Gen.G",
+          "rightScore": 0,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "LPL",
+          "id": "22222222-2222-4222-8222-222222222221",
+          "kind": "region",
+          "mediaUrl": "/avatars/v2/region/22222222-2222-4222-8222-222222222221.svg"
+        },
+        "right": {
+          "displayName": "LCK",
+          "id": "22222222-2222-4222-8222-222222222222",
+          "kind": "region",
+          "mediaUrl": "/media/media/95abb3ba56ec70f88e9756a125dfa65789e95e804008bae4575bdef5fe6d55d0.png"
+        }
+      }
+    }
+  },
+  {
+    "name": "single UTC day boundary",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 2,
+        "winRate": 1,
+        "wins": 2
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "from": "2024-06-02",
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team"
+        },
+        "to": "2024-06-02",
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 3,
+          "date": "2024-06-02",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555552",
+            "name": "LCK"
+          },
+          "gameDetailsComplete": false,
+          "id": "66666666-6666-4666-8666-666666666664",
+          "leftName": "T1",
+          "leftScore": 2,
+          "rightName": "Gen.G",
+          "rightScore": 0,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Gen.G",
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "day after boundary",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "from": "2024-06-03",
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Gen.G",
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "category msi awarded without games",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 3,
+        "winRate": 1,
+        "wins": 3
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [
+          "msi"
+        ],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-05-10",
+          "event": {
+            "category": "msi",
+            "id": "55555555-5555-4555-8555-555555555554",
+            "name": "Mid-Season Invitational"
+          },
+          "gameDetailsComplete": false,
+          "id": "66666666-6666-4666-8666-666666666667",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Weibo Gaming",
+          "rightScore": 0,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Weibo Gaming",
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "category ewc with partial games",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 2,
+        "total": 4,
+        "winRate": 0.5,
+        "wins": 2
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [
+          "ewc"
+        ],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 1,
+          "date": "2024-07-20",
+          "event": {
+            "category": "ewc",
+            "id": "55555555-5555-4555-8555-555555555555",
+            "name": "Esports World Cup"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666669",
+          "leftName": "T1",
+          "leftScore": 0,
+          "rightName": "Weibo Gaming",
+          "rightScore": 1,
+          "winner": "right"
+        },
+        {
+          "bestOf": 3,
+          "date": "2024-07-20",
+          "event": {
+            "category": "ewc",
+            "id": "55555555-5555-4555-8555-555555555555",
+            "name": "Esports World Cup"
+          },
+          "gameDetailsComplete": false,
+          "id": "66666666-6666-4666-8666-666666666668",
+          "leftName": "T1",
+          "leftScore": 2,
+          "rightName": "Weibo Gaming",
+          "rightScore": 1,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 1,
+        "total": 2,
+        "winRate": 0.5,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Weibo Gaming",
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "categories league and worlds",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 1,
+        "total": 5,
+        "winRate": 0.8,
+        "wins": 4
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [
+          "league",
+          "worlds"
+        ],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 3,
+          "date": "2024-06-02",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555552",
+            "name": "LCK"
+          },
+          "gameDetailsComplete": false,
+          "id": "66666666-6666-4666-8666-666666666664",
+          "leftName": "T1",
+          "leftScore": 2,
+          "rightName": "Gen.G",
+          "rightScore": 0,
+          "winner": "left"
+        },
+        {
+          "bestOf": 1,
+          "date": "2013-04-10",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555553",
+            "name": "LCK Champions 2013 Spring"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666666",
+          "leftName": "SK Telecom T1",
+          "leftScore": 1,
+          "rightName": "Gen.G",
+          "rightScore": 0,
+          "winner": "left"
+        },
+        {
+          "bestOf": 2,
+          "date": "2013-04-03",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555553",
+            "name": "LCK Champions 2013 Spring"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666665",
+          "leftName": "SK Telecom T1",
+          "leftScore": 1,
+          "rightName": "Gen.G",
+          "rightScore": 1,
+          "winner": "draw"
+        }
+      ],
+      "seriesSummary": {
+        "draws": 1,
+        "losses": 0,
+        "total": 3,
+        "winRate": 0.6666666666666666,
+        "wins": 2
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Gen.G",
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "best of 2 draw",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 1,
+        "total": 2,
+        "winRate": 0.5,
+        "wins": 1
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+      },
+      "query": {
+        "bestOf": [
+          2
+        ],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 2,
+          "date": "2013-04-03",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555553",
+            "name": "LCK Champions 2013 Spring"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666665",
+          "leftName": "SK Telecom T1",
+          "leftScore": 1,
+          "rightName": "Gen.G",
+          "rightScore": 1,
+          "winner": "draw"
+        }
+      ],
+      "seriesSummary": {
+        "draws": 1,
+        "losses": 0,
+        "total": 1,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Gen.G",
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "best of 1 and 2",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 1,
+        "total": 3,
+        "winRate": 0.6666666666666666,
+        "wins": 2
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+      },
+      "query": {
+        "bestOf": [
+          1,
+          2
+        ],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 1,
+          "date": "2013-04-10",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555553",
+            "name": "LCK Champions 2013 Spring"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666666",
+          "leftName": "SK Telecom T1",
+          "leftScore": 1,
+          "rightName": "Gen.G",
+          "rightScore": 0,
+          "winner": "left"
+        },
+        {
+          "bestOf": 2,
+          "date": "2013-04-03",
+          "event": {
+            "category": "league",
+            "id": "55555555-5555-4555-8555-555555555553",
+            "name": "LCK Champions 2013 Spring"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666665",
+          "leftName": "SK Telecom T1",
+          "leftScore": 1,
+          "rightName": "Gen.G",
+          "rightScore": 1,
+          "winner": "draw"
+        }
+      ],
+      "seriesSummary": {
+        "draws": 1,
+        "losses": 0,
+        "total": 2,
+        "winRate": 0.5,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Gen.G",
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "league without matches",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [
+          "lec"
+        ],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Gen.G",
+          "id": "33333333-3333-4333-8333-333333333332",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333332.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "tournament ids",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 2,
+        "total": 11,
+        "winRate": 0.8181818181818182,
+        "wins": 9
+      },
+      "mediaUrls": {
+        "left": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [],
+        "leagues": [],
+        "left": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team"
+        },
+        "tournamentIds": [
+          "55555555-5555-4555-8555-555555555551",
+          "55555555-5555-4555-8555-555555555554"
+        ]
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "55555555-5555-4555-8555-555555555551",
+            "name": "World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666662",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Weibo Gaming",
+          "rightScore": 1,
+          "winner": "left"
+        },
+        {
+          "bestOf": 5,
+          "date": "2024-05-10",
+          "event": {
+            "category": "msi",
+            "id": "55555555-5555-4555-8555-555555555554",
+            "name": "Mid-Season Invitational"
+          },
+          "gameDetailsComplete": false,
+          "id": "66666666-6666-4666-8666-666666666667",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Weibo Gaming",
+          "rightScore": 0,
+          "winner": "left"
+        },
+        {
+          "bestOf": 5,
+          "date": "2023-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "55555555-5555-4555-8555-555555555551",
+            "name": "World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666661",
+          "leftName": "SK Telecom T1",
+          "leftScore": 3,
+          "rightName": "Weibo Gaming",
+          "rightScore": 1,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 3,
+        "winRate": 1,
+        "wins": 3
+      },
+      "subjects": {
+        "left": {
+          "displayName": "T1",
+          "id": "11111111-1111-4111-8111-111111111111",
+          "kind": "team",
+          "mediaUrl": "/media/media/f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0.png"
+        },
+        "right": {
+          "displayName": "Weibo Gaming",
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "player filters",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 3,
+        "winRate": 1,
+        "wins": 3
+      },
+      "mediaUrls": {
+        "left": "/media/media/61f17931ac1dde04a7f0e8c7d97646a941c509ca51da4f947f195f2796e2a0f2.png",
+        "right": "/avatars/v2/player/44444444-4444-4444-8444-444444444442.svg"
+      },
+      "query": {
+        "bestOf": [
+          5
+        ],
+        "eventCategories": [
+          "worlds"
+        ],
+        "from": "2024-01-01",
+        "leagues": [],
+        "left": {
+          "id": "44444444-4444-4444-8444-444444444441",
+          "kind": "player"
+        },
+        "limit": 50,
+        "right": {
+          "id": "44444444-4444-4444-8444-444444444442",
+          "kind": "player"
+        },
+        "tournamentIds": []
+      },
+      "rows": [
+        {
+          "bestOf": 5,
+          "date": "2024-11-02",
+          "event": {
+            "category": "worlds",
+            "id": "55555555-5555-4555-8555-555555555551",
+            "name": "World Championship"
+          },
+          "gameDetailsComplete": true,
+          "id": "66666666-6666-4666-8666-666666666662",
+          "leftName": "T1",
+          "leftScore": 3,
+          "rightName": "Weibo Gaming",
+          "rightScore": 1,
+          "winner": "left"
+        }
+      ],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 1,
+        "winRate": 1,
+        "wins": 1
+      },
+      "subjects": {
+        "left": {
+          "displayName": "Faker",
+          "id": "44444444-4444-4444-8444-444444444441",
+          "kind": "player",
+          "mediaUrl": "/media/media/61f17931ac1dde04a7f0e8c7d97646a941c509ca51da4f947f195f2796e2a0f2.png",
+          "realName": "Lee Sang-hyeok"
+        },
+        "right": {
+          "displayName": "Xiaohu",
+          "id": "44444444-4444-4444-8444-444444444442",
+          "kind": "player",
+          "mediaUrl": "/avatars/v2/player/44444444-4444-4444-8444-444444444442.svg"
+        }
+      }
+    }
+  },
+  {
+    "name": "player with awarded series only",
+    "response": {
+      "coverageWarnings": [],
+      "dataset": {
+        "coverage": {
+          "from": "2013-09-15",
+          "to": "2025-11-09"
+        },
+        "lastSuccessfulSyncAt": "2026-07-13T01:02:03.999Z",
+        "version": "golden-reviewed"
+      },
+      "gameSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "mediaUrls": {
+        "left": "/media/media/61f17931ac1dde04a7f0e8c7d97646a941c509ca51da4f947f195f2796e2a0f2.png",
+        "right": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+      },
+      "query": {
+        "bestOf": [],
+        "eventCategories": [
+          "msi"
+        ],
+        "leagues": [],
+        "left": {
+          "id": "44444444-4444-4444-8444-444444444441",
+          "kind": "player"
+        },
+        "limit": 50,
+        "right": {
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team"
+        },
+        "tournamentIds": []
+      },
+      "rows": [],
+      "seriesSummary": {
+        "losses": 0,
+        "total": 0,
+        "winRate": 0,
+        "wins": 0
+      },
+      "subjects": {
+        "left": {
+          "displayName": "Faker",
+          "id": "44444444-4444-4444-8444-444444444441",
+          "kind": "player",
+          "mediaUrl": "/media/media/61f17931ac1dde04a7f0e8c7d97646a941c509ca51da4f947f195f2796e2a0f2.png",
+          "realName": "Lee Sang-hyeok"
+        },
+        "right": {
+          "displayName": "Weibo Gaming",
+          "id": "33333333-3333-4333-8333-333333333331",
+          "kind": "team",
+          "mediaUrl": "/avatars/v2/team/33333333-3333-4333-8333-333333333331.svg"
+        }
+      }
+    }
+  }
+]

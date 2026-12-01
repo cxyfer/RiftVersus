@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "status": "reviewed",
+  "comparison": {
+    "left": {
+      "kind": "team",
+      "id": "11111111-1111-4111-8111-111111111111"
+    },
+    "right": {
+      "kind": "region",
+      "id": "22222222-2222-4222-8222-222222222221"
+    }
+  },
+  "coverage": {
+    "from": "2013-09-15",
+    "to": "2025-11-09"
+  },
+  "expected": {
+    "leftDisplayName": "T1",
+    "rightDisplayName": "LPL",
+    "seriesWins": 2,
+    "seriesLosses": 0,
+    "gameWins": 6,
+    "gameLosses": 2,
+    "media": {
+      "left": {
+        "kind": "retained-media",
+        "checksum": "f653e9f0897d332492d152fbad7902400d7ab94d7c7101a70be8650744d1f2f0",
+        "contentType": "image/png"
+      },
+      "right": {
+        "kind": "generated-avatar",
+        "entityKind": "region",
+        "entityId": "22222222-2222-4222-8222-222222222221",
+        "label": "LPL",
+        "abbreviation": "LPL",
+        "algorithm": "canonical-avatar-v2",
+        "checksum": "b133e02a7168778e265c2df168efb2f326729a3a4183ff9c350a2bba6aa90d43",
+        "contentType": "image/svg+xml"
+      }
+    },
+    "rows": [
+      {
+        "id": "66666666-6666-4666-8666-666666666662",
+        "gameIds": [
+          "77777777-7777-4777-8777-000000000002",
+          "77777777-7777-4777-8777-000000000003",
+          "77777777-7777-4777-8777-000000000024",
+          "77777777-7777-4777-8777-000000000025"
+        ],
+        "date": "2024-11-02",
+        "leftName": "T1",
+        "rightName": "Weibo Gaming",
+        "leftScore": 3,
+        "rightScore": 1,
+        "winner": "left"
+      },
+      {
+        "id": "66666666-6666-4666-8666-666666666661",
+        "gameIds": [
+          "77777777-7777-4777-8777-000000000001",
+          "77777777-7777-4777-8777-000000000021",
+          "77777777-7777-4777-8777-000000000022",
+          "77777777-7777-4777-8777-000000000023"
+        ],
+        "date": "2023-11-02",
+        "leftName": "SK Telecom T1",
+        "rightName": "Weibo Gaming",
+        "leftScore": 3,
+        "rightScore": 1,
+        "winner": "left"
+      }
+    ]
+  }
+}

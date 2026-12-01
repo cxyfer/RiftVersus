@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 
 import { PublicSnapshotSchema, SnapshotIdSchema, SqliteManifestSchema, type PublicSnapshot, type SnapshotEntity, type SnapshotGame, type SnapshotSeries, type SnapshotSide, type SqliteManifest } from "@riftversus/contracts";
 import { createSqliteSchema, SQLITE_PAGE_SIZE, SQLITE_REQUEST_CHUNK_SIZE, SQLITE_SCHEMA_VERSION } from "@riftversus/domain";
-import { createDb, exportSnapshotFacts, findMediaObjectMetadataByKey } from "@riftversus/database";
+import type { CanonicalReader } from "@riftversus/database";
 import type { ObjectStore } from "@riftversus/sync";
 import { generateCanonicalAvatar } from "./avatar.js";
 import { renderMediaCredits } from "./media-credits.js";
@@ -293,24 +293,22 @@ export async function writeSnapshotData(directory: string, projection: Omit<Publ
   const snapshot = snapshotWithDigest(projection); await writeSqliteData(directory, snapshot); return verifyPublicSnapshot(directory);
 }
 
-export async function exportPublicSnapshot(input: { databaseUrl: string; directory: string; store: ObjectStore; basePath?: string }): Promise<PublicSnapshot> {
+/** canonical 由呼叫端開啟與關閉。 */
+export async function exportPublicSnapshot(input: { canonical: CanonicalReader; directory: string; store: ObjectStore; basePath?: string }): Promise<PublicSnapshot> {
   const basePath = input.basePath ?? "/";
   if (!basePath.startsWith("/") || !basePath.endsWith("/") || basePath.includes("..") || /[?#\\]/u.test(basePath)) throw new Error("Invalid public base path.");
-  const db = createDb({ databaseUrl: input.databaseUrl });
-  try {
-    const projection = await exportSnapshotFacts(db); await mkdir(join(input.directory, "presentation"), { recursive: true });
-    for (const entity of projection.entities) {
-      let bytes: Uint8Array; let extension: string;
-      if (entity.retainedObjectKey !== null) {
-        const media = await findMediaObjectMetadataByKey(entity.retainedObjectKey, db); if (!media) throw new Error(`Missing retained media metadata: ${entity.retainedObjectKey}`);
-        const metadata = await input.store.head(entity.retainedObjectKey); const stream = await input.store.get(entity.retainedObjectKey); if (!metadata || !stream) throw new Error(`Missing retained media: ${entity.retainedObjectKey}`);
-        const chunks: Buffer[] = []; let length = 0; for await (const chunk of stream) { const part = Buffer.from(chunk); length += part.length; if (length > 10_000_000) throw new Error("Retained media is too large."); chunks.push(part); }
-        bytes = Buffer.concat(chunks); if (sha256(bytes) !== metadata.checksum || metadata.byteSize !== length || media.checksum !== metadata.checksum) throw new Error("Retained media checksum mismatch.");
-        extension = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" } as Record<string, string>)[metadata.contentType ?? ""] ?? ""; if (!extension) throw new Error("Unsupported retained media content type.");
-      } else { bytes = generateCanonicalAvatar({ kind: entity.kind, id: entity.id, label: entity.avatarLabel }).body; extension = "svg"; }
-      const filename = `${sha256(bytes)}.${extension}`; await writeFile(join(input.directory, "presentation", filename), bytes); entity.mediaUrl = `${basePath}presentation/${filename}`;
-    }
-    await writeFile(join(input.directory, "presentation", "image-credits.html"), renderMediaCredits(projection, basePath));
-    return writeSnapshotData(input.directory, projection);
-  } finally { await db.destroy(); }
+  const projection = await input.canonical.exportSnapshotFacts(); await mkdir(join(input.directory, "presentation"), { recursive: true });
+  for (const entity of projection.entities) {
+    let bytes: Uint8Array; let extension: string;
+    if (entity.retainedObjectKey !== null) {
+      const media = await input.canonical.findMediaObjectMetadataByKey(entity.retainedObjectKey); if (!media) throw new Error(`Missing retained media metadata: ${entity.retainedObjectKey}`);
+      const metadata = await input.store.head(entity.retainedObjectKey); const stream = await input.store.get(entity.retainedObjectKey); if (!metadata || !stream) throw new Error(`Missing retained media: ${entity.retainedObjectKey}`);
+      const chunks: Buffer[] = []; let length = 0; for await (const chunk of stream) { const part = Buffer.from(chunk); length += part.length; if (length > 10_000_000) throw new Error("Retained media is too large."); chunks.push(part); }
+      bytes = Buffer.concat(chunks); if (sha256(bytes) !== metadata.checksum || metadata.byteSize !== length || media.checksum !== metadata.checksum) throw new Error("Retained media checksum mismatch.");
+      extension = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" } as Record<string, string>)[metadata.contentType ?? ""] ?? ""; if (!extension) throw new Error("Unsupported retained media content type.");
+    } else { bytes = generateCanonicalAvatar({ kind: entity.kind, id: entity.id, label: entity.avatarLabel }).body; extension = "svg"; }
+    const filename = `${sha256(bytes)}.${extension}`; await writeFile(join(input.directory, "presentation", filename), bytes); entity.mediaUrl = `${basePath}presentation/${filename}`;
+  }
+  await writeFile(join(input.directory, "presentation", "image-credits.html"), renderMediaCredits(projection, basePath));
+  return writeSnapshotData(input.directory, projection);
 }

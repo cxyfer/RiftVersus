@@ -1,0 +1,118 @@
+{
+  "runs": [
+    {
+      "consecutiveFailures": 1,
+      "lastSuccessfulSyncAt": "2026-07-10T00:00:00.000Z",
+      "mode": "backfill"
+    },
+    {
+      "consecutiveFailures": 2,
+      "lastSuccessfulSyncAt": "2026-07-14T00:00:00.500Z",
+      "mode": "sync"
+    }
+  ],
+  "scopes": [
+    {
+      "checkedAt": "2026-07-14T00:00:00.500Z",
+      "competition": "EWC",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-14T00:00:00.500Z",
+      "competition": "LCK",
+      "seasonYear": 2013,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-14T00:00:00.500Z",
+      "competition": "LCK",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-14T00:00:00.500Z",
+      "competition": "MSI",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2013,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2014,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2015,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2016,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2017,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2018,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2019,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2020,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2021,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2022,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2023,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2024,
+      "status": "complete"
+    },
+    {
+      "checkedAt": "2026-07-13T01:02:03.999Z",
+      "competition": "Worlds",
+      "seasonYear": 2025,
+      "status": "complete"
+    }
+  ]
+}

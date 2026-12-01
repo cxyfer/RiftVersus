@@ -1,7 +1,8 @@
 .git
 .worktrees
-.env
-.env.*
+# 本機秘密可能出現在任何一層目錄；只放行根目錄的範例檔
+**/.env
+**/.env.*
 !.env.example
 node_modules
 **/node_modules
@@ -12,3 +13,9 @@ test-results
 Dockerfile*
 compose*.yaml
 compose*.yml
+# 本機資料與 legacy 匯入的工作目錄（可能含私有 checkpoint），不得進入 build context
+.local
+.data
+data/local
+postgres-data
+minio-data
