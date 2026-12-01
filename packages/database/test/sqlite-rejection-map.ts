@@ -58,7 +58,7 @@ const notApplicable = (reason: string): Outcome => ({ task: "n/a", disposition: 
 
 const downgrade = notApplicable("PG migration 的 downgrade 行為：SQLite 只有單一 001_baseline（R-DATA-01），沒有 down migration，之後的 phase 也不需處理。");
 const positive = (handledBy: string): Outcome => notApplicable(`標題內沒有拒絕斷言；${handledBy}`);
-const byTask6 = positive("SQLite 對照由任務 6 處理（附錄 B 與 repository 測試）。");
+const counterpart = (sqliteFile: string): Outcome => positive(`SQLite 對照在 ${sqliteFile}（計畫附錄 B）。`);
 const sharedPure = positive("純函式測試，不涉及 DB，SQLite 路徑共用同一段程式碼。");
 
 const comparison = "packages/database/test/comparison.integration.test.ts";
@@ -122,21 +122,21 @@ export const rejectionMap: readonly RejectionRow[] = [
   ...pgTest(migrations, "drops retirement columns when no fact has retirement metadata", 0, [["Z04", downgrade]]),
 
   // ---- historical formats ----
-  ...pgTest(historical, "keeps a completed draw visible in league queries and exported facts", 0, [["Z05", byTask6]]),
+  ...pgTest(historical, "keeps a completed draw visible in league queries and exported facts", 0, [["Z05", counterpart("sqlite-historical-formats.test.ts")]]),
   ...pgTest(historical, "rejects impossible completed BO2 scores at the persistence boundary", 2, [
     ["H01", ported("rejects a completed best-of-two series with a 2:1 score")],
   ]),
   ...pgTest(historical, "refuses a lossy downgrade while BO2 facts exist", 0, [["H02", downgrade]]),
 
   // ---- media era ----
-  ...pgTest(mediaEra, "keeps two era logos current independently through provider-to-database publication", 0, [["Z06", byTask6]]),
+  ...pgTest(mediaEra, "keeps two era logos current independently through provider-to-database publication", 0, [["Z06", counterpart("sqlite-media-era.test.ts")]]),
   ...pgTest(mediaEra, "retains null-license editorial evidence and blocks changed metadata and lossy downgrade", 2, [
     ["E01", repository("rejects a changed rights basis for the same media object and owner")],
     ["E02", downgrade],
   ]),
 
   // ---- presentation ----
-  ...pgTest(presentation, "treats PostgreSQL LIKE metacharacters as literal search input", 0, [["Z07", byTask6]]),
+  ...pgTest(presentation, "treats PostgreSQL LIKE metacharacters as literal search input", 0, [["Z07", counterpart("sqlite-presentation.test.ts")]]),
   ...pgTest(presentation, "presents a distinct player ID and real name as typed fields", 0, [["Z08", sharedPure]]),
   ...pgTest(presentation, "keeps legacy and unchanged %s presentation compact", 0, [["Z09", sharedPure]]),
   ...pgTest(presentation, "generates a canonical %s avatar URL", 0, [["Z10", sharedPure]]),
@@ -156,30 +156,30 @@ export const rejectionMap: readonly RejectionRow[] = [
   ]),
 
   // ---- query plan、snapshot ----
-  ...pgTest(queryPlan, "keeps %s entity search selective and within the CI budget", 0, [["Z12", byTask6]]),
-  ...pgTest(queryPlan, "keeps avatar identity resolution on the entity PK with publication visibility", 0, [["Z13", byTask6]]),
-  ...pgTest(queryPlan, "keeps the production player comparison joins selective and within CI budgets", 0, [["Z14", byTask6]]),
-  ...pgTest(snapshot, "exports a schema-valid projection and preserves the SQL dataset identity", 0, [["Z15", byTask6]]),
-  ...pgTest(snapshot, "matches SQL comparison semantics for players, regions, teams, and exact team eras", 0, [["Z16", byTask6]]),
-  ...pgTest(snapshot, "matches SQL league, date, and best-of filters", 0, [["Z17", byTask6]]),
-  ...pgTest(snapshot, "matches SQL entity search including player real names and historical team eras", 0, [["Z18", byTask6]]),
-  ...pgTest(snapshot, "walks SQL and snapshot cursors with equal rows and summaries but different cursor bindings", 0, [["Z19", byTask6]]),
+  ...pgTest(queryPlan, "keeps %s entity search selective and within the CI budget", 0, [["Z12", counterpart("sqlite-query-plan.test.ts")]]),
+  ...pgTest(queryPlan, "keeps avatar identity resolution on the entity PK with publication visibility", 0, [["Z13", counterpart("sqlite-query-plan.test.ts")]]),
+  ...pgTest(queryPlan, "keeps the production player comparison joins selective and within CI budgets", 0, [["Z14", counterpart("sqlite-query-plan.test.ts")]]),
+  ...pgTest(snapshot, "exports a schema-valid projection and preserves the SQL dataset identity", 0, [["Z15", counterpart("sqlite-snapshot-artifact.test.ts")]]),
+  ...pgTest(snapshot, "matches SQL comparison semantics for players, regions, teams, and exact team eras", 0, [["Z16", counterpart("sqlite-snapshot-artifact.test.ts")]]),
+  ...pgTest(snapshot, "matches SQL league, date, and best-of filters", 0, [["Z17", counterpart("sqlite-snapshot-artifact.test.ts")]]),
+  ...pgTest(snapshot, "matches SQL entity search including player real names and historical team eras", 0, [["Z18", counterpart("sqlite-snapshot-artifact.test.ts")]]),
+  ...pgTest(snapshot, "walks SQL and snapshot cursors with equal rows and summaries but different cursor bindings", 0, [["Z19", counterpart("sqlite-snapshot-artifact.test.ts")]]),
 
   // ---- sync publication ----
   ...pgTest(publication, "is idempotent for source objects and publishes append-only dataset versions", 2, [["S01", repository("rejects a source object that reuses a source key with a different checksum")]]),
-  ...pgTest(publication, "normalizes PostgreSQL date scalars before deriving dataset coverage bounds", 0, [["Z20", byTask6]]),
-  ...pgTest(publication, "re-publishes identical dated dimensions without false conflicts or duplicate identities", 0, [["Z21", byTask6]]),
-  ...pgTest(publication, "keeps distinct same-name players queryable across publication batches", 0, [["Z22", byTask6]]),
+  ...pgTest(publication, "normalizes PostgreSQL date scalars before deriving dataset coverage bounds", 0, [["Z20", counterpart("sqlite-sync-publication.test.ts")]]),
+  ...pgTest(publication, "re-publishes identical dated dimensions without false conflicts or duplicate identities", 0, [["Z21", counterpart("sqlite-sync-publication.test.ts")]]),
+  ...pgTest(publication, "keeps distinct same-name players queryable across publication batches", 0, [["Z22", counterpart("sqlite-sync-publication.test.ts")]]),
   ...pgTest(publication, "keeps timestamp and timestamptz codecs delegated to the PostgreSQL defaults", 0, [
     ["Z23", positive("PG 型別 parser 專屬；SQLite 的時間編碼由 sqlite-codec.test.ts 涵蓋。")],
   ]),
-  ...pgTest(publication, "returns retained source identity and completes unchanged runs without publishing", 0, [["Z24", byTask6]]),
-  ...pgTest(publication, "reuses a retained content-addressed object under a retry source key", 0, [["Z25", byTask6]]),
+  ...pgTest(publication, "returns retained source identity and completes unchanged runs without publishing", 0, [["Z24", counterpart("sqlite-sync-publication.test.ts")]]),
+  ...pgTest(publication, "reuses a retained content-addressed object under a retry source key", 0, [["Z25", counterpart("sqlite-sync-publication.test.ts")]]),
   ...pgTest(publication, "publishes dimensions, media and coverage in the canonical transaction", 4, [
     ["S02", repository("rejects reusing a media object key with a different checksum")],
     ["S03", ported("rejects deleting an override application run")],
   ]),
-  ...pgTest(publication, "publishes duplicate canonical player rows order-independently: %s", 0, [["Z26", byTask6]]),
+  ...pgTest(publication, "publishes duplicate canonical player rows order-independently: %s", 0, [["Z26", counterpart("sqlite-sync-publication.test.ts")]]),
   ...pgTest(publication, "rejects conflicting player IDs before an initial publication in either order: %s then %s", 2, [["S04", repository("rejects conflicting player IDs before an initial publication in either order: %s then %s")]]),
   ...pgTest(publication, "rejects conflicting canonical identity fields before initial publication in either order", 2, [["S05", repository("rejects conflicting canonical identity fields before initial publication in either order")]]),
   ...pgTest(publication, "validates player ID publication and rejects inconsistent batches before mutation", 4, [
@@ -187,12 +187,12 @@ export const rejectionMap: readonly RejectionRow[] = [
     ["S07", repository("rejects a team that carries a player ID", "兩個引擎都由 entities_player_id_owner CHECK 拒絕；PG 案例只斷言 rejects。")],
   ]),
   ...pgTest(publication, "rejects a conflicting player ID against the existing database row without changing state", 2, [["S08", repository("rejects a conflicting player ID against the existing database row without changing state")]]),
-  ...pgTest(publication, "adopts a corrected upstream player real name without moving the published slug or route ID", 0, [["Z27", byTask6]]),
-  ...pgTest(publication, "adopts a corrected real name that cannot be romanized into a slug", 0, [["Z28", byTask6]]),
+  ...pgTest(publication, "adopts a corrected upstream player real name without moving the published slug or route ID", 0, [["Z27", counterpart("sqlite-sync-publication.test.ts")]]),
+  ...pgTest(publication, "adopts a corrected real name that cannot be romanized into a slug", 0, [["Z28", counterpart("sqlite-sync-publication.test.ts")]]),
   ...pgTest(publication, "detects a staged conflict when two entity ids differ only in case", 2, [["S09", repository("detects a staged conflict when two entity ids differ only in case", "codec 把 UUID 正規化為小寫（PG uuid 不分大小寫），訊息相同。")]]),
   ...pgTest(publication, "keeps a team canonical name conflict fail-closed", 2, [["S10", repository("keeps a team canonical name conflict fail-closed")]]),
   ...pgTest(publication, "keeps a player real-name change fail-closed for a %s", 2, [["S11", repository("keeps a player real-name change fail-closed for a %s")]]),
-  ...pgTest(publication, "retires only complete exact scopes, preserves other years, and restores reappearing facts", 0, [["Z29", byTask6]]),
+  ...pgTest(publication, "retires only complete exact scopes, preserves other years, and restores reappearing facts", 0, [["Z29", counterpart("sqlite-sync-publication.test.ts")]]),
   ...pgTest(publication, "rejects every cross-provider publication surface", 2, [["S12", repository("rejects every cross-provider publication surface")]]),
   ...pgTest(publication, "rejects mismatched team-era facts before mutating any fact in the batch", 4, [["S13", repository("rejects mismatched team-era facts before mutating any fact in the batch")]]),
   ...pgTest(publication, "atomically upserts canonical facts and rolls staged changes back on validation failure", 8, [
@@ -213,28 +213,28 @@ export const rejectionMap: readonly RejectionRow[] = [
       ],
     }],
   ]),
-  ...pgTest(publication, "records durable provenance audits for newly inserted canonical facts", 0, [["Z30", byTask6]]),
-  ...pgTest(publication, "returns explicit empty acceptance evidence for an unknown dataset", 0, [["Z31", byTask6]]),
-  ...pgTest(publication, "returns acceptance coverage only from the requested dataset version", 0, [["Z32", byTask6]]),
+  ...pgTest(publication, "records durable provenance audits for newly inserted canonical facts", 0, [["Z30", counterpart("sqlite-sync-publication.test.ts")]]),
+  ...pgTest(publication, "returns explicit empty acceptance evidence for an unknown dataset", 0, [["Z31", counterpart("sqlite-sync-publication.test.ts")]]),
+  ...pgTest(publication, "returns acceptance coverage only from the requested dataset version", 0, [["Z32", counterpart("sqlite-sync-publication.test.ts")]]),
   ...pgTest(publication, "rejects direct mutation of append-only dataset versions", 4, [
     ["S21", ported("rejects updating and deleting a dataset version")],
   ]),
 
   // ---- sync status、comparison ----
-  ...pgTest(syncStatus, "retains historical coverage and counts unchanged checks without treating history as current", 0, [["Z33", byTask6]]),
-  ...pgTest(comparison, "matches the domain reference for all nine subject-kind combinations", 0, [["Z34", byTask6]]),
-  ...pgTest(comparison, "orients player rows from physical side B without changing scores or winner", 0, [["Z35", byTask6]]),
-  ...pgTest(comparison, "uses MatchSchedule scores for team game totals and marks missing game detail", 0, [["Z36", byTask6]]),
-  ...pgTest(comparison, "marks game detail complete when every scored game has a fact", 0, [["Z37", byTask6]]),
+  ...pgTest(syncStatus, "retains historical coverage and counts unchanged checks without treating history as current", 0, [["Z33", counterpart("sqlite-sync-status.test.ts")]]),
+  ...pgTest(comparison, "matches the domain reference for all nine subject-kind combinations", 0, [["Z34", counterpart("sqlite-comparison.test.ts")]]),
+  ...pgTest(comparison, "orients player rows from physical side B without changing scores or winner", 0, [["Z35", counterpart("sqlite-comparison.test.ts")]]),
+  ...pgTest(comparison, "uses MatchSchedule scores for team game totals and marks missing game detail", 0, [["Z36", counterpart("sqlite-comparison.test.ts")]]),
+  ...pgTest(comparison, "marks game detail complete when every scored game has a fact", 0, [["Z37", counterpart("sqlite-comparison.test.ts")]]),
   ...pgTest(comparison, "does not present an era that belongs to a different side team", 1, [["C01", repository("does not present an era that belongs to a different side team", "PG 在交易內建立 fixture 後 rollback；SQLite 以獨立暫存 DB 建立同一個不一致的 fact。")]]),
-  ...pgTest(comparison, "keeps independent team lineage/era and applies filters plus keyset pagination", 0, [["Z38", byTask6]]),
-  ...pgTest(comparison, "uses alias search, derived filters, current media, and coverage warnings", 0, [["Z39", byTask6]]),
+  ...pgTest(comparison, "keeps independent team lineage/era and applies filters plus keyset pagination", 0, [["Z38", counterpart("sqlite-comparison.test.ts")]]),
+  ...pgTest(comparison, "uses alias search, derived filters, current media, and coverage warnings", 0, [["Z39", counterpart("sqlite-comparison.test.ts")]]),
   ...pgTest(comparison, "resolves visible player and exact-era media and rejects invalid subject input", 4, [
     ["C02", repository("rejects an invalid comparison cursor")],
     ["C03", repository("rejects a team era that does not belong to the selected team")],
   ]),
-  ...pgTest(comparison, "returns canonical presentation URLs from entity search", 0, [["Z40", byTask6]]),
-  ...pgTest(comparison, "keeps exact-era presentation URLs consistent between search and comparison", 0, [["Z41", byTask6]]),
+  ...pgTest(comparison, "returns canonical presentation URLs from entity search", 0, [["Z40", counterpart("sqlite-comparison.test.ts")]]),
+  ...pgTest(comparison, "keeps exact-era presentation URLs consistent between search and comparison", 0, [["Z41", counterpart("sqlite-comparison.test.ts")]]),
 
   // ---- apps/data ----
   ...pgTest(checkpoint, "packs one snapshot, restores bytes and schema, and refuses a populated target", 4, [
@@ -242,6 +242,6 @@ export const rejectionMap: readonly RejectionRow[] = [
     ["K02", notApplicable("P1 不適用：PG staging DB 非空時拒絕還原；SQLite 還原的 gating 由 P3 處理。")],
   ]),
   ...pgTest(syncService, "publishes the deployable fixture once and records the unchanged replay", 0, [
-    ["Z42", positive("P1 的 sync 指令仍只走 PG（計畫 §0）；SQLite 寫入入口由 P3 處理。")],
+    ["Z42", counterpart("apps/data/test/sync-service.sqlite.test.ts")],
   ]),
 ];
