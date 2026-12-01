@@ -29,6 +29,9 @@ export {
 } from "./legacy-row-map.js";
 export type { LegacyLoadReport, LegacyRow, LegacyRows, LegacyTable } from "./legacy-row-map.js";
 export type { BaselineColumnType } from "./migrations/001_baseline.js";
+// 任務 10：R-DATA-46 的合法變更清單與 audit 比較欄位清單
+export { successorRules, successorRulesIdentity } from "./successor-rules.js";
+export type { SuccessorAuditRule, SuccessorCategory, SuccessorField, SuccessorFieldType, SuccessorRules, SuccessorSource, SuccessorTableRule } from "./successor-rules.js";
 export { compareHeadToHead } from "./repositories/comparison.js";
 export { findAcceptanceFacts, findLatestDatasetVersion, findSourceObjectsByIds, listCurrentMediaOwners, listFactAudits } from "./repositories/current-acceptance.js";
 export { getDatasetStatus } from "./repositories/dataset.js";
