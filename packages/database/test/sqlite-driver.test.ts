@@ -164,7 +164,8 @@ describe("node:sqlite driver (task 1 spike)", () => {
     ) strict`);
     const db = kyselyOver(raw);
     expect(raw.prepare("select strict from pragma_table_list where name = 's'").get()).toEqual({ strict: 1 });
-    await db.insertInto("s").values({ n: "1", j: "{\"a\":1}", d: "2026-02-28" }).execute();
+    // adapter 以 columns().length 判斷 reader，INSERT … RETURNING 因此走 all() 並回傳列
+    expect(await db.insertInto("s").values({ n: "1", j: "{\"a\":1}", d: "2026-02-28" }).returning(["n", "d"]).execute()).toEqual([{ n: 1, d: "2026-02-28" }]);
     const insert = (row: SpikeTables["s"]) => rejection(() => db.insertInto("s").values(row).execute());
     expect(await insert({ n: "x", j: "{}", d: "2026-01-01" })).toMatchObject({ errcode: 3091, message: "cannot store TEXT value in INTEGER column s.n" });
     expect(await insert({ n: 1, j: "{a:1}", d: "2026-01-01" })).toMatchObject({ errcode: 275, message: "CHECK constraint failed: s_j_json" });
